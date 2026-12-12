@@ -772,6 +772,8 @@
 
         #pin-place-crosshair { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -100%); z-index: 2800; font-size: 38px; line-height: 1; pointer-events: none; display: none; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3)); }
         #pin-place-controls { position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); z-index: 2800; display: none; flex-direction: column; align-items: center; gap: 10px; width: calc(100% - 40px); max-width: 320px; box-sizing: border-box; }
+        /* Мітка/панель розміщення видима лише на екрані «Карта» — на діалогах, Пошуку, Профілі, Головній завжди сховані */
+        body.pin-hidden #pin-place-crosshair, body.pin-hidden #pin-place-controls { display: none !important; }
         #pin-place-hint { background: rgba(255,255,255,0.9); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); padding: 8px 16px; border-radius: 14px; font-size: 13px; font-weight: 600; color: var(--text-color); text-align: center; transition: var(--theme-transition); }
         body.dark-theme #pin-place-hint { background: rgba(28,28,30,0.9); color: #ffffff; }
         .pin-address-row {
@@ -2428,6 +2430,14 @@ function openChatPhoto(url) {
   #map { height: 100lvh !important; }
 }
 </style>
+<style>
+/* Реєстрація, крок Story: кругле прев'ю та мінімалістичний вибір часу */
+.ob-step[data-step="story"] .ob-story-preview { width: 148px; height: 148px; border-radius: 50%; overflow: hidden; border: 1px solid rgba(255,255,255,0.18); }
+.ob-step[data-step="story"] .story-dur-label { display: none; }
+.ob-step[data-step="story"] .story-dur-row { display: flex; justify-content: center; gap: 4px; }
+.ob-step[data-step="story"] .story-dur-chip { flex: 0 0 auto; min-width: 0; padding: 6px 12px; border: 0; border-radius: 999px; background: transparent; box-shadow: none; color: rgba(255,255,255,0.45); font-size: 13px; font-weight: 500; }
+.ob-step[data-step="story"] .story-dur-chip.active, .ob-step[data-step="story"] .story-dur-chip.selected, .ob-step[data-step="story"] .story-dur-chip.on { background: rgba(255,255,255,0.14); color: #fff; }
+</style>
 </head>
 <body class="dark-theme">
 
@@ -3189,7 +3199,7 @@ function openChatPhoto(url) {
         <div class="ob-steps" id="ob-steps">
             <section class="ob-step" data-step="welcome">
                 <div class="ob-welcome-wordmark">moment</div>
-                <p class="ob-welcome-tagline">Люди й місця Львова — поруч, у реальному часі</p>
+                <p class="ob-welcome-tagline">Відчуй момент, живи в моменті</p>
                 <button class="ob-btn-primary" id="ob-start-btn">Почати</button>
             </section>
 
@@ -10171,6 +10181,38 @@ const tileRefreshing = new Set();
         document.getElementById('pin-place-cancel').addEventListener('click', () => { hidePinPlacement(); });
 
         document.getElementById('prof-move-btn').addEventListener('click', (e) => { e.stopPropagation(); showPinPlacement(false); });
+
+        // Мітка реєстрації не губиться: чекаємо, доки людина її поставить (навіть після перезапуску).
+        const PIN_KEY = 'moment_pin_pending';
+        document.getElementById('pin-place-confirm').addEventListener('click', () => localStorage.removeItem(PIN_KEY));
+        setTimeout(() => { if (localStorage.getItem(PIN_KEY) && !placingPin) showPinPlacement(true); }, 1500);
+        function syncPinPlacementVisibility() {
+            const crosshair = document.getElementById('pin-place-crosshair');
+            const controls = document.getElementById('pin-place-controls');
+            const sb = document.getElementById('profile-sidebar');
+            // Мітку видно лише коли відкрита саме карта і не відкрито жодної панелі (діалоги, картка профілю тощо).
+            const onMap = document.getElementById('app-container').classList.contains('active-screen') && !sb.classList.contains('active');
+            document.body.classList.toggle('pin-hidden', !onMap);
+            if (!placingPin) return;
+            crosshair.style.display = onMap ? 'block' : 'none';
+            controls.style.display = onMap ? 'flex' : 'none';
+        }
+        window.__syncPinPlacement = syncPinPlacementVisibility;
+        // Реагуємо миттєво на будь-яку зміну екрана/панелі (замість очікування таймера)...
+        try {
+            const pinObs = new MutationObserver(syncPinPlacementVisibility);
+            ['profile-sidebar', 'app-container', 'screen-home', 'screen-ig-profile'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) pinObs.observe(el, { attributes: true, attributeFilter: ['class'] });
+            });
+        } catch (_) {}
+        document.getElementById('bottom-nav').addEventListener('click', () => { syncPinPlacementVisibility(); setTimeout(syncPinPlacementVisibility, 0); }, true);
+        // ...а таймер лишається як страховка.
+        setInterval(() => {
+            if (!placingPin) return;
+            if (placingPinIsOnboarding) localStorage.setItem(PIN_KEY, '1');
+            syncPinPlacementVisibility();
+        }, 150);
 
         document.getElementById('prof-logout-btn').addEventListener('click', (e) => {
             e.stopPropagation();
