@@ -2435,6 +2435,20 @@ function openChatPhoto(url) {
 .ob-step[data-step="story"] .story-dur-chip { flex: 0 0 auto; min-width: 0; padding: 6px 12px; border: 0; border-radius: 999px; background: transparent; box-shadow: none; color: rgba(255,255,255,0.45); font-size: 13px; font-weight: 500; }
 .ob-step[data-step="story"] .story-dur-chip.active, .ob-step[data-step="story"] .story-dur-chip.selected, .ob-step[data-step="story"] .story-dur-chip.on { background: rgba(255,255,255,0.14); color: #fff; }
 </style>
+<style id="no-top-blur">
+/* Розмиття (скло) у верхній частині екранів прибрано */
+.home-header::before { display: none !important; background: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+#my-profile-btn, #map-compass-btn, #map-me-btn {
+    backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+    background: rgba(255,255,255,0.88) !important;
+}
+body.dark-theme #my-profile-btn, body.dark-theme #map-compass-btn, body.dark-theme #map-me-btn { background: rgba(28,28,30,0.88) !important; }
+#profile-sidebar.chat-mode #chat-container.in-thread #dm-back-row {
+    backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+    background: var(--bg-color) !important;
+}
+body.dark-theme #profile-sidebar.chat-mode #chat-container.in-thread #dm-back-row { background: #000 !important; }
+</style>
 </head>
 <body class="dark-theme">
 
