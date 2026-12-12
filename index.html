@@ -106,8 +106,8 @@
     // Потягніть вниз від верху сторінки й потримайте палець: з'явиться вібровідгук = «готово».
     // Відпустіть — застосунок перезавантажиться. Якщо відпустити раніше — нічого не станеться.
     (function () {
-        var PULL_TRIGGER = 50;    // px, на скільки треба потягнути
-        var HOLD_MS = 120;        // скільки потримати після цього
+        var PULL_TRIGGER = 36;    // px, на скільки треба потягнути (було 50)
+        var HOLD_MS = 30;         // скільки потримати після цього (було 120)
         var MAX_PULL = 110;
         var EXCLUDE = '.leaflet-container, input, textarea, select, [contenteditable="true"], #story-viewer, #photo-editor-modal, #video-framer-modal, #chat-messages, .no-ptr';
 
@@ -133,15 +133,13 @@
         // Повне оновлення ДОДАТКА (а не лише поточної сторінки): скидаємо кеш і підтягуємо свіжу версію з сервера,
         // потім перезавантажуємось. Адреса не змінюється (лишаються параметри й дані Telegram).
         function hardRefresh() {
-            var done = false;
-            function go() { if (done) return; done = true; try { location.reload(); } catch (e) { location.href = location.href; } }
-            setTimeout(go, 4000); // якщо мережа повільна/офлайн — все одно перезавантажуємось
+            // Запам'ятовуємо, що це ручне оновлення: стан (екран, фільтри, шари, тема тощо) відновиться без обмеження за часом.
+            try { sessionStorage.setItem('app_ptr_reload', '1'); } catch (e) {}
+            try { if (window.__saveAppState) window.__saveAppState(); } catch (e) {}
+            // Чистимо кеш у фоні й перезавантажуємось ОДРАЗУ (раніше чекали повне завантаження сторінки з мережі до 4 с).
             try { if (window.caches && caches.keys) caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }).catch(function () {}); } catch (e) {}
             try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {}); } catch (e) {}
-            try {
-                var u = location.href.split('#')[0];
-                fetch(u, { cache: 'reload', credentials: 'same-origin' }).then(go, go);
-            } catch (e) { go(); }
+            try { location.reload(); } catch (e) { location.href = location.href; }
         }
         function buzz() {
             try { if (window.hapticPress) { window.hapticPress(); return; } } catch (e) {}
@@ -431,7 +429,7 @@
         /* Ультра-мінімалістична прозора кнопка Apple */
         .apple-blur-btn {
             position: absolute;
-            top: calc(20px + env(safe-area-inset-top, 0px));
+            top: calc(6px + env(safe-area-inset-top, 0px));
             right: 20px;
             z-index: 2500;
             width: 40px;
@@ -509,8 +507,8 @@
             color: var(--icon-color); transition: var(--theme-transition), transform 0.15s ease;
             touch-action: manipulation; -webkit-tap-highlight-color: transparent;
         }
-        #map-compass-btn { top: calc(20px + 1cm + env(safe-area-inset-top, 0px)); }
-        #map-me-btn { top: calc(20px + 1cm + 44px + env(safe-area-inset-top, 0px)); }
+        #map-compass-btn { top: calc(6px + 1cm + env(safe-area-inset-top, 0px)); }
+        #map-me-btn { top: calc(6px + 1cm + 44px + env(safe-area-inset-top, 0px)); }
         body.dark-theme #map-compass-btn, body.dark-theme #map-me-btn { background: rgba(28, 28, 30, 0.18); box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
         #map-compass-btn:active, #map-me-btn:active { transform: scale(0.88); }
         #map-compass-arrow { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.25s ease; }
@@ -1566,7 +1564,7 @@
         #screen-home { background: var(--bg-color); position: relative; }
         .home-header {
             position: absolute; top: 0; left: 0; right: 0; z-index: 30;
-            margin: 0; padding: calc(40px + env(safe-area-inset-top, 0px)) 16px 24px;
+            margin: 0; padding: calc(24px + env(safe-area-inset-top, 0px)) 16px 24px;
             display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 10px;
             transition: var(--theme-transition);
         }
@@ -1575,9 +1573,8 @@
             position: absolute; top: 0; left: 0; right: 0; bottom: 0;
             z-index: -1;
             background: linear-gradient(to bottom, var(--header-scrim-top) 0%, var(--header-scrim-mid) 45%, var(--header-scrim-bottom) 100%);
-            backdrop-filter: blur(14px) saturate(180%); -webkit-backdrop-filter: blur(14px) saturate(180%);
-            -webkit-mask-image: linear-gradient(to bottom, black 0%, black 40%, transparent 100%);
-            mask-image: linear-gradient(to bottom, black 0%, black 40%, transparent 100%);
+            /* розмиття зверху прибрано на прохання користувача */
+            display: none;
             transition: var(--theme-transition);
         }
         .home-header h1 { margin: -1.5em 0 0 0; font-size: 27px; font-weight: 700; letter-spacing: -0.4px; color: var(--text-color); grid-column: 2; justify-self: center; }
@@ -2065,7 +2062,7 @@
         /* Три лінії (меню/налаштування) — зверху праворуч на сторінці профілю, замість шестерні. */
         .ig-menu-btn {
             /* Опущено нижче за плаваючі кнопки Telegram (закрити / «···»), щоб не перекривались. */
-            position: absolute; top: calc(52px + env(safe-area-inset-top, 0px)); right: 20px;
+            position: absolute; top: calc(36px + env(safe-area-inset-top, 0px)); right: 20px;
             width: 36px; height: 36px; border: none; background: transparent; border-radius: 50%;
             display: flex; align-items: center; justify-content: center; cursor: pointer;
             color: var(--text-color); -webkit-tap-highlight-color: transparent;
@@ -2075,7 +2072,7 @@
         /* Ім'я по центру верхньої панелі, під "островком" — решта тексту (нік, біо, статистика)
            лишається на своєму місці поруч з аватаркою нижче. */
         /* Власна сторінка: зліва зверху — «Улюблені» і «Збережене» */
-        .ig-left-btn { position: absolute; top: calc(52px + env(safe-area-inset-top, 0px)); width: 36px; height: 36px; border: none; background: transparent; border-radius: 50%; display: none; align-items: center; justify-content: center; cursor: pointer; color: var(--text-color); -webkit-tap-highlight-color: transparent; }
+        .ig-left-btn { position: absolute; top: calc(36px + env(safe-area-inset-top, 0px)); width: 36px; height: 36px; border: none; background: transparent; border-radius: 50%; display: none; align-items: center; justify-content: center; cursor: pointer; color: var(--text-color); -webkit-tap-highlight-color: transparent; }
         #ig-act-fav { left: 14px; } #ig-act-saved { left: 54px; }
         .ig-left-btn:active { background: rgba(120,120,128,0.18); }
         .ig-left-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -2999,6 +2996,9 @@ function openChatPhoto(url) {
                 <div class="settings-card">
                     <button class="settings-row settings-row-danger" id="settings-logout-row">
                         <span class="settings-row-label">Вийти з профілю</span>
+                    </button>
+                    <button class="settings-row settings-row-danger" id="settings-delete-row">
+                        <span class="settings-row-label">Видалити акаунт</span>
                     </button>
                 </div>
             </div>
@@ -11985,6 +11985,32 @@ const tileRefreshing = new Set();
             closeSettingsModal();
             document.getElementById('prof-logout-btn').click();
         });
+        // ---- Видалення власного акаунта: профіль, сторіс, фото, друзі й підписки зникають з бази, пристрій очищується ----
+        document.getElementById('settings-delete-row').addEventListener('click', async () => {
+            if (!confirm('Видалити акаунт назавжди?\n\nВаш профіль, фото, сторіс, мітка на карті, друзі та підписки будуть видалені. Дію не можна скасувати.')) return;
+            if (!confirm('Остаточно підтвердити видалення акаунта?')) return;
+            closeSettingsModal();
+            try {
+                const myFriends = (await get(ref(db, `friends/${myId}`))).val() || {};
+                const myFollowing = (await get(ref(db, `following/${myId}`))).val() || {};
+                const myFollowers = (await get(ref(db, `followers/${myId}`))).val() || {};
+                const jobs = [
+                    remove(ref(db, `profiles/${myId}`)),
+                    remove(ref(db, `friends/${myId}`)),
+                    remove(ref(db, `following/${myId}`)),
+                    remove(ref(db, `followers/${myId}`))
+                ];
+                Object.keys(myFriends).forEach(id => jobs.push(remove(ref(db, `friends/${id}/${myId}`))));
+                Object.keys(myFollowing).forEach(id => jobs.push(remove(ref(db, `followers/${id}/${myId}`))));
+                Object.keys(myFollowers).forEach(id => jobs.push(remove(ref(db, `following/${id}/${myId}`))));
+                await Promise.all(jobs);
+            } catch (err) {
+                alert('Не вдалося видалити акаунт. Перевірте з’єднання й спробуйте ще раз.');
+                return;
+            }
+            try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}
+            location.reload();
+        });
         document.getElementById('settings-location-row').addEventListener('click', () => {
             closeSettingsModal();
             document.getElementById('prof-move-btn').click();
@@ -12320,6 +12346,19 @@ const tileRefreshing = new Set();
                         st.card = { id: currentActiveItem.id };
                     }
                 }
+                // Обрані параметри: фільтр Головної, пошук, шари й чіпи карти, тема, папка чатів, прокрутка
+                try {
+                    const hg = document.getElementById('home-grid');
+                    st.opts = {
+                        hf: (typeof currentHomeFilter !== 'undefined' && currentHomeFilter) ? currentHomeFilter : null,
+                        q: (typeof homeSearchMode === 'undefined' || homeSearchMode === 'people') ? ((document.getElementById('people-search-input') || {}).value || '') : '',
+                        layers: Array.from(document.querySelectorAll('.layer-btn')).filter(b => !b.classList.contains('active')).map(b => b.dataset.layer),
+                        chips: Array.from(document.querySelectorAll('#map-dock-chips .map-chip.on')).map(c => c.dataset.key),
+                        dark: document.body.classList.contains('dark-theme'),
+                        folder: (typeof activeFolderId !== 'undefined') ? activeFolderId : 'all',
+                        hs: hg ? Math.round(hg.scrollTop) : 0
+                    };
+                } catch (e) {}
                 return st;
             }
             function save() {
@@ -12332,11 +12371,13 @@ const tileRefreshing = new Set();
                 } catch (e) {}
             }
             function load() {
+                let force = false;
+                try { force = sessionStorage.getItem('app_ptr_reload') === '1'; sessionStorage.removeItem('app_ptr_reload'); } catch (e) {}
                 try {
                     let raw = sessionStorage.getItem(KEY) || localStorage.getItem(KEY);
                     if (!raw) return null;
                     const st = JSON.parse(raw);
-                    return (st && Date.now() - st.ts < TTL) ? st : null;
+                    return (st && (force || Date.now() - st.ts < TTL)) ? st : null;
                 } catch (e) { return null; }
             }
             function resolveItem(id) {
@@ -12356,7 +12397,49 @@ const tileRefreshing = new Set();
                 const r = fn();
                 if (r === false && tries < 40) setTimeout(() => whenReady(fn, tries + 1), 250);
             }
+            function restoreOpts(o) {
+                if (!o) return;
+                try { if (typeof o.dark === 'boolean' && o.dark !== document.body.classList.contains('dark-theme')) document.getElementById('theme-toggle').click(); } catch (e) {}
+                try {
+                    (o.layers || []).forEach(l => {
+                        const btn = document.querySelector('.layer-btn[data-layer="' + l + '"]');
+                        if (btn && btn.classList.contains('active')) btn.click();
+                        const twin = document.querySelector('.map-filter-bar .filter-tab[data-layer="' + l + '"]');
+                        if (twin) twin.classList.remove('active');
+                    });
+                } catch (e) {}
+                try {
+                    (o.chips || []).forEach(k => {
+                        const chip = document.querySelector('#map-dock-chips .map-chip[data-key="' + k + '"]');
+                        if (chip && !chip.classList.contains('on')) chip.click();
+                    });
+                } catch (e) {}
+                try {
+                    if (o.folder && (o.folder === 'all' || o.folder === 'biz' || chatFolders.some(f => f.id === o.folder))) activeFolderId = o.folder;
+                } catch (e) {}
+                try {
+                    if (o.hf) { const it = document.querySelector('#home-filter-menu .home-filter-menu-item[data-filter="' + o.hf + '"]'); if (it) it.click(); }
+                    if (o.q) {
+                        const inp = document.getElementById('people-search-input');
+                        if (inp) { inp.value = o.q; }
+                        const bar = document.getElementById('home-search-bar'), nb = document.getElementById('nav-search');
+                        if (bar) bar.classList.add('open'); if (nb) nb.classList.add('active');
+                        renderHomeGrid(o.q); setTimeout(layoutHomeGrid, 0);
+                    }
+                } catch (e) {}
+                // Прокрутка Головної: повертаємо, поки людина не торкнулась екрана
+                try {
+                    const hg = document.getElementById('home-grid');
+                    if (hg && o.hs) {
+                        let touched = false;
+                        hg.addEventListener('touchstart', () => { touched = true; }, { passive: true, once: true });
+                        [250, 900, 1800].forEach(ms => setTimeout(() => { if (!touched) hg.scrollTop = o.hs; }, ms));
+                    }
+                } catch (e) {}
+            }
+            window.__saveAppState = function () { save._last = null; save(); };
             function restore(st) {
+                restoreOpts(st.opts);
                 // Позиція карти
                 if (st.map) {
                     try { map.setView([st.map.lat, st.map.lng], st.map.z, { animate: false }); } catch (e) {}
@@ -12411,7 +12494,7 @@ const tileRefreshing = new Set();
             // Відновлення після старту
             const st = load();
             if (st && !(localStorage.getItem('chat_onboarded') !== '1')) {
-                setTimeout(() => { try { restore(st); } catch (e) { console.error('restore', e); } }, 350);
+                setTimeout(() => { try { restore(st); } catch (e) { console.error('restore', e); } }, 150);
             }
         })();
 
