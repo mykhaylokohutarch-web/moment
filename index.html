@@ -102,6 +102,30 @@
         })();
     </script>
     <script>
+        // Шапка/фон Telegram підлаштовуються під колір застосунку (світла/темна тема), щоб зверху не було системного тонування-градієнта.
+        (function () {
+            var tg = window.Telegram && window.Telegram.WebApp;
+            if (!tg) return;
+            function hex(c) {
+                var m = String(c).match(/\d+(\.\d+)?/g); if (!m || m.length < 3) return null;
+                return '#' + [0, 1, 2].map(function (i) { return ('0' + Math.round(+m[i]).toString(16)).slice(-2); }).join('');
+            }
+            function apply() {
+                try {
+                    var c = hex(getComputedStyle(document.body).backgroundColor); if (!c) return;
+                    if (tg.setHeaderColor) tg.setHeaderColor(c);
+                    if (tg.setBackgroundColor) tg.setBackgroundColor(c);
+                    if (tg.setBottomBarColor) tg.setBottomBarColor(c);
+                } catch (e) {}
+            }
+            function start() {
+                apply();
+                try { new MutationObserver(function () { setTimeout(apply, 60); }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+            }
+            if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+        })();
+    </script>
+    <script>
     // ---- Оновлення свайпом вниз із утриманням (pull-to-refresh) на будь-якій сторінці ----
     // Потягніть вниз від верху сторінки й потримайте палець: з'явиться вібровідгук = «готово».
     // Відпустіть — застосунок перезавантажиться. Якщо відпустити раніше — нічого не станеться.
