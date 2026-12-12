@@ -608,9 +608,11 @@
         .ob-story-btns { display: flex; gap: 10px; }
         .ob-chip-btn { padding: 9px 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
-        .ob-divider { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 280px; margin: 20px 0 14px; color: rgba(255,255,255,0.35); font-size: 12px; }
-        .ob-divider::before, .ob-divider::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.14); }
         .ob-btn-social { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; max-width: 280px; padding: 13px 20px; margin-bottom: 10px; border-radius: 16px; border: none; background: #fff; color: #000; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; -webkit-tap-highlight-color: transparent; }
+        .ob-btn-social.ob-btn-stub { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.6); }
+        .ob-soon { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.14); color: rgba(255,255,255,0.7); }
+        .ob-apple-note { display: none; max-width: 280px; margin: 2px 0 0; font-size: 12.5px; line-height: 1.4; color: rgba(255,255,255,0.55); }
+        .ob-apple-note.show { display: block; }
         .ob-btn-social:active { opacity: 0.8; }
         .ob-btn-social[disabled] { opacity: 0.5; pointer-events: none; }
 
@@ -3236,16 +3238,15 @@ function openChatPhoto(url) {
             <section class="ob-step" data-step="welcome">
                 <div class="ob-welcome-wordmark">moment</div>
                 <p class="ob-welcome-tagline">Відчуй момент, живи в моменті</p>
-                <button class="ob-btn-primary" id="ob-start-btn">Почати</button>
-                <div class="ob-divider"><span>або</span></div>
-                <button class="ob-btn-social" id="ob-apple-btn" type="button">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
-                    <span>Продовжити з Apple</span>
-                </button>
                 <button class="ob-btn-social" id="ob-google-btn" type="button">
                     <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571l6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg>
                     <span>Продовжити з Google</span>
                 </button>
+                <button class="ob-btn-social ob-btn-stub" id="ob-apple-btn" type="button">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
+                    <span>Продовжити з Apple</span><span class="ob-soon">скоро</span>
+                </button>
+                <p class="ob-apple-note" id="ob-apple-note">Вхід через Apple поки недоступний. Скористайтесь Google.</p>
             </section>
 
             <section class="ob-step" data-step="name">
@@ -3391,7 +3392,7 @@ function openChatPhoto(url) {
             <h2>Адмін · акаунти</h2>
             <button class="admin-close-btn" id="admin-close-btn" aria-label="Закрити">✕</button>
         </div>
-        <div style="padding:0 16px 10px;flex-shrink:0;"><button class="admin-del-btn" id="admin-purge-empty-btn" type="button" style="width:100%;padding:12px 14px;">Видалити всі порожні (без фото й сторі)</button></div>
+        <div style="padding:0 16px 10px;flex-shrink:0;"><button class="admin-del-btn" id="admin-purge-empty-btn" type="button" style="width:100%;padding:12px 14px;">Видалити всі без фото</button></div>
         <div class="admin-list" id="admin-list"></div>
     </div>
 
@@ -3712,7 +3713,7 @@ body.dark-theme .app-notif{background:rgba(44,44,46,.84);color:#f5f5f7;border-co
             const timer = setTimeout(() => resolve(null), 8000);
             const stop = onAuthStateChanged(auth, async (user) => {
                 stop();
-                try { if (!user) user = (await signInAnonymously(auth)).user; resolve(user.uid); }
+                try { resolve(user ? user.uid : null); } // без анонімних акаунтів: без Apple/Google входу uid нема
                 catch (e) { console.warn('anonymous auth', e); resolve(null); }
                 clearTimeout(timer);
             });
@@ -8111,7 +8112,8 @@ const tileRefreshing = new Set();
             return set(ref(db, `profiles/${myId}`), {
                 name: myProfile.name, status: myProfile.status, about: myProfile.about,
                 interests: myProfile.interests, photos: myProfile.photos || [], stories: liveStories(myProfile.stories), coords: v2PubCoords(),
-                photoCaptions: myProfile.photoCaptions || {}
+                photoCaptions: myProfile.photoCaptions || {},
+                social: (() => { try { const u = getAuth(app).currentUser; return !!(u && !u.isAnonymous); } catch (_) { return false; } })()
             });
         }
 
@@ -10340,18 +10342,18 @@ const tileRefreshing = new Set();
         // ---- Масове видалення порожніх акаунтів: без жодного фото профілю й без активних сторі ----
         function isEmptyProfile(p) {
             p = p || {};
+            if (p.social) return false; // зареєстровані через Google/Apple не чіпаємо
             const photos = Array.isArray(p.photos) ? p.photos.filter(Boolean) : Object.values(p.photos || {}).filter(Boolean);
             if (photos.length) return false;
-            let live = [];
-            try { live = liveStories(p.stories || []) || []; } catch (_) { live = Array.isArray(p.stories) ? p.stories : Object.values(p.stories || {}); }
-            return live.length === 0;
+            return true; // без жодного фото профілю (сторі не враховуємо)
         }
         async function purgeEmptyProfiles() {
             try {
                 const data = (await get(ref(db, 'profiles'))).val() || {};
                 const ids = Object.keys(data).filter(id => id !== myId && isEmptyProfile(data[id]));
-                if (!ids.length) { alert('Порожніх акаунтів (без фото й сторі) не знайдено.'); return; }
-                if (!confirm(`Знайдено порожніх акаунтів: ${ids.length}.\nВидалити їх назавжди? Дію не можна скасувати.`)) return;
+                if (!ids.length) { alert('Акаунтів без фото не знайдено.'); return; }
+                const names = ids.slice(0, 40).map(id => '• ' + ((data[id] || {}).name || 'Гість') + ' (' + id.slice(0, 8) + '…)').join('\n');
+                if (!confirm(`Акаунтів без фото та без реєстрації Google/Apple: ${ids.length}.\n\n${names}${ids.length > 40 ? '\n…та ще ' + (ids.length - 40) : ''}\n\nВидалити їх назавжди?`)) return;
                 let done = 0;
                 for (const id of ids) {
                     try {
@@ -10423,7 +10425,6 @@ const tileRefreshing = new Set();
             if (obStepOrder[i] === 'name') setTimeout(() => document.getElementById('ob-name-input').focus(), 300);
         }
 
-        document.getElementById('ob-start-btn').addEventListener('click', () => obGoTo(1));
 
         document.getElementById('ob-name-next').addEventListener('click', () => {
             const val = document.getElementById('ob-name-input').value.trim();
@@ -10519,17 +10520,20 @@ const tileRefreshing = new Set();
             }
             if (user.uid !== myId) { localStorage.setItem('chat_my_id', user.uid); location.reload(); return; }
             // Новий користувач: підставляємо ім'я та фото з акаунта й ведемо далі по кроках
+            obPrefillFrom(user);
+            document.getElementById('onboarding-modal').style.display = 'flex';
+            obGoTo(1);
+        }
+        function obPrefillFrom(user) {
             const info = (user.providerData || []).find(pd => pd.displayName || pd.photoURL) || {};
             const nm = ((user.displayName || info.displayName) || '').trim();
-            if (nm) document.getElementById('ob-name-input').value = nm;
+            if (nm && !document.getElementById('ob-name-input').value) document.getElementById('ob-name-input').value = nm;
             const ph = user.photoURL || info.photoURL;
-            if (ph) {
+            if (ph && !obPhotoDataUrl) {
                 obPhotoDataUrl = ph;
                 document.getElementById('ob-avatar-preview').style.backgroundImage = `url('${ph}')`;
                 document.getElementById('ob-avatar-plus').style.display = 'none';
             }
-            document.getElementById('onboarding-modal').style.display = 'flex';
-            obGoTo(1);
         }
 
         async function obSocialFail(err, kind, anon) {
@@ -10570,7 +10574,7 @@ const tileRefreshing = new Set();
             } catch (err) { await obSocialFail(err, kind, anon); }
             finally { obSetBusy(false); }
         }
-        document.getElementById('ob-apple-btn').addEventListener('click', () => obSocialSignIn('apple'));
+        document.getElementById('ob-apple-btn').addEventListener('click', () => { document.getElementById('ob-apple-note').classList.add('show'); });
         document.getElementById('ob-google-btn').addEventListener('click', () => obSocialSignIn('google'));
 
         // Повернення зі сторінки входу (якщо вікно було заблоковане і ми йшли через redirect)
@@ -10595,9 +10599,16 @@ const tileRefreshing = new Set();
         // Окремий прапорець від chat_username, бо для Telegram-користувачів ім'я тепер
         // проставляється автоматично ще до цієї перевірки — саме по собі воно більше
         // не означає "людина вже проходила реєстрацію".
-        if (!localStorage.getItem('chat_onboarded') && !sharedMomentParam) {
+        // Вхід лише через Apple/Google: без справжнього (не анонімного) акаунта показуємо екран входу.
+        const obRealAccount = !!(obAuth.currentUser && !obAuth.currentUser.isAnonymous);
+        if (!obRealAccount && !sharedMomentParam) {
             document.getElementById('onboarding-modal').style.display = 'flex';
             obGoTo(0);
+        } else if (!localStorage.getItem('chat_onboarded') && !sharedMomentParam) {
+            // уже увійшли через Apple/Google, але профіль ще не створено — одразу до імені
+            if (obRealAccount) obPrefillFrom(obAuth.currentUser);
+            document.getElementById('onboarding-modal').style.display = 'flex';
+            obGoTo(1);
         }
 
         // Завантаження та відображення на карті профілів, створених через "Мою сторінку" (свій та чужі).
