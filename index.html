@@ -2498,10 +2498,11 @@ function openChatPhoto(url) {
 /* Градієнт зверху екрана (на Головній) прибрано */
 .home-header::before { display: none !important; background: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 /* Назва «moment» на Головній — на колишньому місці (іконки лишаються піднятими) */
-/* Назва «moment» опущена на рядок; іконка зліва — на тій самій висоті (спільний рядок сітки, вирівняний по центру) */
-.home-header { padding-top: calc(47px + env(safe-area-inset-top, 0px)) !important; align-items: center !important; }
-.home-header h1 { position: static !important; top: auto !important; margin: 0 !important; line-height: 32px !important; align-self: center !important; }
-.home-header .home-filter-tabs { align-self: center !important; }
+/* Назва «moment» — праворуч, іконка фільтра — ліворуч; обидва на рівні верху середнього кола.
+   Верх середнього кола = верх сітки мінус половина зсуву середньої колонки (той самий розрахунок, що й у .home-circle-item:nth-child(3n+2)). */
+.home-header { --yt: calc(114px + env(safe-area-inset-top, 0px) - (var(--circle-d, 128px) + 27px) / 2); padding: 0 !important; height: 0 !important; pointer-events: none !important; }
+.home-header h1 { position: absolute !important; top: var(--yt) !important; left: calc(50% + var(--circle-d, 128px) + 2px) !important; transform: translateX(-50%) !important; margin: 0 !important; line-height: 32px !important; white-space: nowrap; pointer-events: auto !important; }
+.home-header .home-filter-tabs { position: absolute !important; top: calc(var(--yt) + 1px) !important; left: 16px !important; pointer-events: auto !important; }
 </style>
 <style id="call-pill">
 #call-ui .cu-btns button[data-a="end"] { background: #ff3b30; color: #fff; }
@@ -11057,6 +11058,7 @@ const tileRefreshing = new Set();
             const d = (availW - 2 * colGap) / 3;
 
             container.style.setProperty('--circle-d', d + 'px');
+            const homeScr = document.getElementById('screen-home'); if (homeScr) homeScr.style.setProperty('--circle-d', d + 'px');
         }
         // Дебаунс на resize: обчислення розмірів сітки на кожен проміжний кадр зайве й вантажить CPU,
         // а на мобільних resize майже не трапляється — досить порахувати вже після того, як усе стихло.
