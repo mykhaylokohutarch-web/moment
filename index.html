@@ -2484,6 +2484,17 @@ function openChatPhoto(url) {
 /* Назва «moment» на Головній — на колишньому місці (іконки лишаються піднятими) */
 .home-header h1 { position: relative; top: 16px; }
 </style>
+<style id="call-pill">
+/* Вхідний дзвінок: напівпрозора таблетка зверху; після відповіді на весь екран */
+#call-ui.incoming.show { inset: auto; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 10px; right: 10px; max-width: 460px; margin: 0 auto; height: 78px; border-radius: 40px; background: rgba(28,28,30,.72); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 10px 30px rgba(0,0,0,.28); }
+#call-ui.incoming #call-remote, #call-ui.incoming #call-local { display: none; }
+#call-ui.incoming .cu-ava { display: block; left: 12px; top: 12px; margin: 0; width: 52px; height: 52px; }
+#call-ui.incoming .cu-name, #call-ui.incoming .cu-st { left: 76px; right: 128px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: none; }
+#call-ui.incoming .cu-name { top: 18px; font-size: 16px; }
+#call-ui.incoming .cu-st { top: 43px; font-size: 12px; }
+#call-ui.incoming .cu-btns { left: auto; right: 13px; top: 13px; bottom: auto; gap: 10px; }
+#call-ui.incoming .cu-btns button { width: 50px; height: 50px; }
+</style>
 </head>
 <body class="dark-theme">
 
@@ -6932,7 +6943,12 @@ const tileRefreshing = new Set();
         function v2CallEl(){let e=document.getElementById('call-ui');if(!e){e=document.createElement('div');e.id='call-ui';
             e.innerHTML='<video id="call-remote" autoplay playsinline muted></video><audio id="call-audio" autoplay playsinline></audio><div class="cu-ava"></div><div class="cu-name"></div><div class="cu-st"></div><video id="call-local" autoplay playsinline muted></video><div class="cu-btns"><button data-a="mute" aria-label="Мікрофон">'+v2Svg('mic',24)+'</button><button data-a="cam" aria-label="Камера">'+v2Svg('video',24)+'</button><button data-a="end" aria-label="Завершити"><span style="display:inline-flex;transform:rotate(135deg)">'+v2Svg('phone',24)+'</span></button><button data-a="ok" aria-label="Відповісти">'+v2Svg('phone',24)+'</button></div>';
             document.body.appendChild(e);e.querySelector('.cu-btns').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)v2CallAct(b.dataset.a);});}return e;}
-        function v2Ring(on){clearInterval(v2RingT);if(!on)return;const beep=()=>{try{const ac=v2RingAc=v2RingAc||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=440;g.gain.value=.12;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.4);}catch(_){}if(navigator.vibrate)navigator.vibrate([300,200,300]);};beep();v2RingT=setInterval(beep,2000);}
+        function v2Ring(on){clearInterval(v2RingT);if(!on)return;const ring=()=>{try{const ac=v2RingAc=v2RingAc||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();
+            // Мелодія дзвінка: дві короткі трелі з м'яким затуханням.
+            [0,.16,.32,.48,.9,1.06,1.22,1.38].forEach((t,i)=>{const o=ac.createOscillator(),g=ac.createGain(),at=ac.currentTime+t;o.type='sine';o.frequency.value=i%2?1175:932;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.3,at+.02);g.gain.exponentialRampToValueAtTime(.0001,at+.15);o.connect(g);g.connect(ac.destination);o.start(at);o.stop(at+.16);});
+            }catch(_){}if(navigator.vibrate)navigator.vibrate([300,200,300]);};ring();v2RingT=setInterval(ring,2600);}
+        // iPhone дозволяє звук лише після дотику, тому вмикаємо аудіо з першим торканням.
+        ['touchend','click'].forEach(ev=>document.addEventListener(ev,()=>{try{v2RingAc=v2RingAc||new (window.AudioContext||window.webkitAudioContext)();if(v2RingAc.state!=='running')v2RingAc.resume();}catch(_){}},{passive:true,capture:true}));
         function v2CallUi(st,incoming){const C=v2C,e=v2CallEl();e.className=(incoming?'incoming ':'')+(C&&C.video?'video ':'')+'show';
             e.querySelector('.cu-name').textContent=C?(C.peerName||'Гість'):'';e.querySelector('.cu-st').textContent=st;
             e.querySelector('.cu-ava').style.backgroundImage=C&&C.peerPhoto?`url('${String(C.peerPhoto).replace(/'/g,'%27')}')`:'';
@@ -6977,18 +6993,19 @@ const tileRefreshing = new Set();
                 await set(ref(db,base),{from:myId,to,video,offer:{type:o.type,sdp:o.sdp},ts:Date.now()});
                 await C.pc.setLocalDescription(o);
                 await set(ref(db,`callInvites/${to}`),{id,from:myId,name:(myProfile&&myProfile.name)||myName,photo:(myProfile&&myProfile.photos&&myProfile.photos[0])||'',video,ts:Date.now()});
+                pushCall({ action: 'notify', kind: 'call', to, callId: id }); // пуш, якщо в людини закритий додаток
             }catch(e){v2CallEnd(false,'failed');return;}
             C.subs.push(v2On(ref(db,`${base}/answer`),sn=>{const a=sn.val();if(a&&!C.pc.remoteDescription)C.pc.setRemoteDescription(a).then(()=>v2Flush(C)).catch(()=>{});}));
             C.subs.push(v2OnChild(ref(db,`${base}/ice/callee`),sn=>v2Cand(C,sn.val())));v2ReWire(C);
             C.subs.push(v2On(ref(db,`${base}/ended`),sn=>{if(sn.val())v2CallEnd(false,sn.val());}));
-            C.timeout=setTimeout(()=>{if(!C.connected)v2CallEnd(true,'missed');},45000);
+            C.timeout=setTimeout(()=>{if(!C.connected)v2CallEnd(true,'missed');},60000);
             }finally{v2Starting=false;}
         }
         function v2Incoming(inv){
             const C={id:inv.id,role:'callee',video:!!inv.video,peer:inv.from,peerName:inv.name,peerPhoto:inv.photo,subs:[]};v2C=C;
             v2CallUi(inv.video?'Вхідний відеодзвінок…':'Вхідний дзвінок…',true);v2Ring(true);
             C.subs.push(v2On(ref(db,`calls/${inv.id}/ended`),sn=>{if(sn.val())v2CallEnd(false,sn.val());}));
-            C.timeout=setTimeout(()=>{if(!C.connected)v2CallEnd(false,'missed');},45000);
+            C.timeout=setTimeout(()=>{if(!C.connected)v2CallEnd(false,'missed');},60000);
         }
         async function v2CallAccept(){
             const C=v2C;if(!C||C.role!=='callee'||C.pc||C.accepting)return;C.accepting=true;v2Ring(false);
