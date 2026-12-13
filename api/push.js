@@ -44,7 +44,7 @@ async function freshOwnMessage(db, path, uid) {
   return null;
 }
 
-async function sendTo(db, recipients, notif, link) {
+async function sendTo(db, recipients, notif, link, ttl = '86400') {
   const items = [];
   for (const rid of recipients) {
     // Повага до перемикача «Сповіщення» в налаштуваннях застосунку
@@ -61,7 +61,7 @@ async function sendTo(db, recipients, notif, link) {
       tokens: chunk.map((x) => x.t),
       notification: { title: notif.title, body: notif.body },
       android: { priority: 'high' },
-      webpush: { headers: { Urgency: 'high', TTL: '86400' }, notification: { icon: '/icon-512.png', badge: '/icon-512.png' }, fcmOptions: { link } },
+      webpush: { headers: { Urgency: 'high', TTL: ttl }, notification: { icon: '/icon-512.png', badge: '/icon-512.png' }, fcmOptions: { link } },
       data: { url: link },
     });
     sent += res.successCount;
@@ -129,6 +129,18 @@ module.exports = async (req, res) => {
       const who = await nameOf(uid, fresh.msg.senderName);
       const others = Object.keys(meta.members).filter((x) => x !== uid);
       return send(res, 200, await sendTo(db, others, { title: clip(meta.name || 'Група', 60), body: clip(`${who}: ${previewOf(fresh.msg)}`, 140) }, site));
+    }
+
+    if (body.kind === 'call') {
+      const id = String(body.callId || '');
+      if (!/^c_[a-z0-9]+$/.test(id)) return send(res, 400, { error: 'call' });
+      const call = (await db.ref(`calls/${id}`).once('value')).val();
+      if (!call || call.from !== uid || call.ended || Date.now() - (call.ts || 0) > 45000) return send(res, 200, { skipped: 'no-call' });
+      const mark = db.ref(`pushMeta/call/${id}`);
+      if ((await mark.once('value')).val()) return send(res, 200, { skipped: 'dup' });
+      await mark.set(true);
+      const who = await nameOf(uid, 'Хтось');
+      return send(res, 200, await sendTo(db, [call.to], { title: clip(who, 60), body: call.video ? '📹 Вхідний відеодзвінок. Натисніть, щоб відповісти' : '📞 Вхідний дзвінок. Натисніть, щоб відповісти' }, site, '60'));
     }
 
     if (body.kind === 'follow') {
