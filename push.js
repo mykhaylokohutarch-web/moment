@@ -47,6 +47,8 @@ async function freshOwnMessage(db, path, uid) {
 async function sendTo(db, recipients, notif, link) {
   const items = [];
   for (const rid of recipients) {
+    // Повага до перемикача «Сповіщення» в налаштуваннях застосунку
+    try { const pref = (await db.ref(`pushPrefs/${rid}/enabled`).once('value')).val(); if (pref === false) continue; } catch (_) {}
     const s = await db.ref(`pushTokens/${rid}`).once('value');
     const v = s.val() || {};
     Object.keys(v).forEach((h) => { if (v[h] && v[h].t) items.push({ rid, h, t: v[h].t }); });

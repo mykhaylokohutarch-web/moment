@@ -2483,12 +2483,6 @@ function openChatPhoto(url) {
 /* Назва «moment» на Головній — на колишньому місці (іконки лишаються піднятими) */
 .home-header h1 { position: relative; top: 16px; }
 </style>
-<style id="no-top-fade">
-/* Без напівпрозорого розмиття та градієнта вгорі екранів */
-.home-header::before, body::before { display: none !important; }
-#profile-sidebar.chat-mode #chat-container.in-thread #dm-back-row { background: #fff !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
-body.dark-theme #profile-sidebar.chat-mode #chat-container.in-thread #dm-back-row { background: #000 !important; }
-</style>
 </head>
 <body class="dark-theme">
 
@@ -3039,7 +3033,7 @@ body.dark-theme #profile-sidebar.chat-mode #chat-container.in-thread #dm-back-ro
                     <button class="settings-row" id="settings-push-row">
                         <span class="settings-row-label">
                             <span class="settings-icon c-gray"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg></span>
-                            Сповіщення
+                            Пуші на цей пристрій
                         </span>
                         <span id="settings-push-state" style="font-size:13px;opacity:.55;">…</span>
                     </button>
@@ -7253,12 +7247,12 @@ const tileRefreshing = new Set();
         function pushMaybePrompt() {
             try {
                 if (!FCM_VAPID_KEY || !pushSupported() || Notification.permission !== 'default') return;
-                if (localStorage.getItem('chat_onboarded') !== '1' || localStorage.getItem('push_asked')) return;
+                if (localStorage.getItem('chat_onboarded') !== '1' || localStorage.getItem('fcm_asked')) return;
                 if (document.getElementById('push-ask')) return;
                 const box = document.createElement('div'); box.className = 'push-ask'; box.id = 'push-ask';
                 box.innerHTML = '<b>🔔 Увімкнути сповіщення?</b><span>Щоб не пропускати повідомлення й нових підписників, навіть коли застосунок закритий.</span><div class="pa-row"><button class="pa-no" type="button">Пізніше</button><button class="pa-yes" type="button">Увімкнути</button></div>';
-                box.querySelector('.pa-no').addEventListener('click', () => { localStorage.setItem('push_asked', '1'); box.remove(); });
-                box.querySelector('.pa-yes').addEventListener('click', async () => { localStorage.setItem('push_asked', '1'); box.remove(); await pushEnable(true); pushStateLabel(); });
+                box.querySelector('.pa-no').addEventListener('click', () => { localStorage.setItem('fcm_asked', '1'); box.remove(); });
+                box.querySelector('.pa-yes').addEventListener('click', async () => { localStorage.setItem('fcm_asked', '1'); box.remove(); await pushEnable(true); pushStateLabel(); });
                 document.body.appendChild(box);
             } catch (_) {}
         }
