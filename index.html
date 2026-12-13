@@ -7187,8 +7187,9 @@ const tileRefreshing = new Set();
                 const u = getAuth(app).currentUser; if (!u) return false;
                 const idToken = await u.getIdToken();
                 const r = await fetch(PUSH_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ idToken }, body)), keepalive: true });
+                if (!r.ok) { let t = ''; try { t = (await r.text()).slice(0, 160); } catch (_) {} window.__pushLast = r.status + ' ' + t; }
                 return r.ok;
-            } catch (_) { return false; }
+            } catch (e) { window.__pushLast = 'fetch: ' + (e && e.message); return false; }
         }
         function pushSupported() { return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window); }
         async function pushEnable(askPermission) {
@@ -7208,7 +7209,8 @@ const tileRefreshing = new Set();
                 const token = await mod.getToken(mod.getMessaging(app), { vapidKey: FCM_VAPID_KEY, serviceWorkerRegistration: reg });
                 if (!token) return 'error';
                 localStorage.setItem('push_token', token);
-                await pushCall({ action: 'register', token });
+                const okReg = await pushCall({ action: 'register', token });
+                if (!okReg) return 'server';
                 return 'granted';
             } catch (e) { console.warn('push enable failed', e); return 'error'; }
         }
@@ -7235,6 +7237,7 @@ const tileRefreshing = new Set();
             if (r === 'granted') return 'Сповіщення увімкнено ✅';
             if (r === 'denied') return 'Сповіщення заблоковані для цього сайту. Дозвольте їх у налаштуваннях браузера.';
             if (r === 'unsupported') return 'Цей браузер не підтримує сповіщення. На iPhone додайте застосунок на головний екран (Поділитись → «На екран Додому») і відкрийте його звідти.';
+            if (r === 'server') return 'Телефон готовий, але сервер не прийняв реєстрацію. Відповідь: ' + (window.__pushLast || 'немає') ;
             if (r === 'novapid') return 'Сповіщення ще не налаштовані на сервері.';
             if (r === 'default') return 'Дозвіл на сповіщення не надано.';
             return 'Не вдалося увімкнути сповіщення. Спробуйте ще раз пізніше.';
