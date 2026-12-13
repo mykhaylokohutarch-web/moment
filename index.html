@@ -591,6 +591,10 @@
         .ob-welcome-tagline { font-size: 14px; color: rgba(255,255,255,0.55); max-width: 240px; margin: 0 0 46px; line-height: 1.5; }
         .ob-title { font-size: 23px; font-weight: 700; color: #fff; margin: 0 0 6px; }
         .ob-sub { font-size: 13px; color: rgba(255,255,255,0.5); margin: 0 0 26px; max-width: 260px; line-height: 1.5; }
+        .grecaptcha-badge { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
+        .ob-recaptcha-note { max-width: 280px; margin: 14px auto 0; font-size: 11px; line-height: 1.4; color: rgba(255,255,255,0.35); text-align: center; }
+        .ob-recaptcha-note a { color: rgba(255,255,255,0.5); text-decoration: underline; }
+        #ob-phone-input { letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
         .ob-input, .ob-textarea { width: 100%; max-width: 280px; box-sizing: border-box; padding: 14px 16px; border-radius: 16px; border: none; background: rgba(255,255,255,0.08); font-size: 15px; margin-bottom: 20px; outline: none; color: #fff; text-align: center; font-family: inherit; }
         .ob-textarea { text-align: left; resize: none; height: 88px; line-height: 1.4; }
         .story-dur-label { color: rgba(255,255,255,0.55); font-size: 12px; font-weight: 600; text-align: center; padding: 6px 0 0; }
@@ -3250,12 +3254,13 @@ function openChatPhoto(url) {
             <section class="ob-step" data-step="phone">
                 <h2 class="ob-title" id="ob-phone-title">Ваш номер телефону</h2>
                 <p class="ob-sub" id="ob-phone-sub">Надішлемо SMS з кодом підтвердження</p>
-                <input type="tel" id="ob-phone-input" class="ob-input" placeholder="+380 __ ___ __ __" autocomplete="tel" inputmode="tel" maxlength="20">
+                <input type="tel" id="ob-phone-input" class="ob-input" placeholder="+380 __ ___ __ __" autocomplete="tel" inputmode="numeric" maxlength="17">
                 <input type="text" id="ob-code-input" class="ob-input" placeholder="Код із SMS" autocomplete="one-time-code" inputmode="numeric" maxlength="6" style="display:none;">
                 <button class="ob-btn-primary" id="ob-phone-send">Надіслати код</button>
                 <button class="ob-btn-primary" id="ob-code-confirm" style="display:none;">Підтвердити</button>
                 <button class="ob-btn-text" id="ob-phone-back">Назад</button>
                 <div id="ob-recaptcha"></div>
+                <p class="ob-recaptcha-note">Захищено reCAPTCHA. Діють <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Політика конфіденційності</a> та <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Умови</a> Google.</p>
             </section>
 
             <section class="ob-step" data-step="name">
@@ -10596,6 +10601,25 @@ const tileRefreshing = new Set();
             if (d.startsWith('380')) d = '+' + d; else if (d.startsWith('0')) d = '+38' + d; else if (d.length === 9) d = '+380' + d; else d = '+' + d;
             return /^\+\d{11,15}$/.test(d) ? d : null;
         }
+        // Поле номера: префікс +380 завжди на місці, решта форматується як +380 XX XXX XX XX
+        function obFormatPhone(raw) {
+            let d = String(raw || '').replace(/\D/g, '');
+            if (d.startsWith('380')) d = d.slice(3);
+            else if ('380'.startsWith(d)) d = '';
+            else if (d.startsWith('80') && d.length > 9) d = d.slice(2);
+            else if (d.startsWith('0')) d = d.slice(1);
+            if (d.startsWith('0')) d = d.slice(1);
+            d = d.slice(0, 9);
+            const p = [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean).join(' ');
+            return '+380 ' + p;
+        }
+        (function () {
+            const inp = document.getElementById('ob-phone-input');
+            const apply = () => { inp.value = obFormatPhone(inp.value); };
+            inp.addEventListener('input', apply);
+            inp.addEventListener('focus', () => { if (!inp.value) apply(); setTimeout(() => { try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (_) {} }, 0); });
+            inp.addEventListener('blur', () => { if (inp.value.replace(/\D/g, '') === '380') inp.value = ''; });
+        })();
         function obShowPhone() {
             document.querySelectorAll('.ob-step').forEach(el => el.classList.toggle('active', el.dataset.step === 'phone'));
             document.getElementById('ob-progress').style.display = 'none';
@@ -10606,7 +10630,8 @@ const tileRefreshing = new Set();
             document.getElementById('ob-phone-title').textContent = 'Ваш номер телефону';
             document.getElementById('ob-phone-sub').textContent = 'Надішлемо SMS з кодом підтвердження';
             obConfirm = null;
-            setTimeout(() => document.getElementById('ob-phone-input').focus(), 300);
+            const pi = document.getElementById('ob-phone-input'); if (!pi.value) pi.value = '+380 ';
+            setTimeout(() => pi.focus(), 300);
         }
         function obPhoneFail(err) {
             const c = (err && err.code) || '';
