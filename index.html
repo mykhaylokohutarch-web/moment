@@ -162,7 +162,7 @@
             try { if (window.__saveAppState) window.__saveAppState(); } catch (e) {}
             // Чистимо кеш у фоні й перезавантажуємось ОДРАЗУ (раніше чекали повне завантаження сторінки з мережі до 4 с).
             try { if (window.caches && caches.keys) caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }).catch(function () {}); } catch (e) {}
-            try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {}); } catch (e) {}
+            try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { try { var u = (r.active || r.waiting || r.installing || {}).scriptURL || ''; if (u.indexOf('firebase-messaging-sw') !== -1) return; } catch (e) {} r.unregister(); }); }).catch(function () {}); } catch (e) {}
             try { location.reload(); } catch (e) { location.href = location.href; }
         }
         function buzz() {
@@ -592,6 +592,13 @@
         .ob-title { font-size: 23px; font-weight: 700; color: #fff; margin: 0 0 6px; }
         .ob-sub { font-size: 13px; color: rgba(255,255,255,0.5); margin: 0 0 26px; max-width: 260px; line-height: 1.5; }
         .grecaptcha-badge { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
+        .push-ask { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); z-index: 99998; max-width: 420px; margin: 0 auto; padding: 14px 16px; border-radius: 18px; background: rgba(28,28,30,0.94); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: #fff; box-shadow: 0 12px 40px rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); font-family: inherit; }
+        .push-ask b { display: block; font-size: 15px; margin-bottom: 4px; }
+        .push-ask span { display: block; font-size: 13px; color: rgba(255,255,255,0.65); margin-bottom: 12px; line-height: 1.35; }
+        .push-ask .pa-row { display: flex; gap: 8px; }
+        .push-ask button { flex: 1; height: 42px; border-radius: 13px; border: none; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; }
+        .push-ask .pa-yes { background: #fff; color: #111; }
+        .push-ask .pa-no { background: rgba(255,255,255,0.12); color: #fff; }
         .ob-recaptcha-note { max-width: 280px; margin: 14px auto 0; font-size: 11px; line-height: 1.4; color: rgba(255,255,255,0.35); text-align: center; }
         .ob-recaptcha-note a { color: rgba(255,255,255,0.5); text-decoration: underline; }
         #ob-phone-input { letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
@@ -3017,6 +3024,18 @@ function openChatPhoto(url) {
                             Нічний режим
                         </span>
                         <span class="settings-toggle" id="settings-theme-toggle"><span class="settings-toggle-knob"></span></span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-card">
+                    <button class="settings-row" id="settings-push-row">
+                        <span class="settings-row-label">
+                            <span class="settings-icon c-gray"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg></span>
+                            Сповіщення
+                        </span>
+                        <span id="settings-push-state" style="font-size:13px;opacity:.55;">…</span>
                     </button>
                 </div>
             </div>
@@ -7128,11 +7147,13 @@ const tileRefreshing = new Set();
                 if (it.isGroup) {
                     const gid = it.groupId || it.id;
                     await push(ref(db, `groups/${gid}`), copy);
+                    pushCall({ action: 'notify', kind: 'group', gid });
                     const ms = await get(ref(db, `groupsMeta/${gid}/members`)); const members = Object.keys(ms.val() || {});
                     members.forEach(uid => set(ref(db, `userConvos/${uid}/${gid}`), { name: it.name, photo: '', ts: Date.now(), lastMsg: (uid === myId ? '↪ ' + preview : `${myLabel}: ↪ ${preview}`), lastMine: uid === myId, isGroup: true, groupId: gid }));
                 } else {
                     const convId = [myId, it.id].sort().join('__');
                     await push(ref(db, `dms/${convId}`), copy);
+                    pushCall({ action: 'notify', kind: 'dm', convId });
                     set(ref(db, `userConvos/${myId}/${it.id}`), { name: it.name, photo: '', ts: Date.now(), lastMsg: '↪ ' + preview, lastMine: true });
                     set(ref(db, `userConvos/${it.id}/${myId}`), { name: myLabel, photo: (myProfile && myProfile.photos && myProfile.photos[0]) || '', ts: Date.now(), lastMsg: '↪ ' + preview, lastMine: false });
                 }
@@ -7157,9 +7178,97 @@ const tileRefreshing = new Set();
             loadChat(currentChatPath);
         }
 
+        // ==== Пуш-сповіщення (Firebase Cloud Messaging + функція Netlify) ====
+        // Публічний ключ Web Push: Firebase → Project settings → Cloud Messaging → Web Push certificates → Generate key pair.
+        const FCM_VAPID_KEY = 'BFZ49faCam_yBNuaoQKb1lRSKd2F5tDMceYd5zFvCo6FGjFEpyW9O9kfnJELK7KShWP-LUgKAiPFLxEVkEW0QdE';
+        const PUSH_ENDPOINT = '/.netlify/functions/push';
+        async function pushCall(body) {
+            try {
+                const u = getAuth(app).currentUser; if (!u) return false;
+                const idToken = await u.getIdToken();
+                const r = await fetch(PUSH_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ idToken }, body)), keepalive: true });
+                return r.ok;
+            } catch (_) { return false; }
+        }
+        function pushSupported() { return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window); }
+        async function pushEnable(askPermission) {
+            try {
+                if (!FCM_VAPID_KEY) return 'novapid';
+                if (!pushSupported()) return 'unsupported';
+                if (Notification.permission === 'denied') return 'denied';
+                if (Notification.permission !== 'granted') {
+                    if (!askPermission) return 'default';
+                    const p = await Notification.requestPermission();
+                    if (p !== 'granted') return p;
+                }
+                const mod = await import('https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging.js');
+                if (!(await mod.isSupported())) return 'unsupported';
+                const reg = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+                await navigator.serviceWorker.ready;
+                const token = await mod.getToken(mod.getMessaging(app), { vapidKey: FCM_VAPID_KEY, serviceWorkerRegistration: reg });
+                if (!token) return 'error';
+                localStorage.setItem('push_token', token);
+                await pushCall({ action: 'register', token });
+                return 'granted';
+            } catch (e) { console.warn('push enable failed', e); return 'error'; }
+        }
+        async function pushUnregister() {
+            try { const t = localStorage.getItem('push_token'); if (t) await pushCall({ action: 'unregister', token: t }); localStorage.removeItem('push_token'); } catch (_) {}
+        }
+        function pushNotifyConv() {
+            try {
+                let body = null;
+                if (currentChatIsGroup && currentGroupId) body = { action: 'notify', kind: 'group', gid: currentGroupId };
+                else if (currentChatOtherId) body = { action: 'notify', kind: 'dm', convId: [myId, currentChatOtherId].sort().join('__') };
+                if (body) setTimeout(() => pushCall(body), 900);
+            } catch (_) {}
+        }
+        function pushStateLabel() {
+            const el = document.getElementById('settings-push-state'); if (!el) return;
+            let t = 'Вимкнено';
+            if (!pushSupported()) t = 'Недоступно';
+            else if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && localStorage.getItem('push_token')) t = 'Увімкнено';
+            else if (typeof Notification !== 'undefined' && Notification.permission === 'denied') t = 'Заблоковано';
+            el.textContent = t;
+        }
+        function pushExplain(r) {
+            if (r === 'granted') return 'Сповіщення увімкнено ✅';
+            if (r === 'denied') return 'Сповіщення заблоковані для цього сайту. Дозвольте їх у налаштуваннях браузера.';
+            if (r === 'unsupported') return 'Цей браузер не підтримує сповіщення. На iPhone додайте застосунок на головний екран (Поділитись → «На екран Додому») і відкрийте його звідти.';
+            if (r === 'novapid') return 'Сповіщення ще не налаштовані на сервері.';
+            if (r === 'default') return 'Дозвіл на сповіщення не надано.';
+            return 'Не вдалося увімкнути сповіщення. Спробуйте ще раз пізніше.';
+        }
+        document.getElementById('settings-push-row').addEventListener('click', async () => {
+            const r = await pushEnable(true);
+            pushStateLabel();
+            alert(pushExplain(r));
+        });
+        function pushMaybePrompt() {
+            try {
+                if (!FCM_VAPID_KEY || !pushSupported() || Notification.permission !== 'default') return;
+                if (localStorage.getItem('chat_onboarded') !== '1' || localStorage.getItem('push_asked')) return;
+                if (document.getElementById('push-ask')) return;
+                const box = document.createElement('div'); box.className = 'push-ask'; box.id = 'push-ask';
+                box.innerHTML = '<b>🔔 Увімкнути сповіщення?</b><span>Щоб не пропускати повідомлення й нових підписників, навіть коли застосунок закритий.</span><div class="pa-row"><button class="pa-no" type="button">Пізніше</button><button class="pa-yes" type="button">Увімкнути</button></div>';
+                box.querySelector('.pa-no').addEventListener('click', () => { localStorage.setItem('push_asked', '1'); box.remove(); });
+                box.querySelector('.pa-yes').addEventListener('click', async () => { localStorage.setItem('push_asked', '1'); box.remove(); await pushEnable(true); pushStateLabel(); });
+                document.body.appendChild(box);
+            } catch (_) {}
+        }
+        setTimeout(async () => {
+            try {
+                pushStateLabel();
+                if (localStorage.getItem('chat_onboarded') !== '1') return;
+                if (pushSupported() && Notification.permission === 'granted') { await pushEnable(false); pushStateLabel(); }
+                else setTimeout(pushMaybePrompt, 3000);
+            } catch (_) {}
+        }, 4000);
+
         // Оновлює прев'ю бесіди в списку чатів (текст останнього повідомлення) — і в групі, і в приватній.
         // Використовується і для звичайного тексту, і для вкладень (фото/відео/файл/локація).
         function updateConvoPreview(previewText) {
+            try { pushNotifyConv(); } catch (_) {}
             if (currentChatIsGroup && currentGroupId) {
                 const myLabel = (myProfile && myProfile.name) || myName;
                 currentGroupMembers.forEach(uid => {
@@ -8832,7 +8941,7 @@ const tileRefreshing = new Set();
         function sendStoryReply(text) {
             const e = storyViewerEntry; if (!e || !e.id || e.id === myId || !text) return;
             const convId = [myId, e.id].sort().join('__'), now = Date.now();
-            push(ref(db, `dms/${convId}`), { type: 'text', senderId: myId, senderName: myName, text, timestamp: now, storyReply: true }).catch(() => {});
+            push(ref(db, `dms/${convId}`), { type: 'text', senderId: myId, senderName: myName, text, timestamp: now, storyReply: true }).then(() => pushCall({ action: 'notify', kind: 'dm', convId })).catch(() => {});
             set(ref(db, `userConvos/${myId}/${e.id}`), { name: e.name || 'Гість', photo: (e.photos && e.photos[0]) || '', ts: now, lastMsg: text, lastMine: true });
             set(ref(db, `userConvos/${e.id}/${myId}`), { name: (myProfile && myProfile.name) || myName, photo: (myProfile && myProfile.photos && myProfile.photos[0]) || '', ts: now, lastMsg: text, lastMine: false });
         }
@@ -9132,11 +9241,13 @@ const tileRefreshing = new Set();
             if (it.isGroup) {
                 const gid = it.groupId || it.id;
                 await push(ref(db, `groups/${gid}`), msg);
+                pushCall({ action: 'notify', kind: 'group', gid });
                 const ms = await get(ref(db, `groupsMeta/${gid}/members`)); const members = Object.keys(ms.val() || {});
                 members.forEach(uid => set(ref(db, `userConvos/${uid}/${gid}`), { name: it.name, photo: '', ts: Date.now(), lastMsg: (uid === myId ? preview : `${myLabel}: ${preview}`), lastMine: uid === myId, isGroup: true, groupId: gid }));
             } else {
                 const convId = [myId, it.id].sort().join('__');
                 await push(ref(db, `dms/${convId}`), msg);
+                pushCall({ action: 'notify', kind: 'dm', convId });
                 set(ref(db, `userConvos/${myId}/${it.id}`), { name: it.name, photo: it.photo || '', ts: Date.now(), lastMsg: preview, lastMine: true });
                 set(ref(db, `userConvos/${it.id}/${myId}`), { name: myLabel, photo: (myProfile && myProfile.photos && myProfile.photos[0]) || '', ts: Date.now(), lastMsg: preview, lastMine: false });
             }
@@ -10281,6 +10392,7 @@ const tileRefreshing = new Set();
             const ok = confirm('Вийти з профілю? Дані про вас залишаться на карті, але на цьому пристрої відкриється реєстрація нового користувача.');
             if (!ok) return;
             // Акаунт Google/телефон: справді виходимо, щоб можна було увійти знову (в т.ч. з іншого пристрою)
+            try { await pushUnregister(); } catch (_) {}
             try { await signOut(getAuth(app)); } catch (_) {}
             try { sessionStorage.clear(); } catch (_) {}
             localStorage.removeItem('chat_username');
@@ -11539,6 +11651,7 @@ const tileRefreshing = new Set();
             }
             await set(ref(db, `following/${myId}/${id}`), true);
             await set(ref(db, `followers/${id}/${myId}`), true);
+            pushCall({ action: 'notify', kind: 'follow', targetId: id });
             return true;
         }
         function closeIgPeopleSheet() {
@@ -11855,6 +11968,7 @@ const tileRefreshing = new Set();
                 // Підписка одностороння: я підписаний на нього, він на мене — ні.
                 await set(ref(db, `following/${myId}/${id}`), true);
                 await set(ref(db, `followers/${id}/${myId}`), true);
+                pushCall({ action: 'notify', kind: 'follow', targetId: id });
             }
             // Оновлюємо лічильник на його сторінці одразу.
             try { openIgProfile(igCurrentItem, false); } catch (e) {}
@@ -12307,6 +12421,7 @@ const tileRefreshing = new Set();
                 return;
             }
             // Повністю виходимо з Firebase (і видаляємо сам вхід, якщо дозволено), щоб після перезавантаження відкрилась перша сторінка входу
+            try { await pushUnregister(); } catch (_) {}
             try { const a = getAuth(app); if (a.currentUser) { try { await deleteUser(a.currentUser); } catch (_) {} } await signOut(a); } catch (_) {}
             try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}
             location.reload();
