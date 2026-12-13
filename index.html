@@ -2483,6 +2483,12 @@ function openChatPhoto(url) {
 /* Назва «moment» на Головній — на колишньому місці (іконки лишаються піднятими) */
 .home-header h1 { position: relative; top: 16px; }
 </style>
+<style id="no-top-fade">
+/* Без напівпрозорого розмиття та градієнта вгорі екранів */
+.home-header::before, body::before { display: none !important; }
+#profile-sidebar.chat-mode #chat-container.in-thread #dm-back-row { background: #fff !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+body.dark-theme #profile-sidebar.chat-mode #chat-container.in-thread #dm-back-row { background: #000 !important; }
+</style>
 </head>
 <body class="dark-theme">
 
