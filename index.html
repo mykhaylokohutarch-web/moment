@@ -2501,7 +2501,7 @@ function openChatPhoto(url) {
 /* Назва «moment» — праворуч, іконка фільтра — ліворуч; обидва на рівні верху середнього кола.
    Верх середнього кола = верх сітки мінус половина зсуву середньої колонки (той самий розрахунок, що й у .home-circle-item:nth-child(3n+2)). */
 .home-header { --yt: calc(114px + env(safe-area-inset-top, 0px) - (var(--circle-d, 128px) + 27px) / 2); padding: 0 !important; height: 0 !important; pointer-events: none !important; }
-.home-header h1 { position: absolute !important; top: var(--yt) !important; left: calc(50% + var(--circle-d, 128px) + 2px) !important; transform: translateX(-50%) !important; margin: 0 !important; line-height: 32px !important; white-space: nowrap; pointer-events: auto !important; }
+.home-header h1 { position: absolute !important; top: var(--yt) !important; left: auto !important; right: 22px !important; transform: none !important; margin: 0 !important; line-height: 32px !important; white-space: nowrap; pointer-events: auto !important; }
 .home-header .home-filter-tabs { position: absolute !important; top: calc(var(--yt) + 1px) !important; left: 16px !important; pointer-events: auto !important; }
 </style>
 <style id="call-pill">
