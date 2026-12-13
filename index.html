@@ -2501,7 +2501,7 @@ function openChatPhoto(url) {
 /* Назва «moment» — праворуч, іконка фільтра — ліворуч; обидва на рівні верху середнього кола.
    Верх середнього кола = верх сітки мінус половина зсуву середньої колонки (той самий розрахунок, що й у .home-circle-item:nth-child(3n+2)). */
 .home-header { --yt: calc(114px + env(safe-area-inset-top, 0px) - (var(--circle-d, 128px) + 27px) / 2); padding: 0 !important; height: 0 !important; pointer-events: none !important; }
-.home-header h1 { position: absolute !important; top: var(--yt) !important; left: auto !important; right: 22px !important; transform: none !important; margin: 0 !important; line-height: 32px !important; white-space: nowrap; pointer-events: auto !important; }
+.home-header h1 { position: absolute !important; top: var(--yt) !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important; margin: 0 !important; line-height: 32px !important; white-space: nowrap; pointer-events: auto !important; }
 .home-header .home-filter-tabs { position: absolute !important; top: calc(var(--yt) + 1px) !important; left: 16px !important; pointer-events: auto !important; }
 </style>
 <style id="call-pill">
@@ -11391,6 +11391,11 @@ const tileRefreshing = new Set();
                 }
                 box.appendChild(item);
             });
+            // Перше центральне місце лишаємо порожнім (там тепер назва «moment»): нікого не ховаємо, люди просто зсуваються на одну клітинку.
+            if (box.children.length > 1) {
+                const sp = document.createElement('div'); sp.className = 'home-circle-spacer'; sp.setAttribute('aria-hidden', 'true');
+                box.insertBefore(sp, box.children[1]);
+            }
         }
 
         // Подвійний клік (десктоп) і подвійний тап (мобільний) — додає/прибирає з улюбленого.
