@@ -3687,7 +3687,7 @@ body.dark-theme .app-notif{background:rgba(44,44,46,.84);color:#f5f5f7;border-co
 </script>
 <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider, RecaptchaVerifier, PhoneAuthProvider, linkWithPhoneNumber, signInWithPhoneNumber, signInWithPopup, signInWithRedirect, linkWithPopup, linkWithRedirect, getRedirectResult, signInWithCredential, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider, RecaptchaVerifier, PhoneAuthProvider, linkWithPhoneNumber, signInWithPhoneNumber, signInWithPopup, signInWithRedirect, linkWithPopup, linkWithRedirect, getRedirectResult, signInWithCredential, signOut, deleteUser } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
         import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-functions.js";
         import { getDatabase, ref, push, onChildAdded, onChildChanged, onChildRemoved, onValue, set, update, off, get, remove, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
@@ -10276,7 +10276,8 @@ const tileRefreshing = new Set();
             const ok = confirm('Вийти з профілю? Дані про вас залишаться на карті, але на цьому пристрої відкриється реєстрація нового користувача.');
             if (!ok) return;
             // Акаунт Google/телефон: справді виходимо, щоб можна було увійти знову (в т.ч. з іншого пристрою)
-            try { const a = getAuth(app); if (a.currentUser && !a.currentUser.isAnonymous) await signOut(a); } catch (_) {}
+            try { await signOut(getAuth(app)); } catch (_) {}
+            try { sessionStorage.clear(); } catch (_) {}
             localStorage.removeItem('chat_username');
             localStorage.removeItem('chat_my_id');
             localStorage.removeItem('chat_onboarded');
@@ -12280,6 +12281,8 @@ const tileRefreshing = new Set();
                 alert('Не вдалося видалити акаунт. Перевірте з’єднання й спробуйте ще раз.');
                 return;
             }
+            // Повністю виходимо з Firebase (і видаляємо сам вхід, якщо дозволено), щоб після перезавантаження відкрилась перша сторінка входу
+            try { const a = getAuth(app); if (a.currentUser) { try { await deleteUser(a.currentUser); } catch (_) {} } await signOut(a); } catch (_) {}
             try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}
             location.reload();
         });
