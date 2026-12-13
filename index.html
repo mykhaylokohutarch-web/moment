@@ -2503,8 +2503,14 @@ body.dark-theme #profile-sidebar.chat-mode #chat-container.in-thread #dm-back-ro
 #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-me:not(.msg-photo):not(.msg-circle)[data-grp="last"], #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-me:not(.msg-photo):not(.msg-circle)[data-grp="single"] { border-bottom-right-radius: 5px; }
 #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-other:not(.msg-photo):not(.msg-circle)[data-grp="last"], #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-other:not(.msg-photo):not(.msg-circle)[data-grp="single"] { border-bottom-left-radius: 5px; }
 </style>
+<style id="ios-top-strip">
+/* iOS 26/27: невидима смужка задає суцільний колір статус-бара, тоді iPhone не розмиває верх */
+#ios-top-strip-el { position: fixed; top: 0; left: 0; right: 0; height: 12px; z-index: 2147483647; pointer-events: none; background-color: #ffffff; -webkit-background-clip: text; background-clip: text; }
+body.dark-theme #ios-top-strip-el { background-color: #000000; }
+</style>
 </head>
 <body class="dark-theme">
+<div id="ios-top-strip-el" aria-hidden="true"></div>
 
     <div id="app-container" class="app-screen">
         <!-- Кнопка входу на власну персональну сторінку -->
