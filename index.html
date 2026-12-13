@@ -3704,7 +3704,7 @@ body.dark-theme .app-notif{background:rgba(44,44,46,.84);color:#f5f5f7;border-co
 
         const firebaseConfig = {
             apiKey: "AIzaSyBELuWP-2ElBYWH5R_jb-hmfnYk02a_JfY",
-            authDomain: "lviv-map-chat.firebaseapp.com",
+            authDomain: (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || location.protocol === "file:") ? "lviv-map-chat.firebaseapp.com" : location.hostname,
             databaseURL: "https://lviv-map-chat-default-rtdb.europe-west1.firebasedatabase.app",
             projectId: "lviv-map-chat",
             storageBucket: "lviv-map-chat.firebasestorage.app",
@@ -10568,7 +10568,7 @@ const tileRefreshing = new Set();
             if (c === 'auth/operation-not-allowed') msg = 'Вхід через ' + name + ' ще не ввімкнено у Firebase (Authentication → Sign-in method).';
             else if (c === 'auth/unauthorized-domain') msg = 'Цей домен не додано до дозволених у Firebase (Authentication → Settings → Authorized domains).';
             else if (c === 'auth/network-request-failed') msg = 'Немає з’єднання. Перевірте інтернет і спробуйте ще раз.';
-            alert(msg);
+            alert(msg + (c ? '\n\n[' + c + ']' : '') + ((err && err.message && !c) ? '\n\n[' + String(err.message).slice(0, 160) + ']' : ''));
         }
 
         async function obSocialSignIn(kind) {
@@ -10619,7 +10619,7 @@ const tileRefreshing = new Set();
             else if (c === 'auth/unauthorized-domain') msg = 'Цей домен не додано до дозволених у Firebase (Authentication → Settings → Authorized domains).';
             else if (c === 'auth/network-request-failed') msg = 'Немає з’єднання. Перевірте інтернет.';
             else if (c === 'auth/credential-already-in-use') msg = 'Цей номер уже зареєстровано. Спробуйте ще раз.';
-            alert(msg);
+            alert(msg + (c ? '\n\n[' + c + ']' : '') + ((err && err.message && !c) ? '\n\n[' + String(err.message).slice(0, 160) + ']' : ''));
         }
         document.getElementById('ob-phone-btn').addEventListener('click', obShowPhone);
         document.getElementById('ob-phone-back').addEventListener('click', () => { obResetVerifier(); obGoTo(0); });
