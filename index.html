@@ -262,10 +262,21 @@
         // внизу", яка час від часу сама зникає — коли WebKit таки перерахує розмір).
         // Рахуємо реальну висоту самі й тримаємо її в CSS-змінній --app-height.
         (function () {
+            var standalone = !!(window.navigator.standalone ||
+                (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)));
+            function fullScreenH() {
+                // Повна висота екрана пристрою з урахуванням орієнтації (для standalone вона дорівнює висоті застосунку)
+                var a = screen.width || 0, b = screen.height || 0;
+                var landscape = window.innerWidth > window.innerHeight;
+                return landscape ? Math.min(a, b) : Math.max(a, b);
+            }
             function setAppHeight() {
                 var el = document.activeElement;
                 var typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
                 var h = typing && window.visualViewport ? window.visualViewport.height : window.innerHeight;
+                // Одразу після оновлення WebKit може віддати занижену innerHeight — тоді внизу лишається смужка.
+                // У standalone-режимі застосунок завжди на весь екран, тому беремо більше значення.
+                if (!typing && standalone) { h = Math.max(h, fullScreenH()); }
                 document.documentElement.style.setProperty('--app-height', h + 'px');
             }
             // Після закриття клавіатури перераховуємо висоту ще раз і повертаємо сторінку на місце.
@@ -273,11 +284,18 @@
                 setTimeout(function () { window.scrollTo(0, 0); setAppHeight(); }, 300);
             });
             setAppHeight();
+            // Повторні заміри одразу після старту/оновлення — доки WebKit/Telegram остаточно визначить розмір вікна
+            [30, 100, 250, 500, 1000, 2000, 4000].forEach(function (t) { setTimeout(setAppHeight, t); });
+            requestAnimationFrame(function () { requestAnimationFrame(setAppHeight); });
+            document.addEventListener('DOMContentLoaded', setAppHeight);
+            window.addEventListener('load', function () { setAppHeight(); setTimeout(setAppHeight, 300); });
             window.addEventListener('resize', setAppHeight);
-            window.addEventListener('orientationchange', function () { setTimeout(setAppHeight, 60); });
+            window.addEventListener('orientationchange', function () { setTimeout(setAppHeight, 60); setTimeout(setAppHeight, 300); });
             window.addEventListener('pageshow', setAppHeight);
             document.addEventListener('visibilitychange', function () { if (!document.hidden) setAppHeight(); });
             if (window.visualViewport) { window.visualViewport.addEventListener('resize', setAppHeight); }
+            // Telegram повідомляє про зміну розміру вікна власною подією
+            try { var _tg = window.Telegram && window.Telegram.WebApp; if (_tg && _tg.onEvent) { _tg.onEvent('viewportChanged', setAppHeight); } } catch (e) {}
         })();
     </script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -2463,7 +2481,8 @@ function openChatPhoto(url) {
 <style>
 /* Звичайна вкладка Safari: тягнемо фон і карту під нижню панель, кнопки лишаються вище */
 @media (display-mode: browser) {
-  html, body { height: 100lvh !important; }
+  html, body { height: 100lvh !important; min-height: 100lvh !important; }
+  #app-container, .app-screen { height: 100lvh !important; min-height: 100lvh !important; }
   #map { height: 100lvh !important; }
 }
 </style>
