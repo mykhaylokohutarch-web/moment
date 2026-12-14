@@ -2629,6 +2629,8 @@ body.dark-theme #ios-top-strip-el { background-color: #000000; }
 .home-header h1.app-wordmark { line-height: 46px !important; padding: 0 10px !important; margin-top: -7px !important; overflow: visible !important; z-index: 5; }
 /* Хмарки над аватарками на Головній — на кілька пікселів правіше */
 #home-grid .home-circle-msg { left: -4px; transform: none; }
+#home-grid .home-circle-msg.full { width: max-content; max-width: 120px; text-align: left; font-size: 10px; line-height: 1.25; }
+#home-grid .home-circle-msg.full::after { left: 16px; }
 body:not(.dark-theme) #home-grid .home-circle-msg { color: #2c2c2e; font-weight: 400; }
 </style>
 <style id="story-lower">
@@ -3073,7 +3075,7 @@ body:not(.dark-theme) #home-grid .home-circle-msg { color: #2c2c2e; font-weight:
                 </div>
                 <div class="ep-card">
                     <label class="ep-field"><span>Ім’я</span><input id="ep-name" type="text" maxlength="30" placeholder="Як вас звати" autocomplete="off"></label>
-                    <label class="ep-field"><span>Статус</span><input id="ep-status" type="text" maxlength="60" placeholder="Коротко про настрій" autocomplete="off"></label>
+                    <label class="ep-field"><span>Статус</span><input id="ep-status" type="text" maxlength="40" placeholder="Коротко про настрій" autocomplete="off"></label>
                 </div>
                 <div class="ep-card">
                     <label class="ep-field"><span>Про себе</span><textarea id="ep-about" rows="3" maxlength="300" placeholder="Розкажіть трохи про себе"></textarea></label>
@@ -7756,6 +7758,23 @@ const tileRefreshing = new Set();
         // Аватарка — окреме поле профілю (не частина photos), тож вона не потрапляє ні у велике коло сторі, ні в галерею фото/відео.
         // Для старих профілів без avatar лишається запасний варіант — перше фото.
         function avOf(x) { return (x && x.avatar) || (x && x.photos && x.photos[0]) || ''; }
+        // Локальна копія власного профілю на пристрої: після оновлення сторінки дані підхоплюються одразу,
+        // а база лише уточнює їх.
+        function myCachedProfile() { try { return JSON.parse(localStorage.getItem('chat_my_profile_cache') || 'null') || {}; } catch (_) { return {}; } }
+        function cacheMyProfileLocally() {
+            const base = { name: myProfile.name, status: myProfile.status, about: myProfile.about, interests: myProfile.interests, avatar: myProfile.avatar || '' };
+            try { localStorage.setItem('chat_my_profile_cache', JSON.stringify(Object.assign({}, base, { photos: myProfile.photos || [], photoCaptions: myProfile.photoCaptions || {} }))); }
+            catch (_) { try { localStorage.setItem('chat_my_profile_cache', JSON.stringify(base)); } catch (__) {} }
+        }
+        (function () {
+            const c = myCachedProfile();
+            if (c.status) myProfile.status = c.status;
+            if (typeof c.about === 'string') myProfile.about = c.about;
+            if (typeof c.interests === 'string') myProfile.interests = c.interests;
+            if (c.photos && c.photos.length) myProfile.photos = c.photos;
+            if (c.photoCaptions) myProfile.photoCaptions = c.photoCaptions;
+            if (!myProfile.avatar && c.avatar) myProfile.avatar = c.avatar;
+        })();
         let profileMarkers = {};
         let isEditingProfile = false;
         let myConvos = {};
@@ -8487,6 +8506,7 @@ const tileRefreshing = new Set();
         function circleCropForUrl(url) { const s = storyForUrl(url); return (s && s.circle) || null; }
 
         function saveMyProfileToFirebase() {
+            cacheMyProfileLocally();
             return set(ref(db, `profiles/${myId}`), {
                 name: myProfile.name, status: myProfile.status, about: myProfile.about,
                 interests: myProfile.interests, photos: myProfile.photos || [], avatar: myProfile.avatar || '', stories: liveStories(myProfile.stories), coords: v2PubCoords(),
@@ -11117,8 +11137,8 @@ const tileRefreshing = new Set();
                     // інакше після оновлення сторінки зникають аватарка й фото.
                     myProfile = {
                         name: hasManualProfileEdit ? (p.name || myName) : (myName || p.name),
-                        status: p.status, about: p.about, interests: p.interests,
-                        photos: p.photos || [], stories: liveStories(p.stories), photoCaptions: p.photoCaptions || {},
+                        status: p.status !== undefined ? p.status : myCachedProfile().status, about: p.about !== undefined ? p.about : myCachedProfile().about, interests: p.interests !== undefined ? p.interests : myCachedProfile().interests,
+                        photos: p.photos || myCachedProfile().photos || [], stories: liveStories(p.stories), photoCaptions: p.photoCaptions || {},
                         avatar: p.avatar || (function () { try { return localStorage.getItem('chat_my_avatar') || ''; } catch (_) { return ''; } })()
                     };
                 }
@@ -11165,8 +11185,8 @@ const tileRefreshing = new Set();
                     const restPhotos = (p.photos || []).slice(1);
                     myProfile = {
                         name: hasManualProfileEdit ? p.name : (myName || p.name),
-                        status: p.status, about: p.about, interests: p.interests,
-                        photos: hasManualProfileEdit ? (p.photos || []) : [tgPhotoUrl || (p.photos && p.photos[0]) || null, ...restPhotos].filter(Boolean),
+                        status: p.status !== undefined ? p.status : myCachedProfile().status, about: p.about !== undefined ? p.about : myCachedProfile().about, interests: p.interests !== undefined ? p.interests : myCachedProfile().interests,
+                        photos: hasManualProfileEdit ? (p.photos || myCachedProfile().photos || []) : [tgPhotoUrl || (p.photos && p.photos[0]) || null, ...restPhotos].filter(Boolean),
                         stories: liveStories(p.stories),
                         photoCaptions: p.photoCaptions || {},
                         avatar: p.avatar || (function () { try { return localStorage.getItem('chat_my_avatar') || ''; } catch (_) { return ''; } })()
@@ -11626,8 +11646,10 @@ const tileRefreshing = new Set();
                 // "Вайб" — маленька статична хмарка над аватаркою у КОЖНОГО кола (теж у власного).
                 // Фраза завжди ціла (shortVibeText/HOME_VIBE_PHRASES — жодних обрізаних уривків).
                 {
-                    const vibe = shortVibeText(e.status) || HOME_VIBE_PHRASES[pseudoStat(e.id || 'me', 'vibe', 0, HOME_VIBE_PHRASES.length - 1)];
-                    const bubble = document.createElement('div'); bubble.className = 'home-circle-msg'; bubble.innerText = vibe;
+                    // Власний статус з «Редагувати профіль» показуємо в хмарці повністю, як його написано.
+                    const ownStatus = (e.isMe && e.status && e.status !== 'Ще не заповнено') ? String(e.status).trim() : '';
+                    const vibe = ownStatus || shortVibeText(e.status) || HOME_VIBE_PHRASES[pseudoStat(e.id || 'me', 'vibe', 0, HOME_VIBE_PHRASES.length - 1)];
+                    const bubble = document.createElement('div'); bubble.className = 'home-circle-msg' + (ownStatus ? ' full' : ''); bubble.innerText = vibe;
                     mini.appendChild(bubble);
                 }
                 box.appendChild(item);
