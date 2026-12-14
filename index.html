@@ -2726,11 +2726,11 @@ body.dark-theme #ios-top-strip-el { background-color: #000000; }
         <!-- ---- Меню вибору вкладення для чату ---- -->
         <div id="chat-attach-sheet">
             <div class="chat-attach-card">
-                <button id="chat-attach-photo-btn">📷 Фото</button>
-                <button id="chat-attach-video-btn">🎥 Відео</button>
-                <button id="chat-attach-file-btn">📎 Файл</button>
-                <button id="chat-attach-location-btn">📍 Локація</button>
-                <button id="chat-attach-cancel-btn">Скасувати</button>
+                <button id="chat-attach-photo-btn" class="sa-row"><span class="sa-ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3.5"/><circle cx="9" cy="10.5" r="1.6"/><path d="M21 16l-4.6-4.6a1.5 1.5 0 0 0-2.1 0L6 19"/></svg></span><span class="sa-t">Фото</span></button>
+                <button id="chat-attach-video-btn" class="sa-row"><span class="sa-ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3.5"/><path d="M16 10.5l4.2-2.4a.8.8 0 0 1 1.2.7v6.4a.8.8 0 0 1-1.2.7L16 13.5"/></svg></span><span class="sa-t">Відео</span></button>
+                <button id="chat-attach-file-btn" class="sa-row"><span class="sa-ic"><svg viewBox="0 0 24 24"><path d="M20 11.5l-7.6 7.6a4.5 4.5 0 0 1-6.4-6.4l8-8a3 3 0 0 1 4.2 4.2l-8 8a1.5 1.5 0 0 1-2.1-2.1l7.3-7.3"/></svg></span><span class="sa-t">Файл</span></button>
+                <button id="chat-attach-location-btn" class="sa-row"><span class="sa-ic"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/></svg></span><span class="sa-t">Локація</span></button>
+                <button id="chat-attach-cancel-btn" class="sa-cancel">Скасувати</button>
             </div>
             <input type="file" id="chat-attach-photo-input" accept="image/*" multiple style="display:none;">
             <input type="file" id="chat-attach-video-input" accept="video/*" style="display:none;">
@@ -3380,9 +3380,9 @@ body.dark-theme #ios-top-strip-el { background-color: #000000; }
     <!-- ---- Меню "+" на аватарці профілю: що саме додати — сторі чи фото/відео в профіль ---- -->
     <div id="ig-add-choice-sheet">
         <div class="story-add-card">
-            <button id="ig-add-choice-story-btn">⭕ Додати в сторі</button>
-            <button id="ig-add-choice-photo-btn">🖼 Додати фото чи відео в профіль</button>
-            <button id="ig-add-choice-cancel-btn">Скасувати</button>
+            <button id="ig-add-choice-story-btn" class="sa-row"><span class="sa-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke-dasharray="3.2 3"/><path d="M12 9v6M9 12h6"/></svg></span><span class="sa-t">Додати в сторі</span></button>
+            <button id="ig-add-choice-photo-btn" class="sa-row"><span class="sa-ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3.5"/><circle cx="9" cy="10.5" r="1.6"/><path d="M21 16l-4.6-4.6a1.5 1.5 0 0 0-2.1 0L6 19"/></svg></span><span class="sa-t">Фото чи відео в профіль</span></button>
+            <button id="ig-add-choice-cancel-btn" class="sa-cancel">Скасувати</button>
         </div>
     </div>
 
@@ -3396,9 +3396,9 @@ body.dark-theme #ios-top-strip-el { background-color: #000000; }
                 <button type="button" class="story-dur-chip" data-h="5">5 год</button>
                 <button type="button" class="story-dur-chip" data-h="12">12 год</button>
             </div>
-            <button id="story-add-photo-btn">📷 Фото</button>
-            <button id="story-add-video-btn">🎥 Відео (до 1 хв)</button>
-            <button id="story-add-cancel-btn">Скасувати</button>
+            <button id="story-add-photo-btn" class="sa-row"><span class="sa-ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3.5"/><circle cx="9" cy="10.5" r="1.6"/><path d="M21 16l-4.6-4.6a1.5 1.5 0 0 0-2.1 0L6 19"/></svg></span><span class="sa-t">Фото</span></button>
+            <button id="story-add-video-btn" class="sa-row"><span class="sa-ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3.5"/><path d="M16 10.5l4.2-2.4a.8.8 0 0 1 1.2.7v6.4a.8.8 0 0 1-1.2.7L16 13.5"/></svg></span><span class="sa-t">Відео</span><span class="sa-sub">до 1 хв</span></button>
+            <button id="story-add-cancel-btn" class="sa-cancel">Скасувати</button>
         </div>
         <input type="file" id="story-add-photo-input" accept="image/*" style="display:none;">
         <input type="file" id="story-add-video-input" accept="video/*" style="display:none;">
@@ -3455,9 +3455,9 @@ body.dark-theme #ios-top-strip-el { background-color: #000000; }
 
     <div id="prof-media-add-sheet">
         <div class="story-add-card">
-            <button id="prof-media-add-photo-btn">📷 Фото</button>
-            <button id="prof-media-add-video-btn">🎥 Відео (до 1 хв)</button>
-            <button id="prof-media-add-cancel-btn">Скасувати</button>
+            <button id="prof-media-add-photo-btn" class="sa-row"><span class="sa-ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3.5"/><circle cx="9" cy="10.5" r="1.6"/><path d="M21 16l-4.6-4.6a1.5 1.5 0 0 0-2.1 0L6 19"/></svg></span><span class="sa-t">Фото</span></button>
+            <button id="prof-media-add-video-btn" class="sa-row"><span class="sa-ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3.5"/><path d="M16 10.5l4.2-2.4a.8.8 0 0 1 1.2.7v6.4a.8.8 0 0 1-1.2.7L16 13.5"/></svg></span><span class="sa-t">Відео</span><span class="sa-sub">до 1 хв</span></button>
+            <button id="prof-media-add-cancel-btn" class="sa-cancel">Скасувати</button>
         </div>
     </div>
 
@@ -13011,6 +13011,72 @@ const tileRefreshing = new Set();
     }
     .sv-menu-card, .sv-menu-cancel { background: rgba(38,38,40,0.46) !important; }
     </style>
+<style id="media-sheets-minimal">
+/* Мінімалістичні шторки «додати фото / відео» (історія, профіль, вибір, вкладення в чаті) */
+#story-add-sheet,#prof-media-add-sheet,#ig-add-choice-sheet,#chat-attach-sheet { --sa-hair: rgba(120,120,128,0.22); }
+#story-add-sheet .story-add-card,
+#prof-media-add-sheet .story-add-card,
+#ig-add-choice-sheet .story-add-card,
+#chat-attach-sheet .chat-attach-card {
+    width: calc(100% - 20px); max-width: 400px; margin: 0 auto calc(10px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 8px 6px; gap: 0; border-radius: 30px !important;
+    border: 1px solid var(--sh-line) !important; box-shadow: 0 18px 50px rgba(0,0,0,0.28) !important;
+}
+#story-add-sheet .story-add-card::before,
+#prof-media-add-sheet .story-add-card::before,
+#ig-add-choice-sheet .story-add-card::before,
+#chat-attach-sheet .chat-attach-card::before { width: 32px; height: 4px; margin: 4px 0 8px; }
+#story-add-sheet .sa-row,
+#prof-media-add-sheet .sa-row,
+#ig-add-choice-sheet .sa-row,
+#chat-attach-sheet .sa-row {
+    display: flex; align-items: center; gap: 14px; width: 100%; box-sizing: border-box; padding: 12px 12px;
+    background: transparent; border-radius: 20px; text-align: left; font-size: 16px; font-weight: 500; letter-spacing: -0.005em; color: var(--sh-text);
+}
+#story-add-sheet .sa-row + .sa-row,
+#prof-media-add-sheet .sa-row + .sa-row,
+#ig-add-choice-sheet .sa-row + .sa-row,
+#chat-attach-sheet .sa-row + .sa-row {
+    background-image: linear-gradient(var(--sa-hair), var(--sa-hair)); background-repeat: no-repeat;
+    background-size: calc(100% - 66px) 0.5px; background-position: 100% 0; border-top-left-radius: 0; border-top-right-radius: 0;
+}
+#story-add-sheet .sa-row:active,
+#prof-media-add-sheet .sa-row:active,
+#ig-add-choice-sheet .sa-row:active,
+#chat-attach-sheet .sa-row:active { background-color: var(--sh-fill); }
+#story-add-sheet .sa-ic,
+#prof-media-add-sheet .sa-ic,
+#ig-add-choice-sheet .sa-ic,
+#chat-attach-sheet .sa-ic { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; background: var(--sh-fill); display: flex; align-items: center; justify-content: center; }
+#story-add-sheet .sa-ic svg,
+#prof-media-add-sheet .sa-ic svg,
+#ig-add-choice-sheet .sa-ic svg,
+#chat-attach-sheet .sa-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#story-add-sheet .sa-t,
+#prof-media-add-sheet .sa-t,
+#ig-add-choice-sheet .sa-t,
+#chat-attach-sheet .sa-t { flex: 1; min-width: 0; }
+#story-add-sheet .sa-sub,
+#prof-media-add-sheet .sa-sub,
+#ig-add-choice-sheet .sa-sub,
+#chat-attach-sheet .sa-sub { font-size: 13px; font-weight: 400; color: var(--sh-sub); }
+#story-add-sheet .sa-cancel,
+#prof-media-add-sheet .sa-cancel,
+#ig-add-choice-sheet .sa-cancel,
+#chat-attach-sheet .sa-cancel {
+    width: 100%; margin: 4px 0 0; padding: 14px 0 12px; text-align: center; font-size: 15px; font-weight: 500; color: var(--sh-sub);
+    background: transparent linear-gradient(var(--sa-hair), var(--sa-hair)) no-repeat center top / calc(100% - 24px) 0.5px; border: none; border-radius: 0 0 22px 22px;
+}
+#story-add-sheet .sa-cancel:active,
+#prof-media-add-sheet .sa-cancel:active,
+#ig-add-choice-sheet .sa-cancel:active,
+#chat-attach-sheet .sa-cancel:active { color: var(--sh-text); }
+/* Вибір тривалості сторі — сегментований перемикач */
+#story-add-sheet .story-dur-label { text-align: left; padding: 6px 14px 8px; font-size: 12px; font-weight: 500; letter-spacing: 0.02em; }
+#story-add-sheet .story-dur-row { margin: 0 4px 8px; padding: 3px; gap: 2px; background: var(--sh-fill); border-radius: 14px; }
+#story-add-sheet .story-dur-row .story-dur-chip { max-width: none; flex: 1; padding: 9px 0; border: none; border-radius: 11px; background: transparent !important; font-size: 14px; font-weight: 500; color: var(--sh-text); }
+#story-add-sheet .story-dur-row .story-dur-chip.active { background: var(--ultramarine-gradient) !important; color: #fff; font-weight: 600; }
+</style>
     <style id="chat-messenger-polish">
     /* Месенджерний вигляд переписок: час у бульбашці, розділювачі днів, кольорові імена, плавна поява */
     #chat-messages { gap: 2px !important; padding: 2px 4px; }
