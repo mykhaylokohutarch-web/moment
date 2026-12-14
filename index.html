@@ -11112,6 +11112,16 @@ const tileRefreshing = new Set();
             firebaseProfilesCache = data;
             Object.keys(data).forEach(id => {
                 const p = data[id];
+                if (id === myId && p && !p.coords) {
+                    // Власний профіль відновлюємо з бази навіть без координат (наприклад, коли людину приховано на карті) —
+                    // інакше після оновлення сторінки зникають аватарка й фото.
+                    myProfile = {
+                        name: hasManualProfileEdit ? (p.name || myName) : (myName || p.name),
+                        status: p.status, about: p.about, interests: p.interests,
+                        photos: p.photos || [], stories: liveStories(p.stories), photoCaptions: p.photoCaptions || {},
+                        avatar: p.avatar || (function () { try { return localStorage.getItem('chat_my_avatar') || ''; } catch (_) { return ''; } })()
+                    };
+                }
                 if (!p || !p.coords) { if (id !== myId && profileMarkers[id]) { layerGroups.friends.removeLayer(profileMarkers[id]); delete profileMarkers[id]; } return; }
                 const photos = (p.photos && p.photos.length) ? p.photos : [DEFAULT_AVATAR];
                 const personObj = { id: id, avatar: p.avatar || '', type: 'person', name: p.name || 'Гість', coords: p.coords, photos: photos, status: p.status || '', about: p.about || '', interests: p.interests || '', stories: liveStories(p.stories).filter(x => storyAllowedFor(x, id)) };
@@ -12799,12 +12809,21 @@ const tileRefreshing = new Set();
             myProfile.about = document.getElementById('ep-about').value.trim();
             myProfile.interests = document.getElementById('ep-interests').value.trim();
             if (epPendingAvatar) {
+                // Раніше аватаркою була просто перша світлина профілю. Якщо окремої аватарки ще не було —
+                // ця стара світлина виходить з галереї, щоб не лишатись у великому колі та внизу.
+                if (!myProfile.avatar && myProfile.photos && myProfile.photos.length) {
+                    const old = myProfile.photos[0];
+                    if (myProfile.photoCaptions) { try { delete myProfile.photoCaptions[capKey(old)]; } catch (_) {} }
+                    myProfile.photos = myProfile.photos.slice(1);
+                }
                 myProfile.avatar = epPendingAvatar; epPendingAvatar = null;
                 try { localStorage.setItem('chat_my_avatar', myProfile.avatar); } catch (_) {}
             }
 
             if (currentActiveItem && currentActiveItem.id === myId) {
                 currentActiveItem.name = myProfile.name; currentActiveItem.avatar = myProfile.avatar;
+                currentActiveItem.photos = (myProfile.photos && myProfile.photos.length) ? myProfile.photos : [DEFAULT_AVATAR];
+                try { renderHeroMedia(currentActiveItem.photos); goToHeroSlide(0); } catch (_) {}
                 document.getElementById('prof-name').innerText = myProfile.name;
                 document.getElementById('prof-status').innerText = `"${myProfile.status}"`;
                 document.getElementById('prof-text1').innerText = myProfile.about;
