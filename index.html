@@ -50,7 +50,19 @@
         document.addEventListener('DOMContentLoaded', function () {
             var wrap = document.getElementById('chat-thread-wrap'), cont = document.getElementById('chat-container');
             if (!wrap || !cont) return;
-            var sync = function () { cont.classList.toggle('in-thread', wrap.style.display === 'flex'); };
+            var sync = function () {
+                var on = wrap.style.display === 'flex';
+                if (on) {
+                    try {
+                        var nav = document.getElementById('bottom-nav'), r = nav && nav.getBoundingClientRect();
+                        if (r && r.width > 40 && r.height > 20) {
+                            document.documentElement.style.setProperty('--nav-w', Math.round(r.width) + 'px');
+                            document.documentElement.style.setProperty('--nav-h', Math.round(r.height) + 'px');
+                        }
+                    } catch (e) {}
+                }
+                cont.classList.toggle('in-thread', on);
+            };
             new MutationObserver(sync).observe(wrap, { attributes: true, attributeFilter: ['style'] });
             sync();
         });
@@ -903,7 +915,7 @@
 
         /* ---- Режим "лише чати": кнопка Чат внизу відкриває одразу список бесід, без домашньої сторінки ---- */
         #chats-header { display: none; grid-template-columns: 1fr auto 1fr; align-items: center; padding: calc(4px + env(safe-area-inset-top, 0px)) 4px 10px 6px; flex-shrink: 0; }
-        #chats-header span { grid-column: 2; justify-self: center; margin-top: -4px; font-size: 18px; font-weight: 700; letter-spacing: -0.3px; color: var(--text-color); }
+        #chats-header span { grid-column: 2; justify-self: center; position: relative; top: 8px; font-size: 18px; font-weight: 700; letter-spacing: -0.3px; color: var(--text-color); }
         #profile-sidebar.chat-mode .profile-hero { display: none !important; }
         #profile-sidebar.chat-mode #chat-container { display: flex !important; }
 
@@ -1240,7 +1252,7 @@
         body.dark-theme #profile-sidebar.chat-mode #chat-container.in-thread #chat-thread-wrap { background: #000000; }
         #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages {
             position: absolute; inset: 0; z-index: 1; margin: 0;
-            padding: calc(56px + env(safe-area-inset-top, 0px)) 12px calc(144px + env(safe-area-inset-bottom, 0px));
+            padding: calc(66px + env(safe-area-inset-top, 0px)) 12px calc(144px + env(safe-area-inset-bottom, 0px));
             overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
             scrollbar-width: none; box-sizing: border-box;
         }
@@ -1249,7 +1261,7 @@
         #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages::before { content: ''; margin-top: auto; flex-shrink: 0; }
         #profile-sidebar.chat-mode #chat-container.in-thread #dm-back-row {
             position: absolute; top: 0; left: 0; right: 0; z-index: 3; margin: 0;
-            padding: calc(10px + env(safe-area-inset-top, 0px)) 0 12px; box-sizing: border-box;
+            padding: calc(20px + env(safe-area-inset-top, 0px)) 0 12px; box-sizing: border-box;
             background: rgba(255,255,255,0.72); backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%);
         }
         body.dark-theme #profile-sidebar.chat-mode #chat-container.in-thread #dm-back-row { background: rgba(0,0,0,0.6); }
@@ -2551,7 +2563,15 @@ function openChatPhoto(url) {
 #profile-sidebar.chat-mode #chat-container.in-thread #dm-back-row { background: linear-gradient(to bottom, rgba(255,255,255,0.88) 0%, rgba(255,255,255,0.55) 55%, rgba(255,255,255,0) 100%); backdrop-filter: none; -webkit-backdrop-filter: none; padding-bottom: 22px; pointer-events: none; }
 body.dark-theme #profile-sidebar.chat-mode #chat-container.in-thread #dm-back-row { background: linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.5) 55%, rgba(0,0,0,0) 100%); }
 #profile-sidebar.chat-mode #chat-container.in-thread #dm-back-row > * { pointer-events: auto; }
-#profile-sidebar.chat-mode #chat-container.in-thread .chat-input-row { margin-bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
+/* У відкритій переписці нижня таблетка навігації зникає, а на її місці (той самий розмір і позиція) — поле вводу.
+   Розмір таблетки JS кладе в --nav-w / --nav-h, значення нижче — запасні. */
+body:has(#profile-sidebar.chat-mode.active #chat-container.in-thread) #bottom-nav { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
+#profile-sidebar.chat-mode #chat-container.in-thread .chat-input-row {
+    width: var(--nav-w, 290px); max-width: calc(100% - 24px); height: var(--nav-h, 52px); box-sizing: border-box;
+    margin: 0 auto env(safe-area-inset-bottom, 0px); padding: 0 8px 0 18px; border-radius: 999px;
+}
+#profile-sidebar.chat-mode #chat-container.in-thread #chat-messages { padding-bottom: calc(var(--nav-h, 52px) + 30px + env(safe-area-inset-bottom, 0px)); }
+#profile-sidebar.chat-mode #chat-container.in-thread #chat-thread-wrap:has(#chat-ctx-bar[style*="flex"]) #chat-messages { padding-bottom: calc(var(--nav-h, 52px) + 84px + env(safe-area-inset-bottom, 0px)); }
 #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li:not(.msg-photo):not(.msg-circle) { font-size: 17px; line-height: 1.35; padding: 9px 14px; max-width: 82%; border-radius: 19px; box-shadow: 0 1px 2px rgba(0,0,0,.10); }
 #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-me:not(.msg-photo):not(.msg-circle)[data-grp="last"], #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-me:not(.msg-photo):not(.msg-circle)[data-grp="single"] { border-bottom-right-radius: 5px; }
 #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-other:not(.msg-photo):not(.msg-circle)[data-grp="last"], #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-other:not(.msg-photo):not(.msg-circle)[data-grp="single"] { border-bottom-left-radius: 5px; }
@@ -3657,7 +3677,7 @@ body.dark-theme #voice-rec-bar{background:rgba(44,44,46,.9);color:#fff}
 .msg-tick[data-r="1"] .c2{display:inline}
 li.msg-media .msg-tick{padding:0 8px 2px}
 mark.msg-hit{background:#ffd60a;color:#000;border-radius:3px}#chat-messages li.msg-flash{outline:2px solid var(--accent-main);outline-offset:1px}
-#dm-back-row #chat-search-btn{position:absolute;right:14px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--icon-color);cursor:pointer;display:flex}
+#dm-back-row #chat-search-btn{position:absolute;right:14px;top:calc(20px + env(safe-area-inset-top, 0px) + 9px);transform:translateY(-50%);padding:0 6px;border:0;background:none;color:var(--icon-color);cursor:pointer;display:flex}
 #chat-search-bar{display:none;position:fixed;z-index:60;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 56px);align-items:center;gap:6px;padding:6px 8px;border-radius:14px;background:rgba(242,242,247,.96);box-shadow:0 4px 18px rgba(0,0,0,.2)}
 body.dark-theme #chat-search-bar{background:rgba(44,44,46,.96);color:#fff}
 #chat-search-bar input{flex:1;min-width:0;border:0;background:transparent;font-size:15px;outline:none;color:inherit}#chat-search-bar .cnt{font-size:12px;opacity:.6}#chat-search-bar button{border:0;background:none;font-size:16px;cursor:pointer;color:inherit}
