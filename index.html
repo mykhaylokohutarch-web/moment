@@ -310,27 +310,38 @@
             try { var _tg = window.Telegram && window.Telegram.WebApp; if (_tg && _tg.onEvent) { _tg.onEvent('viewportChanged', setAppHeight); } } catch (e) {}
         })();
 
-        // iOS: коли відкривається клавіатура, Safari інколи зсуває сторінку, а наш макет рахує висоту за visualViewport.
-        // Через це поле вводу «роз'їжджається» з тим, що показує iOS, і над клавіатурою з'являється зайвий курсор/дубль.
-        // Тримаємо сторінку на місці, поки друкуємо.
+        // Чат + клавіатура на iOS: iOS не зменшує сторінку, а лише зсуває «видиму область» (visualViewport).
+        // Панель чату (position:fixed) лишалася на всю висоту екрана, тому клавіатура перекривала поле вводу.
+        // Поки друкуємо в чаті, підганяємо панель точно під видиму область — таблетка стає прямо над клавіатурою.
         (function () {
             var vv = window.visualViewport;
-            function typingNow() {
+            if (!vv) return;
+            var raf = 0;
+            function typingInChat() {
                 var el = document.activeElement;
-                return !!(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable));
+                return !!(el && el.id === 'chat-msg-input');
             }
-            function pin() {
-                if (!typingNow()) return;
-                if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
-                if (document.documentElement.scrollTop) document.documentElement.scrollTop = 0;
-                if (document.body.scrollTop) document.body.scrollTop = 0;
+            function sync() {
+                var sb = document.getElementById('profile-sidebar');
+                if (!sb) return;
+                var root = document.documentElement;
+                if (typingInChat() && sb.classList.contains('chat-mode')) {
+                    root.style.setProperty('--vv-top', Math.max(0, vv.offsetTop) + 'px');
+                    root.style.setProperty('--vv-h', vv.height + 'px');
+                    sb.classList.add('kbd');
+                } else {
+                    sb.classList.remove('kbd');
+                }
             }
-            window.addEventListener('scroll', pin, { passive: true });
-            if (vv) { vv.addEventListener('scroll', pin); vv.addEventListener('resize', pin); }
-            document.addEventListener('focusin', function () {
-                // iOS зсуває сторінку вже після появи клавіатури — перевіряємо кілька разів
-                [0, 60, 150, 300, 500, 800].forEach(function (t) { setTimeout(pin, t); });
-            });
+            function burst() {
+                cancelAnimationFrame(raf);
+                var t0 = Date.now();
+                (function loop() { sync(); if (Date.now() - t0 < 900) raf = requestAnimationFrame(loop); })();
+            }
+            vv.addEventListener('resize', sync);
+            vv.addEventListener('scroll', sync);
+            document.addEventListener('focusin', burst);
+            document.addEventListener('focusout', function () { setTimeout(sync, 50); setTimeout(sync, 350); });
         })();
     </script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -2637,6 +2648,11 @@ body:has(#profile-sidebar.chat-mode.active #chat-container.in-thread) #bottom-na
 #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li:not(.msg-photo):not(.msg-circle) { font-size: 17px; line-height: 1.35; padding: 9px 14px; max-width: 82%; border-radius: 19px; box-shadow: 0 1px 2px rgba(0,0,0,.10); }
 #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-me:not(.msg-photo):not(.msg-circle)[data-grp="last"], #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-me:not(.msg-photo):not(.msg-circle)[data-grp="single"] { border-bottom-right-radius: 5px; }
 #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-other:not(.msg-photo):not(.msg-circle)[data-grp="last"], #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-other:not(.msg-photo):not(.msg-circle)[data-grp="single"] { border-bottom-left-radius: 5px; }
+</style>
+<style id="chat-kbd-fit">
+/* Поки друкуємо в чаті на iPhone — панель чату вужча за екран рівно на висоту клавіатури */
+#profile-sidebar.chat-mode.kbd { top: var(--vv-top, 0px) !important; height: var(--vv-h, 100%) !important; }
+#profile-sidebar.chat-mode.kbd #chat-container.in-thread .chat-input-row { margin-bottom: 8px; }
 </style>
 <style id="ios-top-strip">
 /* iOS 26/27: невидима смужка задає суцільний колір статус-бара, тоді iPhone не розмиває верх */
