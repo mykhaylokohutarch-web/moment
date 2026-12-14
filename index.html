@@ -2649,11 +2649,6 @@ body:has(#profile-sidebar.chat-mode.active #chat-container.in-thread) #bottom-na
 #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-me:not(.msg-photo):not(.msg-circle)[data-grp="last"], #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-me:not(.msg-photo):not(.msg-circle)[data-grp="single"] { border-bottom-right-radius: 5px; }
 #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-other:not(.msg-photo):not(.msg-circle)[data-grp="last"], #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-other:not(.msg-photo):not(.msg-circle)[data-grp="single"] { border-bottom-left-radius: 5px; }
 </style>
-<style id="chat-ce-input">
-.chat-input-row #chat-msg-input { flex-grow: 1; min-width: 0; border: none; background: transparent; font-size: 16px; line-height: 22px; padding: 0; outline: none; color: var(--text-color); -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; white-space: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; cursor: text; -webkit-tap-highlight-color: transparent; }
-.chat-input-row #chat-msg-input::-webkit-scrollbar { display: none; }
-.chat-input-row #chat-msg-input:empty::before { content: attr(data-placeholder); color: rgba(128,128,128,0.85); pointer-events: none; }
-</style>
 <style id="chat-kbd-fit">
 /* Поки друкуємо в чаті на iPhone — панель чату вужча за екран рівно на висоту клавіатури */
 #profile-sidebar.chat-mode.kbd { top: var(--vv-top, 0px) !important; height: var(--vv-h, 100%) !important; }
@@ -2874,7 +2869,7 @@ body:not(.dark-theme) #home-grid .home-circle-msg { color: #2c2c2e; font-weight:
                 <ul id="chat-messages"></ul>
                 <div class="chat-input-row">
                     <button id="chat-attach-btn" type="button" aria-label="Додати вкладення"><svg viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg></button>
-                    <div id="chat-msg-input" contenteditable="true" role="textbox" aria-label="Повідомлення" data-placeholder="Повідомлення" enterkeyhint="send" autocapitalize="sentences" spellcheck="true"></div>
+                    <input type="text" id="chat-msg-input" placeholder="Повідомлення" />
                     <button id="chat-mic-btn" class="v2-ib" type="button" aria-label="Голосове повідомлення"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4"/></svg></button><button id="chat-send-btn" aria-label="Надіслати"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
                 </div>
             </div>
@@ -7601,28 +7596,6 @@ const tileRefreshing = new Set();
         }
         document.getElementById('chat-send-btn').addEventListener('click', sendMessage);
         document.getElementById('chat-msg-input').addEventListener('keypress', (e) => { if (e.key === 'Enter') sendMessage(); });
-        // Поле повідомлення — contenteditable (iOS для нього не показує системну панель зі стрілками й галочкою).
-        // Щоб решта коду працювала без змін, поле має ті самі `value`/`focus`, що й звичайний input.
-        (function () {
-            const el = document.getElementById('chat-msg-input');
-            if (!el || !el.isContentEditable) return;
-            Object.defineProperty(el, 'value', {
-                configurable: true,
-                get() { return (el.innerText || '').replace(/\u00a0/g, ' ').replace(/\n+$/, ''); },
-                set(v) { el.textContent = (v == null) ? '' : String(v); }
-            });
-            // Порожнє поле має бути справді порожнім, щоб працював напис «Повідомлення»
-            el.addEventListener('input', () => { if (el.textContent === '' && el.innerHTML !== '') el.innerHTML = ''; });
-            // Enter — надіслати, а не новий рядок
-            el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (!e.shiftKey) sendMessage(); } });
-            // Вставляємо лише простий текст, в один рядок
-            el.addEventListener('paste', (e) => {
-                e.preventDefault();
-                const t = ((e.clipboardData || window.clipboardData).getData('text/plain') || '').replace(/\s*\n\s*/g, ' ');
-                document.execCommand('insertText', false, t);
-            });
-            el.addEventListener('drop', (e) => e.preventDefault());
-        })();
 
         // ---- Вкладення в чаті: фото / відео / файл / локація ----
         function sendAttachmentMessage(payload, previewText) {
