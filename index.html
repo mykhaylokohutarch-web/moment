@@ -311,12 +311,12 @@
         })();
 
         // Чат + клавіатура на iOS: iOS не зменшує сторінку, а лише зсуває «видиму область» (visualViewport).
-        // Панель чату (position:fixed) лишалася на всю висоту екрана, тому клавіатура перекривала поле вводу.
-        // Поки друкуємо в чаті, підганяємо панель точно під видиму область — таблетка стає прямо над клавіатурою.
+        // Панель чату лишається на ВЕСЬ екран (щоб знизу ніколи не було білої смуги), а таблетку з текстом
+        // піднімаємо рівно на висоту клавіатури (змінна --kb).
         (function () {
             var vv = window.visualViewport;
             if (!vv) return;
-            var raf = 0;
+            var raf = 0, poll = 0;
             function typingInChat() {
                 var el = document.activeElement;
                 return !!(el && el.id === 'chat-msg-input');
@@ -326,21 +326,25 @@
                 if (!sb) return;
                 var root = document.documentElement;
                 if (typingInChat() && sb.classList.contains('chat-mode')) {
-                    root.style.setProperty('--vv-top', Math.max(0, vv.offsetTop) + 'px');
-                    root.style.setProperty('--vv-h', vv.height + 'px');
+                    var kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+                    root.style.setProperty('--kb', kb + 'px');
                     sb.classList.add('kbd');
                 } else {
                     sb.classList.remove('kbd');
+                    root.style.removeProperty('--kb');
                 }
             }
             function burst() {
                 cancelAnimationFrame(raf);
                 var t0 = Date.now();
                 (function loop() { sync(); if (Date.now() - t0 < 900) raf = requestAnimationFrame(loop); })();
+                // Поки поле в фокусі, перевіряємо ще й періодично — iOS інколи віддає остаточну висоту із запізненням
+                clearInterval(poll);
+                poll = setInterval(function () { if (!typingInChat()) { clearInterval(poll); sync(); return; } sync(); }, 200);
             }
             vv.addEventListener('resize', sync);
             vv.addEventListener('scroll', sync);
-            document.addEventListener('focusin', burst);
+            document.addEventListener('focusin', function (e) { if (e.target && e.target.id === 'chat-msg-input') burst(); });
             document.addEventListener('focusout', function () { setTimeout(sync, 50); setTimeout(sync, 350); });
         })();
     </script>
@@ -2650,9 +2654,10 @@ body:has(#profile-sidebar.chat-mode.active #chat-container.in-thread) #bottom-na
 #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-other:not(.msg-photo):not(.msg-circle)[data-grp="last"], #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-other:not(.msg-photo):not(.msg-circle)[data-grp="single"] { border-bottom-left-radius: 5px; }
 </style>
 <style id="chat-kbd-fit">
-/* Поки друкуємо в чаті на iPhone — панель чату вужча за екран рівно на висоту клавіатури */
-#profile-sidebar.chat-mode.kbd { top: var(--vv-top, 0px) !important; height: var(--vv-h, 100%) !important; }
-#profile-sidebar.chat-mode.kbd #chat-container.in-thread .chat-input-row { margin-bottom: 8px; }
+/* Поки друкуємо в чаті на iPhone: панель лишається на весь екран, а таблетка піднята над клавіатурою */
+#profile-sidebar.chat-mode.kbd #chat-container.in-thread .chat-input-row { margin-bottom: calc(var(--kb, 0px) + 8px); }
+#profile-sidebar.chat-mode.kbd #chat-container.in-thread #chat-messages { padding-bottom: calc(var(--kb, 0px) + var(--nav-h, 52px) + 30px); }
+#profile-sidebar.chat-mode.kbd { box-shadow: none; }
 </style>
 <style id="ios-top-strip">
 /* iOS 26/27: невидима смужка задає суцільний колір статус-бара, тоді iPhone не розмиває верх */
