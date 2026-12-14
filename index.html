@@ -1813,6 +1813,10 @@
         .about-hero { text-align: center; padding: 10px 0 22px; }
         .about-hero-logo { width: 72px; height: 72px; border-radius: 20px; margin: 0 auto 12px; background: var(--ultramarine-gradient); display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 22px rgba(0,0,0,0.18); }
         .about-hero-logo svg { width: 36px; height: 36px; stroke: #fff; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+        .about-hero-logo { position: relative; overflow: hidden; width: 84px; height: 84px; border-radius: 22px; }
+        .about-hero-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+        .about-hero .about-wordmark { font-family: 'Yellowtail', 'Segoe Script', 'Bradley Hand', cursive; font-weight: 400; font-size: 46px; letter-spacing: 0.4px; line-height: 1.1; margin: 0 0 2px; }
+        .about-hero .about-slogan { margin: 2px 0 6px; font-size: 17px; font-weight: 600; letter-spacing: -0.2px; color: var(--text-color); }
         .about-hero h2 { margin: 0 0 4px; font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
         .about-hero p { margin: 0; font-size: 13px; color: var(--text-secondary, #8e8e93); }
         .about-item { display: block; width: 100%; padding: 11px 14px; box-sizing: border-box; text-align: left; border: none; background: transparent; font-family: inherit; color: inherit; }
@@ -3034,20 +3038,6 @@ body:not(.dark-theme) #home-grid .home-circle-msg { color: #2c2c2e; font-weight:
             <div class="settings-section">
                 <div class="settings-section-title">Профіль</div>
                 <div class="settings-card">
-                    <button class="settings-row" id="settings-add-friend-row">
-                        <span class="settings-row-label">
-                            <span class="settings-icon c-blue"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M19 8v6M22 11h-6"></path></svg></span>
-                            Додати друга
-                        </span>
-                        <svg class="settings-chevron" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"></path></svg>
-                    </button>
-                    <button class="settings-row" id="settings-share-row">
-                        <span class="settings-row-label">
-                            <span class="settings-icon c-green"><svg viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"></path><path d="M16 6l-4-4-4 4"></path><path d="M12 2v14"></path></svg></span>
-                            Поділитись
-                        </span>
-                        <svg class="settings-chevron" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"></path></svg>
-                    </button>
                     <button class="settings-row" id="settings-edit-profile-row">
                         <span class="settings-row-label">
                             <span class="settings-icon c-blue"><svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></span>
@@ -3137,7 +3127,7 @@ body:not(.dark-theme) #home-grid .home-circle-msg { color: #2c2c2e; font-weight:
                     <button class="settings-row" id="settings-hide-row"><span class="settings-row-label"><span class="settings-icon c-gray"><svg viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/></svg></span>Сховати мене на карті</span><span class="settings-toggle" id="settings-hide-toggle"><span class="settings-toggle-knob"></span></span></button>
                     <button class="settings-row" id="settings-approx-row"><span class="settings-row-label"><span class="settings-icon c-gray"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg></span>Неточне місце на карті</span><span class="settings-toggle" id="settings-approx-toggle"><span class="settings-toggle-knob"></span></span></button>
                     <button class="settings-row" id="settings-motion-row"><span class="settings-row-label"><span class="settings-icon c-gray"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg></span>Зменшити анімації</span><span class="settings-toggle" id="settings-motion-toggle"><span class="settings-toggle-knob"></span></span></button>
-                    <button class="settings-row" id="settings-bigtext-row"><span class="settings-row-label"><span class="settings-icon c-gray"><svg viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg></span>Більший текст</span><span class="settings-toggle" id="settings-bigtext-toggle"><span class="settings-toggle-knob"></span></span></button>
+                    <button class="settings-row" id="settings-bigtext-row" style="display:none"><span class="settings-row-label"><span class="settings-icon c-gray"><svg viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg></span>Більший текст</span><span class="settings-toggle" id="settings-bigtext-toggle"><span class="settings-toggle-knob"></span></span></button>
                     <button class="settings-row" id="settings-lang-row"><span class="settings-row-label"><span class="settings-icon c-gray"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>English (англійська)</span><span class="settings-toggle" id="settings-lang-toggle"><span class="settings-toggle-knob"></span></span></button>
                 </div>
             </div>
@@ -3185,13 +3175,13 @@ body:not(.dark-theme) #home-grid .home-circle-msg { color: #2c2c2e; font-weight:
     <!-- ---- Сторінка "Про застосунок": розробники, джерела даних, політика конфіденційності ---- -->
     <div id="about-page">
         <div class="about-header">
-            <button id="about-back-btn" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"></path></svg>Налаштування</button>
             <h3>Про застосунок</h3>
         </div>
         <div class="about-scroll">
             <div class="about-hero">
-                <div class="about-hero-logo"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></div>
-                <h2>Moment</h2>
+                <div class="about-hero-logo"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><img src="icon-512.png?v=2" alt="" onerror="this.remove()"></div>
+                <h2 class="about-wordmark">moment</h2>
+                <p class="about-slogan">Лови момент поруч</p>
                 <p>Карта людей і місць Львова</p>
             </div>
 
@@ -3199,7 +3189,7 @@ body:not(.dark-theme) #home-grid .home-circle-msg { color: #2c2c2e; font-weight:
                 <div class="settings-section-title">Розробники</div>
                 <div class="settings-card about-card">
                     <div class="about-item"><span class="about-item-title">Розробка та підтримка</span><span class="about-item-text">Команда проєкту «Moment».</span></div>
-                    <button class="about-item" id="about-contact-btn"><span><span class="about-item-title">Написати розробникам</span><span class="about-item-text">Питання, ідеї, скарги, запит на видалення даних — у Telegram.</span></span><svg class="settings-chevron" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"></path></svg></button>
+                    <button class="about-item" id="about-contact-btn"><span><span class="about-item-title">Написати розробникам</span><span class="about-item-text">Питання, ідеї, скарги, запит на видалення даних — напишіть нам у чаті тут, у застосунку.</span></span><svg class="settings-chevron" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"></path></svg></button>
                 </div>
             </div>
 
@@ -7049,7 +7039,7 @@ const tileRefreshing = new Set();
             v2S.i=(v2S.i+d+n)%n;const li=v2S.hits[v2S.i];c.textContent=(v2S.i+1)+'/'+n;
             v2S.hits.forEach(x=>x.classList.remove('msg-flash'));li.classList.add('msg-flash');li.scrollIntoView({block:'center',behavior:'smooth'});
         }
-        function v2Prefs(){const h=document.documentElement;h.classList.toggle('v2-reduce',V2flag('settings_reduce_motion')||matchMedia('(prefers-reduced-motion: reduce)').matches);h.classList.toggle('v2-bigtext',V2flag('settings_big_text'));}
+        function v2Prefs(){const h=document.documentElement;h.classList.toggle('v2-reduce',V2flag('settings_reduce_motion')||matchMedia('(prefers-reduced-motion: reduce)').matches);h.classList.toggle('v2-bigtext',false);}
         function v2Wire(){
             const inp=document.getElementById('chat-msg-input'),row=inp.closest('.chat-input-row');
             inp.addEventListener('input',v2TypPing);
@@ -10615,7 +10605,8 @@ const tileRefreshing = new Set();
                 alert('Твій ID для адмін-доступу:\n\n' + myId + '\n\nВстав це значення у ADMIN_DEV_ID у коді — після цього доступ буде лише в тебе.');
                 return;
             }
-            if (myId !== ADMIN_DEV_ID) return; // не твій ID — нічого не відбувається, навіть без повідомлення
+            // ТИМЧАСОВО (діагностика): замість мовчання показуємо поточний ID, щоб його можна було дозволити в адмін-доступі. Після налаштування цей рядок прибрати.
+            if (myId !== ADMIN_DEV_ID) { alert('Адмін-панель відкривається лише для адмін-акаунта.\n\nПоточний ID цього входу:\n' + myId + '\n\nАдмін-ID у коді:\n' + ADMIN_DEV_ID); return; }
             openAdminPanel();
         }
 
@@ -12030,6 +12021,12 @@ const tileRefreshing = new Set();
         document.getElementById('ig-act-fav').addEventListener('click', () => openIgSavedSheet('fav'));
         document.getElementById('ig-act-saved').addEventListener('click', () => openIgSavedSheet('saved'));
         function openIgProfile(item, isMine) {
+            // Об'єкти закладів у масиві `places` самі не мають type: 'place' (його додає лише збірка кіл Головної).
+            // Після оновлення сторінки профіль відновлюється саме з такого «сирого» об'єкта — і кнопки «Отримати купон» та «На карті»
+            // ховались. Тому тут завжди виставляємо type: 'place' для закладів, звідки б не відкривався профіль.
+            if (item && item.type !== 'place' && item.type !== 'person' && typeof window.isPlaceItem === 'function' && window.isPlaceItem(item)) {
+                item = Object.assign({}, item, { type: 'place' });
+            }
             igCurrentItem = item; igCurrentIsMine = isMine;
             // Сторі, додані на Головній (кнопкою "+" на власному колі), одразу зʼявляються тут же,
             // у сітці великих кружечків — найновіші спочатку. Дублікати (та саме фото/відео) прибираємо.
@@ -12638,8 +12635,8 @@ const tileRefreshing = new Set();
             closeSettingsModal();
             document.getElementById('prof-move-btn').click();
         });
-        document.getElementById('settings-add-friend-row').addEventListener('click', () => { closeSettingsModal(); openAddFriendModal(); });
-        document.getElementById('settings-share-row').addEventListener('click', () => { closeSettingsModal(); shareReferralLink(); });
+        document.getElementById('settings-add-friend-row')?.addEventListener('click', () => { closeSettingsModal(); openAddFriendModal(); });
+        document.getElementById('settings-share-row')?.addEventListener('click', () => { closeSettingsModal(); shareReferralLink(); });
         document.getElementById('settings-edit-profile-row').addEventListener('click', () => {
             closeSettingsModal();
             showSidebar(getMyProfileItem());
@@ -12870,8 +12867,15 @@ const tileRefreshing = new Set();
                 else window.open(url, '_blank');
             }
             document.getElementById('settings-about-row').addEventListener('click', openAbout);
-            document.getElementById('about-back-btn').addEventListener('click', closeAbout);
-            document.getElementById('about-contact-btn').addEventListener('click', () => openExternal(`https://t.me/${TELEGRAM_BOT_USERNAME}`));
+            document.getElementById('about-back-btn')?.addEventListener('click', closeAbout);
+            document.getElementById('about-contact-btn').addEventListener('click', () => {
+                // Листування з розробниками — просто в застосунку, без Telegram: відкриваємо звичайний особистий чат.
+                closeAbout();
+                try { openChatsList(); } catch (e) {}
+                if (myId === ADMIN_DEV_ID) return; // розробник сам собі не пише — лишаємо список діалогів
+                const dev = (typeof firebaseProfilesCache !== 'undefined' && firebaseProfilesCache && firebaseProfilesCache[ADMIN_DEV_ID]) || {};
+                openDmThread(ADMIN_DEV_ID, dev.name || 'Розробники Moment', (dev.photos && dev.photos[0]) || DEFAULT_AVATAR);
+            });
             // Свайп вправо — сторінка їде за пальцем і закривається (як "назад" в iOS).
             let sx = 0, sy = 0, drag = false, tracking = false, samples = [];
             page.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; tracking = true; drag = false; samples = [{ t: Date.now(), v: sx }]; }, { passive: true });
