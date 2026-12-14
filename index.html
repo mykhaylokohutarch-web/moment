@@ -2502,13 +2502,12 @@ function openChatPhoto(url) {
    Верх середнього кола = верх сітки мінус половина зсуву середньої колонки (той самий розрахунок, що й у .home-circle-item:nth-child(3n+2)). */
 .home-header { --yt: calc(114px + env(safe-area-inset-top, 0px) - (var(--circle-d, 128px) + 27px) / 2); padding: 0 !important; height: 0 !important; display: block !important; overflow: visible !important; pointer-events: none !important; }
 .home-header h1 { position: absolute !important; top: var(--yt) !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important; margin: 0 !important; grid-column: auto !important; justify-self: auto !important; width: max-content !important; max-width: none !important; text-align: center; line-height: 32px !important; white-space: nowrap; pointer-events: auto !important; }
-.home-header .home-filter-tabs { position: absolute !important; top: calc(var(--yt) + 1px) !important; left: auto !important; right: 16px !important; grid-column: auto !important; justify-self: auto !important; pointer-events: auto !important; }
+.home-header .home-filter-tabs { position: absolute !important; top: calc(var(--yt) - 34px) !important; left: auto !important; right: 16px !important; grid-column: auto !important; justify-self: auto !important; pointer-events: auto !important; }
 /* Меню фільтра відкривається від правого краю іконки */
 .home-header .home-filter-menu { left: auto !important; right: 0 !important; }
-/* Діагональ-«сходи»: ліва колонка піднята на пів-кроку, центральна на місці, права опущена на пів-кроку */
-.home-circle-item:nth-child(3n+1) { transform: translateY(calc((var(--circle-d, 100px) + 27px) / -2)); }
+/* Бокові колонки підняті на пів-кроку (верхні кола зліва й справа на рівні назви), центральна опущена під назву */
+.home-circle-item:nth-child(3n+1), .home-circle-item:nth-child(3n) { transform: translateY(calc((var(--circle-d, 100px) + 27px) / -2)); }
 .home-circle-item:nth-child(3n+2) { transform: none; }
-.home-circle-item:nth-child(3n) { transform: translateY(calc((var(--circle-d, 100px) + 27px) / 2)); }
 </style>
 <style id="call-pill">
 #call-ui .cu-btns button[data-a="end"] { background: #ff3b30; color: #fff; }
