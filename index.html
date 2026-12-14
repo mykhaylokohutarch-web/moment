@@ -2585,6 +2585,12 @@ body.dark-theme #ios-top-strip-el { background-color: #000000; }
 /* Фільтр Головної тепер показує нижня іконка; кнопку в куті сховано */
 #home-filter-tabs { display: none !important; }
 </style>
+<style id="home-spacing">
+/* Назва moment не обрізається, кола мають відступ від країв */
+.home-header h1.app-wordmark { line-height: 46px !important; padding: 0 10px !important; margin-top: -7px !important; overflow: visible !important; z-index: 5; }
+/* Хмарки над аватарками на Головній — на кілька пікселів правіше */
+#home-grid .home-circle-msg { left: calc(50% + 6px); }
+</style>
 </head>
 <body class="dark-theme">
 <div id="ios-top-strip-el" aria-hidden="true"></div>
