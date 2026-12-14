@@ -6733,10 +6733,14 @@ const tileRefreshing = new Set();
         function buildMessageContent(li, msg) {
             const type = msg.type || 'text';
             if (type === 'image') {
-                li.classList.add('msg-media', 'msg-photo');
-                const img = document.createElement('img'); img.src = msg.url; img.loading = 'lazy'; img.draggable = false; img.alt = 'Фото';
-                img.addEventListener('click', () => { markMediaOpened(msg.url); openChatPhoto(msg.url); });
-                li.appendChild(img);
+                // У переписці фото — колом (як відео-кружечки), а по тапу відкривається повне фото в кадрі.
+                li.classList.add('msg-media', 'msg-circle');
+                const wrap = document.createElement('div'); wrap.className = 'msg-circle-wrap';
+                const img = document.createElement('img'); img.src = thumbUrl(msg.url, 420) || msg.url; img.loading = 'lazy'; img.draggable = false; img.alt = 'Фото';
+                img.onerror = () => { if (img.src !== msg.url) img.src = msg.url; };
+                const openFull = () => { markMediaOpened(msg.url); openChatPhoto(msg.url); };
+                wrap.addEventListener('click', openFull);
+                wrap.appendChild(img); li.appendChild(wrap);
             } else if (type === 'video') {
                 li.classList.add('msg-media');
                 const wrap = document.createElement('div'); wrap.className = 'msg-circle-wrap';
