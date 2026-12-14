@@ -12007,6 +12007,7 @@ const tileRefreshing = new Set();
             const owner = igCurrentItem;
             let tab = kind === 'following' ? 'following' : 'followers';
             let query = '';
+            const igPeopleFetched = {}, igPeopleAsked = {};
             const old = document.getElementById('ig-people-sheet'); if (old) old.remove();
 
             const ov = document.createElement('div'); ov.id = 'ig-people-sheet'; ov.className = 'igps-overlay';
@@ -12035,8 +12036,22 @@ const tileRefreshing = new Set();
 
             function renderList() {
                 listEl.innerHTML = '';
-                const rows = snap[tab].map(id => ({ id, pr: id === myId ? getMyProfileItem() : (people.find(x => x.id === id) || places.find(x => x.id === id) || null) }))
+                // Справжні користувачі живуть у базі профілів, а не в масивах people/places — раніше для них не було імені й аватарки.
+                const personFor = (id) => {
+                    if (id === myId) return getMyProfileItem();
+                    const hit = people.find(x => x.id === id) || places.find(x => x.id === id);
+                    if (hit) return hit;
+                    const pp = (firebaseProfilesCache && firebaseProfilesCache[id]) || igPeopleFetched[id];
+                    if (!pp) return null;
+                    return { id: id, type: 'person', name: pp.name || 'Гість', coords: pp.coords, photos: (pp.photos && pp.photos.length) ? pp.photos : [DEFAULT_AVATAR], avatar: pp.avatar || '',
+                             status: pp.status || '', about: pp.about || '', interests: pp.interests || '', stories: liveStories(pp.stories).filter(x => storyAllowedFor(x, id)) };
+                };
+                const rows = snap[tab].map(id => ({ id, pr: personFor(id) }))
                     .filter(r => !query || (((r.pr && r.pr.name) || 'Користувач').toLowerCase().includes(query) || slugHandle((r.pr && r.pr.name) || '').toLowerCase().includes(query)));
+                rows.filter(r => !r.pr && !igPeopleAsked[r.id]).forEach(r => {
+                    igPeopleAsked[r.id] = true;
+                    get(ref(db, 'profiles/' + r.id)).then(sn => { const v = sn.val(); if (v) { igPeopleFetched[r.id] = v; if (document.getElementById('ig-people-sheet')) renderList(); } }).catch(() => {});
+                });
                 if (!rows.length) {
                     const e = document.createElement('div'); e.className = 'igps-empty';
                     e.textContent = query ? 'Нічого не знайдено' : (tab === 'followers' ? 'Поки немає підписників' : 'Поки немає підписок');
