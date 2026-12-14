@@ -2581,6 +2581,10 @@ body:has(#profile-sidebar.chat-mode.active #chat-container.in-thread) #bottom-na
 #ios-top-strip-el { position: fixed; top: 0; left: 0; right: 0; height: 12px; z-index: 2147483647; pointer-events: none; background-color: #ffffff; -webkit-background-clip: text; background-clip: text; }
 body.dark-theme #ios-top-strip-el { background-color: #000000; }
 </style>
+<style id="no-home-filter-icon">
+/* Фільтр Головної тепер показує нижня іконка; кнопку в куті сховано */
+#home-filter-tabs { display: none !important; }
+</style>
 </head>
 <body class="dark-theme">
 <div id="ios-top-strip-el" aria-hidden="true"></div>
@@ -11573,6 +11577,13 @@ const tileRefreshing = new Set();
         function updateHomeFilterButton(mode) {
             const key = mode || '';
             document.getElementById('home-filter-current-icon').innerHTML = HOME_FILTER_ICONS[key];
+            // Іконка «дому» внизу показує, яку сторінку Головної відкрито.
+            const navIcons = {
+                fav: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"></path>',
+                friends: '<circle cx="12" cy="8" r="4"></circle><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"></path>',
+                places: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"></path><circle cx="12" cy="10" r="3"></circle>'
+            };
+            document.querySelector('#nav-home svg').innerHTML = navIcons[mode] || '<path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path>';
             document.getElementById('home-filter-current-btn').classList.toggle('filtered', !!mode);
             document.querySelectorAll('#home-filter-menu .home-filter-menu-item').forEach(item => {
                 item.classList.toggle('selected', item.dataset.filter === key);
