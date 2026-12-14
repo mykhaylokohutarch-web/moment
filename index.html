@@ -2105,7 +2105,10 @@
         /* Власне коло на Головній: тонке кольорове кільце-натяк, що можна додати сторі.
            Кільце намальоване ВСЕРЕДИНІ меж кола (inset), тому коло не "росте" назовні
            і ніколи не торкається сусідніх кіл у сітці. */
-        .home-circle-avatar.is-me { box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+                .home-circle-avatar.no-story { background: transparent !important; box-shadow: none !important; border: 1.5px solid rgba(120,120,128,0.24); box-sizing: border-box; }
+        body.dark-theme .home-circle-avatar.no-story { border-color: rgba(255,255,255,0.16); }
+        .home-circle-avatar.no-story .home-circle-media { display: none; }
+.home-circle-avatar.is-me { box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
         /* Мінікоп'я аватарки зверху зліва — лишається на місці й не ховається під фото/відео сторі.
            Трохи більша, якщо у людини є активні сторі. */
         .home-circle-mini-avatar {
@@ -2200,6 +2203,11 @@
            «Підписатись» ліворуч від аватарки, «Написати» праворуч, «Поділитись» поруч із трьома лініями. */
         .ig-menu-btn svg { stroke-linejoin: round; }
         .ig-menu-btn.active { color: var(--accent-main); }
+        /* Серце «в улюблені» на чужій сторінці: заповнюється червоним, коли сторінку додано */
+        #ig-act-like svg { transition: fill 0.15s ease, stroke 0.15s ease; }
+        #ig-act-like.liked svg { fill: #ff3b30; stroke: #ff3b30; }
+        #ig-act-like.pulse svg { animation: igLikePop 0.32s ease; }
+        @keyframes igLikePop { 0% { transform: scale(1); } 50% { transform: scale(1.35); } 100% { transform: scale(1); } }
         .ig-side-btn { top: calc(66px + 112px - 36px + env(safe-area-inset-top, 0px)); } /* нижні краї кнопок = нижній край аватарки */
         #ig-act-follow { left: calc(50% - 112px); right: auto; }
         #ig-act-write { right: calc(50% - 112px); }
@@ -2253,7 +2261,9 @@
         .ig-gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; padding: 0 4px; margin-top: 16px; }
         .ig-grid-item:active { filter: brightness(0.92); }
         .ig-grid-item { width: 100%; aspect-ratio: 1 / 1; border-radius: 50%; background-size: cover; background-position: center; background-color: #e5e5ea; box-shadow: 0 2px 10px rgba(0,0,0,0.12); cursor: pointer; position: relative; }
-        .ig-grid-item-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; pointer-events: none; }
+                .ig-grid-item.ig-grid-ghost { background: transparent !important; box-shadow: none !important; border: 1.5px solid rgba(120,120,128,0.22); box-sizing: border-box; cursor: default; pointer-events: none; }
+        body.dark-theme .ig-grid-item.ig-grid-ghost { border-color: rgba(255,255,255,0.14); }
+.ig-grid-item-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; pointer-events: none; }
     </style>
 
     <style id="unified-popups">
@@ -2884,6 +2894,7 @@ body:not(.dark-theme) #home-grid .home-circle-msg { color: #2c2c2e; font-weight:
             <button class="ig-left-btn" id="ig-act-saved" aria-label="Збережене"><svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg></button>
             <button class="ig-menu-btn" id="ig-act-share" aria-label="Поділитись"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"></path></svg></button>
             <button class="ig-menu-btn" id="ig-settings-btn" aria-label="Налаштування"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+            <button class="ig-menu-btn" id="ig-act-like" aria-label="В улюблені" style="display:none"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"></path></svg></button>
         </div>
         <div id="ig-content">
             <div class="ig-hero">
@@ -4009,6 +4020,7 @@ body.dark-theme .app-notif{background:rgba(44,44,46,.84);color:#f5f5f7;border-co
         }
         function saveFavorites() { localStorage.setItem('my_favorites', JSON.stringify([...myFavorites])); }
         let myFavorites = loadFavorites();
+        let homeFavDirty = false;
 
         // ---- Збережене (окремо від "улюблене"/лайк) — теж справжній стан на пристрої ----
 
@@ -11139,6 +11151,11 @@ const tileRefreshing = new Set();
             // на екрані Карти — розширюють таблетку зліва (тема) і справа (шари) саме тоді.
             document.getElementById('bottom-nav').classList.toggle('map-context', name === 'map');
 
+            if (name === 'home' && homeFavDirty) {
+                homeFavDirty = false;
+                try { const si = document.getElementById('people-search-input'); renderHomeGrid(si ? si.value : ''); setTimeout(layoutHomeGrid, 0); } catch (e) {}
+            }
+
             if (name === 'map') {
                 // Поки вкладка "Карта" схована (display:none), контейнер має нульовий розмір,
                 // тож перший запит закладів під час завантаження сторінки міг піти з "сплюснутими"
@@ -11220,7 +11237,10 @@ const tileRefreshing = new Set();
                 if (id === myId) return;
                 const p = firebaseProfilesCache[id];
                 if (!p) return;
+                // Людина без активного сторі лишається в усіх вкладках; на головній без фільтра її велике коло — лише ледь помітний контур.
+                const hasLiveStory = liveStories(p.stories).some(st => st && st.url && storyAllowedFor(st, id));
                 entries.push({
+                    noStory: !hasLiveStory,
                     id, type: 'person', name: p.name || 'Гість', status: p.status || '',
                     photos: (p.photos && p.photos.length) ? p.photos : [DEFAULT_AVATAR],
                     video: p.video, about: p.about || '', interests: p.interests || '',
@@ -11454,7 +11474,7 @@ const tileRefreshing = new Set();
                 return;
             }
             window.homeSearchNoResults = false;
-            homeViewerEntries = entries.filter(e => e.photos && e.photos.length);
+            homeViewerEntries = entries.filter(e => e.photos && e.photos.length && !(e.noStory && !e.isMe && !currentHomeFilter));
             setTimeout(prefetchStoryVideos, 1200);
             try { homeViewerEntries.slice(0, 5).forEach((e, i) => setTimeout(() => { try { const l = buildHomeStoryList(e); if (l[0] && l[0].type === 'video') preloadStoryItem(l[0]); } catch (_) {} }, 150 + i * 450)); } catch (_) {}
             entries.forEach(e => {
@@ -11462,6 +11482,9 @@ const tileRefreshing = new Set();
                 const avatar = document.createElement('div'); avatar.className = 'home-circle-avatar' + (e.isMe ? ' is-me' : '');
                 const mediaWrap = document.createElement('div'); mediaWrap.className = 'home-circle-media';
                 avatar.appendChild(mediaWrap);
+                // Без сторі на головній (без фільтра): велике коло — контур, лишається лише маленька аватарка.
+                const outline = !!e.noStory && !e.isMe && !currentHomeFilter;
+                if (outline) avatar.classList.add('no-story');
                 let storyPhotoList = [];
                 if (e.isMe) {
                     // Власне коло: фото-кросфейд (без відео — щоб при відкритті застосунку не блимала кнопка play).
@@ -11486,9 +11509,10 @@ const tileRefreshing = new Set();
                 if (latestSt && latestSt.type === 'photo') bigCirclePhotoList = [latestSt.url];
                 // Найновіша сторі — відео: під ним показуємо його кадр-превʼю, а не старе фото чи аватарку.
                 if (latestSt && latestSt.type === 'video') { try { const pu = videoPosterUrl(latestSt.url); if (pu) bigCirclePhotoList = [pu]; } catch (_) {} }
-                startHomeCircleStory(mediaWrap, bigCirclePhotoList);
+                if (!outline) startHomeCircleStory(mediaWrap, bigCirclePhotoList);
                 try {
-                    if (latestSt) { if (latestSt.type === 'video') attachHomeCircleVideo(mediaWrap, latestSt.url); }
+                    if (outline) { /* без сторі — без відео у великому колі */ }
+                    else if (latestSt) { if (latestSt.type === 'video') attachHomeCircleVideo(mediaWrap, latestSt.url); }
                     else { const hsl = buildHomeStoryList(e); if (hsl[0] && hsl[0].type === 'video') attachHomeCircleVideo(mediaWrap, hsl[0].url); }
                 } catch (_) {}
                 // Тап по самому колу (фото) — відкриває сторі на весь екран.
@@ -11496,6 +11520,7 @@ const tileRefreshing = new Set();
                 // спеціально відфільтрований від відео лише для фонового кросфейду в самому колі.
                 avatar.addEventListener('click', (ev) => {
                     ev.stopPropagation();
+                    if (outline) { openIgProfile(e, false); return; }
                     const list = buildHomeStoryList(e);
                     if (!list.length) return;
                     const ls = latestLiveStory(e);
@@ -12078,6 +12103,9 @@ const tileRefreshing = new Set();
             if (isPlace) document.getElementById('ig-bio-handle').innerText = item.status || handle;
             document.getElementById('ig-meta-people').style.display = isPlace ? 'none' : '';
             ['ig-act-fav', 'ig-act-saved'].forEach(id => { const b = document.getElementById(id); if (b) b.style.display = (isMine && !isPlace) ? 'flex' : 'none'; });
+            // Три риски (налаштування) — лише на власній сторінці; на всіх інших замість них серце «в улюблені».
+            const igSettingsBtn = document.getElementById('ig-settings-btn'); if (igSettingsBtn) igSettingsBtn.style.display = isMine ? '' : 'none';
+            const igLikeBtn = document.getElementById('ig-act-like'); if (igLikeBtn) igLikeBtn.style.display = isMine ? 'none' : 'flex';
             const placeMeta = document.getElementById('ig-meta-place');
             placeMeta.style.display = isPlace ? '' : 'none';
             placeMeta.innerText = isPlace ? (item.text2 || '') : '';
@@ -12109,10 +12137,19 @@ const tileRefreshing = new Set();
 
             updateIgWriteBtn();
             updateIgFollowBtn();
+            updateIgLikeBtn();
 
             const grid = document.getElementById('ig-grid');
             grid.innerHTML = '';
-            photos.forEach((url, i) => {
+            // Немає жодного справжнього фото/відео/сторі (лише заглушка-аватар) — замість великого порожнього кола малюємо три ледь помітні контури.
+            const hasRealMedia = photos.some(u => u && u !== DEFAULT_AVATAR);
+            if (!hasRealMedia) {
+                for (let g = 0; g < 3; g++) {
+                    const ghost = document.createElement('div'); ghost.className = 'ig-grid-item ig-grid-ghost'; ghost.setAttribute('aria-hidden', 'true');
+                    grid.appendChild(ghost);
+                }
+            }
+            (hasRealMedia ? photos : []).forEach((url, i) => {
                 const cell = document.createElement('div'); cell.className = 'ig-grid-item';
                 if (isHeroVideoUrl(url)) {
                     const v = document.createElement('video');
@@ -12185,6 +12222,24 @@ const tileRefreshing = new Set();
             }
             // Оновлюємо лічильник на його сторінці одразу.
             try { openIgProfile(igCurrentItem, false); } catch (e) {}
+        });
+        // Серце на чужій сторінці: додає людину/заклад на вкладку «Улюблені» на Головній (та сама, що відкривається гортанням кіл).
+        function updateIgLikeBtn() {
+            const btn = document.getElementById('ig-act-like');
+            if (!btn) return;
+            const liked = !igCurrentIsMine && !!igCurrentItem && myFavorites.has(igCurrentItem.id);
+            btn.classList.toggle('liked', liked);
+            btn.setAttribute('aria-label', liked ? 'Прибрати з улюблених' : 'В улюблені');
+        }
+        document.getElementById('ig-act-like').addEventListener('click', () => {
+            if (igCurrentIsMine || !igCurrentItem) return;
+            const id = igCurrentItem.id;
+            if (myFavorites.has(id)) myFavorites.delete(id); else myFavorites.add(id);
+            saveFavorites();
+            homeFavDirty = true; // Головна перемалює вкладку «Улюблені», щойно ти туди повернешся
+            updateIgLikeBtn();
+            const b = document.getElementById('ig-act-like');
+            b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse');
         });
         document.getElementById('ig-act-share').addEventListener('click', () => shareReferralLink());
         document.getElementById('ig-place-map').addEventListener('click', () => {
