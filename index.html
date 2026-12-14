@@ -7761,6 +7761,10 @@ const tileRefreshing = new Set();
         // Локальна копія власного профілю на пристрої: після оновлення сторінки дані підхоплюються одразу,
         // а база лише уточнює їх.
         function myCachedProfile() { try { return JSON.parse(localStorage.getItem('chat_my_profile_cache') || 'null') || {}; } catch (_) { return {}; } }
+        function afterMyProfileRestored(prevAvatar) {
+            try { cacheMyProfileLocally(); } catch (_) {}
+            if (prevAvatar !== myProfile.avatar) { try { refreshIgProfileIfOpen(); } catch (_) {} }
+        }
         function cacheMyProfileLocally() {
             const base = { name: myProfile.name, status: myProfile.status, about: myProfile.about, interests: myProfile.interests, avatar: myProfile.avatar || '' };
             try { localStorage.setItem('chat_my_profile_cache', JSON.stringify(Object.assign({}, base, { photos: myProfile.photos || [], photoCaptions: myProfile.photoCaptions || {} }))); }
@@ -11135,12 +11139,14 @@ const tileRefreshing = new Set();
                 if (id === myId && p && !p.coords) {
                     // Власний профіль відновлюємо з бази навіть без координат (наприклад, коли людину приховано на карті) —
                     // інакше після оновлення сторінки зникають аватарка й фото.
+                    const _pa = myProfile.avatar;
                     myProfile = {
                         name: hasManualProfileEdit ? (p.name || myName) : (myName || p.name),
                         status: p.status !== undefined ? p.status : myCachedProfile().status, about: p.about !== undefined ? p.about : myCachedProfile().about, interests: p.interests !== undefined ? p.interests : myCachedProfile().interests,
                         photos: p.photos || myCachedProfile().photos || [], stories: liveStories(p.stories), photoCaptions: p.photoCaptions || {},
                         avatar: p.avatar || (function () { try { return localStorage.getItem('chat_my_avatar') || ''; } catch (_) { return ''; } })()
                     };
+                    afterMyProfileRestored(_pa);
                 }
                 if (!p || !p.coords) { if (id !== myId && profileMarkers[id]) { layerGroups.friends.removeLayer(profileMarkers[id]); delete profileMarkers[id]; } return; }
                 const photos = (p.photos && p.photos.length) ? p.photos : [DEFAULT_AVATAR];
@@ -11183,6 +11189,7 @@ const tileRefreshing = new Set();
                     // навіть якщо в базі вже є запис. Решту полів (статус/про себе/інтереси/сторі)
                     // все одно тягнемо з бази — це не з Telegram.
                     const restPhotos = (p.photos || []).slice(1);
+                    const _pa2 = myProfile.avatar;
                     myProfile = {
                         name: hasManualProfileEdit ? p.name : (myName || p.name),
                         status: p.status !== undefined ? p.status : myCachedProfile().status, about: p.about !== undefined ? p.about : myCachedProfile().about, interests: p.interests !== undefined ? p.interests : myCachedProfile().interests,
@@ -11191,6 +11198,7 @@ const tileRefreshing = new Set();
                         photoCaptions: p.photoCaptions || {},
                         avatar: p.avatar || (function () { try { return localStorage.getItem('chat_my_avatar') || ''; } catch (_) { return ''; } })()
                     };
+                    afterMyProfileRestored(_pa2);
                 }
             });
             clearTimeout(window._profilesGridT);
@@ -13260,7 +13268,7 @@ const tileRefreshing = new Set();
                 const p = firebaseProfilesCache && firebaseProfilesCache[id];
                 if (p) {
                     const photos = (p.photos && p.photos.length) ? p.photos : [DEFAULT_AVATAR];
-                    return { id: id, type: 'person', name: p.name || 'Гість', coords: p.coords, photos: photos, status: p.status || '', about: p.about || '', interests: p.interests || '', stories: liveStories(p.stories).filter(x => storyAllowedFor(x, id)) };
+                    return { id: id, type: 'person', name: p.name || 'Гість', coords: p.coords, photos: photos, avatar: p.avatar || '', status: p.status || '', about: p.about || '', interests: p.interests || '', stories: liveStories(p.stories).filter(x => storyAllowedFor(x, id)) };
                 }
                 return null;
             }
