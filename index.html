@@ -1835,6 +1835,31 @@
         .about-footer { text-align: center; font-size: 12px; color: var(--text-secondary, #8e8e93); padding: 6px 12px 0; line-height: 1.5; }
         .settings-row-danger { justify-content: center; }
         .settings-row-danger .settings-row-label { color: #ff3b30; justify-content: center; width: 100%; font-weight: 600; }
+        /* ---- Екран «Редагувати профіль» (Налаштування → Профіль) ---- */
+        #edit-profile-modal { display: none; position: fixed; inset: 0; z-index: 3200; background: rgba(0,0,0,0.4); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); align-items: flex-end; justify-content: center; }
+        body.dark-theme #edit-profile-modal { background: rgba(0,0,0,0.65); }
+        .ep-sheet { width: 100%; max-width: 520px; display: flex; flex-direction: column; box-sizing: border-box; background: var(--card-bg); color: var(--text-color); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%); border: 1px solid var(--border-minimal); border-bottom: none; border-radius: 28px 28px 0 0; padding: 8px 16px calc(18px + env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 36px - env(safe-area-inset-top, 0px)); animation: igpsUp .3s cubic-bezier(.2,.8,.2,1); }
+        .ep-handle { flex: none; width: 36px; height: 4px; border-radius: 2px; background: rgba(120,120,128,0.35); margin: 4px auto 10px; }
+        .ep-top { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-bottom: 6px; }
+        .ep-top h3 { margin: 0; font-size: 17px; font-weight: 700; text-align: center; }
+        .ep-link { background: none; border: none; padding: 8px 4px; font-size: 16px; color: var(--accent-main); cursor: pointer; -webkit-tap-highlight-color: transparent; font-family: inherit; }
+        .ep-link:first-child { justify-self: start; }
+        .ep-link.ep-strong { justify-self: end; font-weight: 700; }
+        .ep-link:disabled { opacity: .45; }
+        .ep-scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: 4px; }
+        .ep-avatar-wrap { display: flex; flex-direction: column; align-items: center; padding: 12px 0 20px; }
+        .ep-avatar { position: relative; width: 108px; height: 108px; border-radius: 50%; padding: 0; border: none; cursor: pointer; background: rgba(120,120,128,0.18) center / cover no-repeat; box-shadow: 0 8px 24px rgba(0,0,0,0.18); -webkit-tap-highlight-color: transparent; transition: transform .15s ease; }
+        .ep-avatar:active { transform: scale(0.96); }
+        .ep-badge { position: absolute; right: -2px; bottom: -2px; width: 34px; height: 34px; border-radius: 50%; background: var(--accent-main); border: 3px solid var(--bg-solid, #fff); box-sizing: border-box; display: flex; align-items: center; justify-content: center; }
+        body.dark-theme .ep-badge { border-color: #1c1c1e; }
+        .ep-badge svg { width: 16px; height: 16px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .ep-avatar-link { margin-top: 12px; background: none; border: none; font-size: 15px; font-weight: 600; color: var(--accent-main); cursor: pointer; padding: 4px 8px; font-family: inherit; }
+        .ep-card { background: rgba(120,120,128,0.10); border-radius: 16px; overflow: hidden; margin-bottom: 14px; }
+        .ep-field { display: block; padding: 10px 16px 11px; cursor: text; }
+        .ep-card .ep-field + .ep-field { border-top: 1px solid rgba(120,120,128,0.18); }
+        .ep-field > span { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary, #8e8e93); letter-spacing: 0.2px; margin-bottom: 3px; }
+        .ep-field input, .ep-field textarea { display: block; width: 100%; box-sizing: border-box; border: none; outline: none; background: transparent; padding: 0; margin: 0; font: inherit; font-size: 16px; line-height: 1.35; color: var(--text-color); resize: none; user-select: text; -webkit-user-select: text; }
+        .ep-field input::placeholder, .ep-field textarea::placeholder { color: rgba(120,120,128,0.6); }
         .settings-toggle { width: 46px; height: 28px; border-radius: 14px; background: rgba(120,120,128,0.3); position: relative; flex-shrink: 0; transition: background 0.2s ease; }
         .settings-toggle.on { background: var(--accent-main); }
         .settings-toggle-knob { position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.2); transition: transform 0.2s ease; }
@@ -3031,6 +3056,33 @@ body:not(.dark-theme) #home-grid .home-circle-msg { color: #2c2c2e; font-weight:
     </div>
 
     <!-- ---- Модалка "Налаштування" (шестерня на сторінці профілю) — стиль iOS ---- -->
+    <div id="edit-profile-modal" aria-hidden="true">
+        <div class="ep-sheet" role="dialog" aria-label="Редагувати профіль">
+            <div class="ep-handle"></div>
+            <div class="ep-top">
+                <button type="button" class="ep-link" id="ep-cancel">Скасувати</button>
+                <h3>Профіль</h3>
+                <button type="button" class="ep-link ep-strong" id="ep-save">Готово</button>
+            </div>
+            <div class="ep-scroll">
+                <div class="ep-avatar-wrap">
+                    <button type="button" class="ep-avatar" id="ep-avatar" aria-label="Змінити фото профілю">
+                        <span class="ep-badge"><svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></span>
+                    </button>
+                    <button type="button" class="ep-avatar-link" id="ep-avatar-change">Обрати фото</button>
+                </div>
+                <div class="ep-card">
+                    <label class="ep-field"><span>Ім’я</span><input id="ep-name" type="text" maxlength="30" placeholder="Як вас звати" autocomplete="off"></label>
+                    <label class="ep-field"><span>Статус</span><input id="ep-status" type="text" maxlength="60" placeholder="Коротко про настрій" autocomplete="off"></label>
+                </div>
+                <div class="ep-card">
+                    <label class="ep-field"><span>Про себе</span><textarea id="ep-about" rows="3" maxlength="300" placeholder="Розкажіть трохи про себе"></textarea></label>
+                    <label class="ep-field"><span>Інтереси</span><textarea id="ep-interests" rows="2" maxlength="200" placeholder="Музика, подорожі, кава…"></textarea></label>
+                </div>
+            </div>
+            <input type="file" id="ep-photo-input" accept="image/*" style="display:none;">
+        </div>
+    </div>
     <div id="settings-modal">
         <div class="settings-sheet">
             <div class="settings-head">
@@ -12705,11 +12757,77 @@ const tileRefreshing = new Set();
         });
         document.getElementById('settings-add-friend-row')?.addEventListener('click', () => { closeSettingsModal(); openAddFriendModal(); });
         document.getElementById('settings-share-row')?.addEventListener('click', () => { closeSettingsModal(); shareReferralLink(); });
+        // ---- Екран «Редагувати профіль»: аватарка, ім’я, статус, про себе, інтереси ----
+        // Нове фото стає першим у списку фото профілю (саме воно — аватарка); попередні лишаються в галереї.
+        let epPendingAvatar = null;
+        function epSetAvatarPreview(url) {
+            document.getElementById('ep-avatar').style.backgroundImage = `url("${url}")`;
+        }
+        function openEditProfileSheet() {
+            epPendingAvatar = null;
+            document.getElementById('ep-name').value = myProfile.name || myName || '';
+            document.getElementById('ep-status').value = (myProfile.status && myProfile.status !== 'Ще не заповнено') ? myProfile.status : '';
+            document.getElementById('ep-about').value = myProfile.about || '';
+            document.getElementById('ep-interests').value = myProfile.interests || '';
+            epSetAvatarPreview((myProfile.photos && myProfile.photos[0]) || DEFAULT_AVATAR);
+            document.getElementById('ep-save').disabled = false;
+            const m = document.getElementById('edit-profile-modal');
+            m.querySelector('.ep-scroll').scrollTop = 0;
+            m.style.transition = ''; m.style.opacity = ''; m.style.display = 'flex';
+        }
+        function closeEditProfileSheet() {
+            const m = document.getElementById('edit-profile-modal');
+            if (m.style.display !== 'flex') return;
+            if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+            m.style.transition = 'opacity .2s ease'; m.style.opacity = '0';
+            setTimeout(() => { m.style.display = 'none'; m.style.opacity = ''; m.style.transition = ''; }, 210);
+        }
+        async function saveEditProfileSheet() {
+            const btn = document.getElementById('ep-save');
+            btn.disabled = true;
+            myName = document.getElementById('ep-name').value.trim() || myName;
+            localStorage.setItem('chat_username', myName);
+            localStorage.setItem('chat_profile_edited', '1');
+            myProfile.name = myName;
+            myProfile.status = document.getElementById('ep-status').value.trim() || "Ще не заповнено";
+            myProfile.about = document.getElementById('ep-about').value.trim();
+            myProfile.interests = document.getElementById('ep-interests').value.trim();
+            if (epPendingAvatar) { myProfile.photos = [epPendingAvatar].concat(myProfile.photos || []); epPendingAvatar = null; }
+
+            if (currentActiveItem && currentActiveItem.id === myId) {
+                currentActiveItem.name = myProfile.name; currentActiveItem.photos = myProfile.photos;
+                document.getElementById('prof-name').innerText = myProfile.name;
+                document.getElementById('prof-status').innerText = `"${myProfile.status}"`;
+                document.getElementById('prof-text1').innerText = myProfile.about;
+                document.getElementById('prof-text2').innerText = myProfile.interests;
+                try { renderHeroMedia(myProfile.photos); goToHeroSlide(0); } catch (_) {}
+            }
+            try { refreshIgProfileIfOpen(); } catch (_) {}
+            try { await saveMyProfileToFirebase(); }
+            catch (err) { alert('Не вдалося зберегти. Перевірте з’єднання.'); btn.disabled = false; return; }
+            closeEditProfileSheet();
+        }
         document.getElementById('settings-edit-profile-row').addEventListener('click', () => {
             closeSettingsModal();
-            showSidebar(getMyProfileItem());
-            setTimeout(enterEditMode, 350);
+            setTimeout(openEditProfileSheet, 230);
         });
+        document.getElementById('ep-cancel').addEventListener('click', closeEditProfileSheet);
+        document.getElementById('ep-save').addEventListener('click', saveEditProfileSheet);
+        document.getElementById('edit-profile-modal').addEventListener('click', (e) => { if (e.target.id === 'edit-profile-modal') closeEditProfileSheet(); });
+        document.getElementById('ep-avatar').addEventListener('click', () => document.getElementById('ep-photo-input').click());
+        document.getElementById('ep-avatar-change').addEventListener('click', () => document.getElementById('ep-photo-input').click());
+        document.getElementById('ep-photo-input').addEventListener('change', async (e) => {
+            const file = e.target.files[0]; if (!file) return;
+            e.target.value = '';
+            let dataUrl;
+            try { dataUrl = await openPhotoEditor(file, { noCaption: true }); }
+            catch (err) { alert(mediaUploadErrorMessage(err)); return; }
+            if (!dataUrl) return; // користувач натиснув «Скасувати»
+            epPendingAvatar = dataUrl;
+            epSetAvatarPreview(dataUrl);
+            document.getElementById('ep-avatar-change').innerText = 'Змінити фото';
+        });
+        ['ep-name', 'ep-status'].forEach(id => document.getElementById(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }));
 
         // ---- Прості перемикачі "Профіль / Фото та відео / Сповіщення" — зберігаються в localStorage,
         // за замовчуванням: приватність вимкнена, оригінальна якість фото увімкнена, автозбереження вимкнене,
