@@ -10597,17 +10597,30 @@ const tileRefreshing = new Set();
         const ADMIN_DEV_ID = 'tg_476664286';
         let adminTapCount = 0, adminTapTimer = null;
 
-        function tryUnlockAdmin() {
-            if (ADMIN_DEV_ID === 'ВСТАВ_СЮДИ_СВІЙ_ID') {
-                // Тимчасово, поки ID не прописано в коді: показуємо його для копіювання.
-                // Видалення акаунтів у цьому режимі однаково НЕ працює нікому — сама функція
-                // deleteAccount() перевіряє збіг ID окремо.
-                alert('Твій ID для адмін-доступу:\n\n' + myId + '\n\nВстав це значення у ADMIN_DEV_ID у коді — після цього доступ буде лише в тебе.');
-                return;
+        // Адмін-вхід без Telegram: пароль. У коді лише SHA-256 хеш із сіллю; панель відкривається на час сесії (після перезавантаження — знову пароль).
+        // Клієнтська перевірка — це зручність, а не захист: справжній захист даних — це правила Firebase.
+        const ADMIN_PASS_SALT = '748e01f6728c5c7f';
+        const ADMIN_PASS_HASH = '3c68f71675bb1c6e8e06ee95b465b5edb3f560371c9ef5571b29b6da5e7b1789';
+        let adminPassFails = 0;
+        async function adminSha256(text) {
+            if (!(window.crypto && crypto.subtle)) return null;
+            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+        async function tryUnlockAdmin() {
+            if (isAdmin()) { openAdminPanel(); return; }
+            if (adminPassFails >= 5) return; // забагато невдалих спроб — до перезавантаження
+            const pw = prompt('Пароль адміністратора:');
+            if (!pw) return;
+            const hex = await adminSha256(ADMIN_PASS_SALT + pw.trim().toLowerCase());
+            if (hex && hex === ADMIN_PASS_HASH) {
+                window.__adminUnlocked = true;
+                try { document.getElementById('settings-admin-row').style.display = ''; } catch (e) {}
+                openAdminPanel();
+            } else {
+                adminPassFails++;
+                alert('Невірний пароль.');
             }
-            // ТИМЧАСОВО (діагностика): замість мовчання показуємо поточний ID, щоб його можна було дозволити в адмін-доступі. Після налаштування цей рядок прибрати.
-            if (myId !== ADMIN_DEV_ID) { alert('Адмін-панель відкривається лише для адмін-акаунта.\n\nПоточний ID цього входу:\n' + myId + '\n\nАдмін-ID у коді:\n' + ADMIN_DEV_ID); return; }
-            openAdminPanel();
         }
 
         document.querySelectorAll('.app-wordmark').forEach(logo => {
@@ -10643,7 +10656,7 @@ const tileRefreshing = new Set();
         }
 
         async function deleteAccount(id, name) {
-            if (myId !== ADMIN_DEV_ID) return;
+            if (!isAdmin()) return;
             const ok = confirm(`Видалити акаунт "${name}"?\nЦе прибере профіль з карти й Головної назавжди. Дію не можна скасувати.`);
             if (!ok) return;
             try {
@@ -10691,7 +10704,7 @@ const tileRefreshing = new Set();
                 alert('Не вдалося виконати очищення: ' + (err && err.message ? err.message : err));
             }
         }
-        document.getElementById('admin-purge-empty-btn').addEventListener('click', () => { if (myId === ADMIN_DEV_ID) purgeEmptyProfiles(); });
+        document.getElementById('admin-purge-empty-btn').addEventListener('click', () => { if (isAdmin()) purgeEmptyProfiles(); });
         // Той самий запуск за спеціальним посиланням ?cleanup_empty_profiles=1 (як і одноразове очищення нижче)
         if (new URLSearchParams(window.location.search).get('cleanup_empty_profiles') === '1') setTimeout(purgeEmptyProfiles, 1500);
 
@@ -12343,7 +12356,7 @@ const tileRefreshing = new Set();
         }
         // ==================== Адмін і заклади ====================
         // Адмін визначається існуючим ADMIN_DEV_ID (вище в коді): поки він не прописаний — ніхто не адмін.
-        function isAdmin() { return ADMIN_DEV_ID !== 'ВСТАВ_СЮДИ_СВІЙ_ID' && myId === ADMIN_DEV_ID; }
+        function isAdmin() { return (ADMIN_DEV_ID !== 'ВСТАВ_СЮДИ_СВІЙ_ID' && myId === ADMIN_DEV_ID) || window.__adminUnlocked === true; }
         function bizEl(t, st, x) { const e = document.createElement(t); if (st) e.style.cssText = st; if (x != null) e.textContent = x; return e; }
         function bizOverlay(build) {
             const old = document.getElementById('biz-overlay'); if (old) old.remove();
