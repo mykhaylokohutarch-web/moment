@@ -2592,6 +2592,22 @@ body.dark-theme #ios-top-strip-el { background-color: #000000; }
 #home-grid .home-circle-msg { left: -4px; transform: none; }
 body:not(.dark-theme) #home-grid .home-circle-msg { color: #2c2c2e; font-weight: 400; }
 </style>
+<style id="story-lower">
+/* Сторі на весь екран: аватарка, підпис та іконки збоку нижче */
+.story-viewer-pill, #story-viewer-profile-btn, .sv-ghost-prof, #story-viewer-dots-btn, .sv-ghost-dots { bottom: calc(4px + env(safe-area-inset-bottom, 0px) * 0.35) !important; }
+#story-viewer-caption, .sv-ghost-caption { padding-bottom: calc(calc(4px + env(safe-area-inset-bottom, 0px) * 0.35) + 2px) !important; }
+#sv-reply-bar { bottom: calc(66px + env(safe-area-inset-bottom, 0px) * 0.35) !important; }
+</style>
+<style id="rec-one">
+#profile-sidebar.chat-mode #chat-container.in-thread .chat-input-row { width: calc(100% - 16px); max-width: 520px; padding: 0 6px 0 12px; gap: 4px; }
+.chat-input-row input { min-width: 0; }
+#chat-mic-btn { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+#circle-rec { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: rgba(0,0,0,.78); color: #fff; font-size: 14px; }
+#circle-rec video { width: min(72vw, 320px); height: min(72vw, 320px); border-radius: 50%; object-fit: cover; transform: scaleX(-1); border: 3px solid #ff3b30; }
+#circle-rec div { display: flex; gap: 12px; }
+#circle-rec button { border: 0; border-radius: 999px; padding: 12px 22px; font-size: 15px; color: #fff; background: rgba(255,255,255,.18); }
+#circle-rec button[data-c="ok"] { background: #34c759; }
+</style>
 </head>
 <body class="dark-theme">
 <div id="ios-top-strip-el" aria-hidden="true"></div>
@@ -2876,6 +2892,7 @@ body:not(.dark-theme) #home-grid .home-circle-msg { color: #2c2c2e; font-weight:
                     <p class="ig-meta-line" id="ig-meta-people"><span class="ig-stat-link" data-ig-list="followers" style="font-weight:400;cursor:pointer;color:var(--text-secondary)"><span id="ig-stat-followers">0</span> підписників</span> · <span class="ig-stat-link" data-ig-list="following" style="font-weight:400;cursor:pointer;color:var(--text-secondary)"><span id="ig-stat-following">0</span> підписок</span></p>
                     <p class="ig-meta-line" id="ig-meta-place" style="display:none"></p>
                     <button class="ig-coupon-btn" id="ig-place-coupon" style="display:none">Отримати купон</button>
+                    <button class="ig-coupon-btn" id="ig-place-map" style="display:none">На карті</button>
                 </div>
             </div>
             <div class="ig-body">
@@ -6901,6 +6918,49 @@ const tileRefreshing = new Set();
                 if(tk){tk.style.display='';tk.dataset.r=rd?'1':'0';tk.setAttribute('aria-label',rd?'Прочитано':'Надіслано');}
             });
         }
+        // ---- одна кнопка: дотик міняє голос/кружечок, затиснути — записати, відпустити — надіслати ----
+        let v2Circle=null;
+        function v2InitRecButton(){
+            const btn=document.getElementById('chat-mic-btn');
+            const mic=btn.innerHTML;
+            const cam='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3.5"></circle></svg>';
+            let mode='voice',timer=0,held=false,down=false,startX=0;
+            const press=(x)=>{down=true;held=false;startX=x;timer=setTimeout(async()=>{held=true;if(navigator.vibrate)navigator.vibrate(30);
+                if(mode==='voice'){await v2RecStart();if(!down&&v2Rec)v2RecStop(true);}else await v2CircleStart(()=>down);},300);};
+            const release=(x)=>{if(!down)return;down=false;clearTimeout(timer);
+                if(!held){mode=mode==='voice'?'circle':'voice';btn.innerHTML=mode==='voice'?mic:cam;btn.setAttribute('aria-label',mode==='voice'?'Голосове повідомлення':'Відеокружечок');return;}
+                const cancel=x-startX<-80;
+                if(mode==='voice'){if(v2Rec)v2RecStop(cancel);}else v2CircleStop(cancel);};
+            btn.addEventListener('touchstart',e=>{e.preventDefault();press(e.touches[0].clientX);},{passive:false});
+            btn.addEventListener('touchend',e=>{e.preventDefault();release(e.changedTouches[0].clientX);});
+            // Система перервала дотик (наприклад, питає дозвіл): запис лишається, є кнопки на екрані.
+            btn.addEventListener('touchcancel',()=>{down=false;clearTimeout(timer);});
+            btn.addEventListener('mousedown',e=>{press(e.clientX);window.addEventListener('mouseup',ev=>release(ev.clientX),{once:true});});
+            btn.addEventListener('contextmenu',e=>e.preventDefault());
+        }
+        async function v2CircleStart(stillDown){
+            if(v2Circle||!currentChatPath||!window.MediaRecorder)return;
+            const st=await v2GetMedia({audio:true,video:{facingMode:'user',width:{ideal:480},height:{ideal:480}}},false,()=>{});if(!st)return;
+            const mt=['video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+            const ov=document.createElement('div');ov.id='circle-rec';
+            ov.innerHTML='<video autoplay muted playsinline></video><p>Відпустіть, щоб надіслати. Вліво — скасувати</p><div><button type="button" data-c="x">Скасувати</button><button type="button" data-c="ok">Надіслати</button></div>';
+            document.body.appendChild(ov);ov.querySelector('video').srcObject=st;
+            ov.addEventListener('click',e=>{const b=e.target.closest('button');if(b)v2CircleStop(b.dataset.c==='x');});
+            const mr=new MediaRecorder(st,mt?{mimeType:mt,videoBitsPerSecond:1000000}:{}),chunks=[];
+            const C={mr,st,ov,path:currentChatPath,t0:Date.now(),cancel:false};
+            mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+            mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());ov.remove();
+                if(C.cancel||Date.now()-C.t0<900||!chunks.length||currentChatPath!==C.path)return;
+                const type=(mt||'video/webm').split(';')[0];
+                const file=new File(chunks,'circle.'+(type==='video/mp4'?'mp4':'webm'),{type});
+                checkVideoDurationAndLoad(file,url=>{if(currentChatPath===C.path)sendAttachmentMessage({type:'video',url},'🎥 Відеокружечок');});};
+            v2Circle=C;mr.start();C.max=setTimeout(()=>v2CircleStop(false),60000);
+            if(!stillDown())ov.classList.add('hands-free');
+        }
+        function v2CircleStop(cancel){
+            const C=v2Circle;if(!C)return;v2Circle=null;clearTimeout(C.max);C.cancel=!!cancel;
+            try{C.mr.stop();}catch(_){C.ov.remove();C.st.getTracks().forEach(t=>t.stop());}
+        }
         // ---- голосові повідомлення ----
         async function v2RecStart(){
             if(v2Rec||!currentChatPath)return;
@@ -6994,7 +7054,7 @@ const tileRefreshing = new Set();
             const inp=document.getElementById('chat-msg-input'),row=inp.closest('.chat-input-row');
             inp.addEventListener('input',v2TypPing);
             setInterval(()=>row.classList.toggle('has-text',!!inp.value.trim()),250);
-            document.getElementById('chat-mic-btn').addEventListener('click',v2RecStart);
+            v2InitRecButton();
             const sb=document.createElement('button');sb.id='chat-search-btn';sb.type='button';sb.setAttribute('aria-label','Пошук у чаті');sb.innerHTML=v2Svg('search',20);
             sb.addEventListener('click',e=>{e.stopPropagation();v2SearchOpen();});document.getElementById('dm-back-row').appendChild(sb);
             [['read','settings_read_receipts',true],['typing','settings_typing',true],['hide','settings_hide_on_map',false],['approx','settings_approx_loc',false],['motion','settings_reduce_motion',false],['bigtext','settings_big_text',false],['lang','settings_lang_en',false]]
@@ -11175,7 +11235,7 @@ const tileRefreshing = new Set();
             const combined = peopleEntries.concat(placeEntries);
             combined.forEach(e => {
                 e.isFav = myFavorites.has(e.id);
-                e.isFriend = e.type === 'person' && isFollowingId(e.id);
+                e.isFriend = isFollowingId(e.id); // люди й заклади, на яких я підписаний
                 e.showMsg = pseudoStat(e.id, 'show-msg', 0, 99) < 40;
             });
             // Стабільний "рейтинг дня" для порядку кіл — детермінований, без реального лічильника переглядів.
@@ -11802,7 +11862,7 @@ const tileRefreshing = new Set();
             }
             await set(ref(db, `following/${myId}/${id}`), true);
             await set(ref(db, `followers/${id}/${myId}`), true);
-            pushCall({ action: 'notify', kind: 'follow', targetId: id });
+            if (!places.some(x => x.id === id)) pushCall({ action: 'notify', kind: 'follow', targetId: id });
             return true;
         }
         function closeIgPeopleSheet() {
@@ -11844,7 +11904,7 @@ const tileRefreshing = new Set();
 
             function renderList() {
                 listEl.innerHTML = '';
-                const rows = snap[tab].map(id => ({ id, pr: id === myId ? getMyProfileItem() : (people.find(x => x.id === id) || null) }))
+                const rows = snap[tab].map(id => ({ id, pr: id === myId ? getMyProfileItem() : (people.find(x => x.id === id) || places.find(x => x.id === id) || null) }))
                     .filter(r => !query || (((r.pr && r.pr.name) || 'Користувач').toLowerCase().includes(query) || slugHandle((r.pr && r.pr.name) || '').toLowerCase().includes(query)));
                 if (!rows.length) {
                     const e = document.createElement('div'); e.className = 'igps-empty';
@@ -12079,10 +12139,8 @@ const tileRefreshing = new Set();
         function updateIgFollowBtn() {
             const btn = document.getElementById('ig-act-follow');
             if (!btn) return;
-            if (igCurrentItem && igCurrentItem.type === 'place') {
-                btn.innerHTML = IG_ICON_LOCATION; btn.classList.remove('active'); btn.setAttribute('aria-label', 'Локація');
-                return;
-            }
+            const mapBtn = document.getElementById('ig-place-map');
+            if (mapBtn) mapBtn.style.display = igCurrentItem && igCurrentItem.type === 'place' ? '' : 'none';
             const following = !igCurrentIsMine && igCurrentItem && isFollowingId(igCurrentItem.id);
             btn.innerHTML = following ? IG_ICON_FOLLOWING : IG_ICON_FOLLOW;
             btn.classList.toggle('active', !!following);
@@ -12100,12 +12158,6 @@ const tileRefreshing = new Set();
         document.getElementById('ig-act-follow').addEventListener('click', async () => {
             if (igCurrentIsMine) { openAddFriendModal(); return; }
             if (!igCurrentItem) return;
-            if (igCurrentItem.type === 'place') {
-                const pl = places.find(x => x.id === igCurrentItem.id);
-                closeMessagesWindowIfOpen(); showScreen('map');
-                focusMapOnItem(pl || igCurrentItem, 17);
-                return;
-            }
             const id = igCurrentItem.id;
             if (isFollowingId(id)) {
                 // Відписатись: прибираємо і підписку, і (якщо була) взаємну дружбу.
@@ -12125,6 +12177,11 @@ const tileRefreshing = new Set();
             try { openIgProfile(igCurrentItem, false); } catch (e) {}
         });
         document.getElementById('ig-act-share').addEventListener('click', () => shareReferralLink());
+        document.getElementById('ig-place-map').addEventListener('click', () => {
+            if (!igCurrentItem) return;
+            const pl = places.find(x => x.id === igCurrentItem.id);
+            closeMessagesWindowIfOpen(); showScreen('map'); focusMapOnItem(pl || igCurrentItem, 17);
+        });
         document.getElementById('ig-place-coupon').addEventListener('click', () => {
             if (!igCurrentItem || igCurrentItem.type !== 'place') return;
             currentActiveItem = igCurrentItem;
