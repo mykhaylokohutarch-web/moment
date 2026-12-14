@@ -5945,7 +5945,7 @@ const tileRefreshing = new Set();
         people.forEach(person => {
             const customIcon = L.divIcon({
                 className: 'custom-avatar-marker',
-                html: `<div class="avatar-ring"><div class="avatar-ring-inner" style="background-image: url('${person.photos[0]}')"></div></div>`,
+                html: `<div class="avatar-ring"><div class="avatar-ring-inner" style="background-image: url('${avOf(person)}')"></div></div>`,
                 iconSize: [38, 38], iconAnchor: [19, 19]
             });
             // Усі люди (і статичні демо-профілі, і реальні) керуються однією іконкою "Друзі" вгорі —
@@ -6355,7 +6355,7 @@ const tileRefreshing = new Set();
         function mcFill(item) {
             const isPerson = item.type === 'person';
             const isMe = item.id === myId;
-            const photo = (item.photos && item.photos[0]) || DEFAULT_AVATAR;
+            const photo = avOf(item) || DEFAULT_AVATAR;
             document.getElementById('map-card-avatar').style.backgroundImage = `url('${photo}')`;
             document.getElementById('map-card-name').textContent = item.name || 'Гість';
             document.getElementById('map-card-sub').textContent = item.status || '';
@@ -6903,7 +6903,7 @@ const tileRefreshing = new Set();
                 if (li.dataset.grp !== pos) li.dataset.grp = pos;
                 if (ul.dataset.kind === 'multi' && li.classList.contains('msg-other') && (pos === 'last' || pos === 'single')) {
                     const pr = firebaseProfilesCache && firebaseProfilesCache[li.dataset.sender];
-                    const ph = (pr && pr.photos && pr.photos[0]) ? (thumbUrl(pr.photos[0], 60) || pr.photos[0]) : DEFAULT_AVATAR;
+                    const _a = avOf(pr); const ph = _a ? (thumbUrl(_a, 60) || _a) : DEFAULT_AVATAR;
                     const val = "url('" + String(ph).replace(/'/g, '%27') + "')";
                     if (li.style.getPropertyValue('--ava') !== val) li.style.setProperty('--ava', val);
                 }
@@ -7227,7 +7227,7 @@ const tileRefreshing = new Set();
             try{const o=await C.pc.createOffer();
                 await set(ref(db,base),{from:myId,to,video,offer:{type:o.type,sdp:o.sdp},ts:Date.now()});
                 await C.pc.setLocalDescription(o);
-                await set(ref(db,`callInvites/${to}`),{id,from:myId,name:(myProfile&&myProfile.name)||myName,photo:(myProfile&&myProfile.photos&&myProfile.photos[0])||'',video,ts:Date.now()});
+                await set(ref(db,`callInvites/${to}`),{id,from:myId,name:(myProfile&&myProfile.name)||myName,photo:avOf(myProfile),video,ts:Date.now()});
                 pushCall({ action: 'notify', kind: 'call', to, callId: id }); // пуш, якщо в людини закритий додаток
             }catch(e){v2CallEnd(false,'failed');return;}
             C.subs.push(v2On(ref(db,`${base}/answer`),sn=>{const a=sn.val();if(a&&!C.pc.remoteDescription)C.pc.setRemoteDescription(a).then(()=>v2Flush(C)).catch(()=>{});}));
@@ -7396,7 +7396,7 @@ const tileRefreshing = new Set();
                     await push(ref(db, `dms/${convId}`), copy);
                     pushCall({ action: 'notify', kind: 'dm', convId });
                     set(ref(db, `userConvos/${myId}/${it.id}`), { name: it.name, photo: '', ts: Date.now(), lastMsg: '↪ ' + preview, lastMine: true });
-                    set(ref(db, `userConvos/${it.id}/${myId}`), { name: myLabel, photo: (myProfile && myProfile.photos && myProfile.photos[0]) || '', ts: Date.now(), lastMsg: '↪ ' + preview, lastMine: false });
+                    set(ref(db, `userConvos/${it.id}/${myId}`), { name: myLabel, photo: avOf(myProfile), ts: Date.now(), lastMsg: '↪ ' + preview, lastMine: false });
                 }
             } catch (_) { alert('Не вдалося переслати повідомлення.'); }
         }
@@ -7414,7 +7414,7 @@ const tileRefreshing = new Set();
             document.getElementById('dm-back-row').style.display = 'none';
             const convId = [myId, item.id].sort().join('__');
             currentChatPath = `dms/${convId}`;
-            currentChatOtherId = item.id; currentChatOtherName = item.name; currentChatOtherPhoto = item.photos && item.photos[0];
+            currentChatOtherId = item.id; currentChatOtherName = item.name; currentChatOtherPhoto = avOf(item);
             currentChatIsGroup = false; currentGroupId = null; currentGroupMembers = [];
             loadChat(currentChatPath);
         }
@@ -7531,7 +7531,7 @@ const tileRefreshing = new Set();
                 });
             } else if (currentChatOtherId) {
                 set(ref(db, `userConvos/${myId}/${currentChatOtherId}`), { name: currentChatOtherName || 'Гість', photo: currentChatOtherPhoto || '', ts: Date.now(), lastMsg: previewText, lastMine: true });
-                set(ref(db, `userConvos/${currentChatOtherId}/${myId}`), { name: (myProfile && myProfile.name) || myName, photo: (myProfile && myProfile.photos && myProfile.photos[0]) || '', ts: Date.now(), lastMsg: previewText, lastMine: false });
+                set(ref(db, `userConvos/${currentChatOtherId}/${myId}`), { name: (myProfile && myProfile.name) || myName, photo: avOf(myProfile), ts: Date.now(), lastMsg: previewText, lastMine: false });
             }
         }
 
@@ -7750,8 +7750,12 @@ const tileRefreshing = new Set();
 
         let myProfile = {
             name: myName, status: "Ще не заповнено", about: "", interests: "",
-            photos: tgPhotoUrl ? [tgPhotoUrl] : [], stories: []
+            photos: tgPhotoUrl ? [tgPhotoUrl] : [], stories: [],
+            avatar: (function () { try { return localStorage.getItem('chat_my_avatar') || ''; } catch (_) { return ''; } })()
         };
+        // Аватарка — окреме поле профілю (не частина photos), тож вона не потрапляє ні у велике коло сторі, ні в галерею фото/відео.
+        // Для старих профілів без avatar лишається запасний варіант — перше фото.
+        function avOf(x) { return (x && x.avatar) || (x && x.photos && x.photos[0]) || ''; }
         let profileMarkers = {};
         let isEditingProfile = false;
         let myConvos = {};
@@ -8485,7 +8489,7 @@ const tileRefreshing = new Set();
         function saveMyProfileToFirebase() {
             return set(ref(db, `profiles/${myId}`), {
                 name: myProfile.name, status: myProfile.status, about: myProfile.about,
-                interests: myProfile.interests, photos: myProfile.photos || [], stories: liveStories(myProfile.stories), coords: v2PubCoords(),
+                interests: myProfile.interests, photos: myProfile.photos || [], avatar: myProfile.avatar || '', stories: liveStories(myProfile.stories), coords: v2PubCoords(),
                 photoCaptions: myProfile.photoCaptions || {},
                 social: (() => { try { const u = getAuth(app).currentUser; return !!(u && !u.isAnonymous); } catch (_) { return false; } })()
             });
@@ -8495,7 +8499,7 @@ const tileRefreshing = new Set();
             const photos = (myProfile.photos && myProfile.photos.length) ? myProfile.photos : [DEFAULT_AVATAR];
             return { id: myId, type: 'person', name: myProfile.name || myName, coords: myCoords, photos: photos,
                       status: myProfile.status || "Ще не заповнено", about: myProfile.about || "Розкажіть про себе — у Налаштуваннях → Редагувати профіль",
-                      interests: myProfile.interests || "Додайте свої інтереси", stories: liveStories(myProfile.stories) };
+                      interests: myProfile.interests || "Додайте свої інтереси", stories: liveStories(myProfile.stories), avatar: myProfile.avatar || '' };
         }
 
         // ---- Сторіс і фото/відео профілю: додавання, збереження, рендер мініатюр ----
@@ -9146,7 +9150,7 @@ const tileRefreshing = new Set();
             const igScr = document.getElementById('screen-ig-profile');
             const profAlreadyOpen = !!(igScr && igScr.classList.contains('active-screen') && igCurrentItem && storyViewerEntry && igCurrentItem.id === storyViewerEntry.id);
             if (hasEntry && !profAlreadyOpen) {
-                const ph = (storyViewerEntry.photos && storyViewerEntry.photos[0]) || DEFAULT_AVATAR;
+                const ph = avOf(storyViewerEntry) || DEFAULT_AVATAR;
                 profBtn.style.backgroundImage = `url('${thumbUrl(ph, 100)}')`;
                 profBtn.style.display = 'block';
             } else { profBtn.style.display = 'none'; }
@@ -9193,8 +9197,8 @@ const tileRefreshing = new Set();
             const e = storyViewerEntry; if (!e || !e.id || e.id === myId || !text) return;
             const convId = [myId, e.id].sort().join('__'), now = Date.now();
             push(ref(db, `dms/${convId}`), { type: 'text', senderId: myId, senderName: myName, text, timestamp: now, storyReply: true }).then(() => pushCall({ action: 'notify', kind: 'dm', convId })).catch(() => {});
-            set(ref(db, `userConvos/${myId}/${e.id}`), { name: e.name || 'Гість', photo: (e.photos && e.photos[0]) || '', ts: now, lastMsg: text, lastMine: true });
-            set(ref(db, `userConvos/${e.id}/${myId}`), { name: (myProfile && myProfile.name) || myName, photo: (myProfile && myProfile.photos && myProfile.photos[0]) || '', ts: now, lastMsg: text, lastMine: false });
+            set(ref(db, `userConvos/${myId}/${e.id}`), { name: e.name || 'Гість', photo: avOf(e), ts: now, lastMsg: text, lastMine: true });
+            set(ref(db, `userConvos/${e.id}/${myId}`), { name: (myProfile && myProfile.name) || myName, photo: avOf(myProfile), ts: now, lastMsg: text, lastMine: false });
         }
         (function () {
             const bar = document.getElementById('sv-reply-bar'), inp = document.getElementById('sv-reply-input');
@@ -9500,7 +9504,7 @@ const tileRefreshing = new Set();
                 await push(ref(db, `dms/${convId}`), msg);
                 pushCall({ action: 'notify', kind: 'dm', convId });
                 set(ref(db, `userConvos/${myId}/${it.id}`), { name: it.name, photo: it.photo || '', ts: Date.now(), lastMsg: preview, lastMine: true });
-                set(ref(db, `userConvos/${it.id}/${myId}`), { name: myLabel, photo: (myProfile && myProfile.photos && myProfile.photos[0]) || '', ts: Date.now(), lastMsg: preview, lastMine: false });
+                set(ref(db, `userConvos/${it.id}/${myId}`), { name: myLabel, photo: avOf(myProfile), ts: Date.now(), lastMsg: preview, lastMine: false });
             }
         }
         // Лист «Надіслати» як в Instagram: обираєш людей/групи й відправляєш їм момент у переписку.
@@ -9678,7 +9682,7 @@ const tileRefreshing = new Set();
             const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 500; inp.placeholder = 'Додати коментар…'; inp.autocomplete = 'off'; inp.enterKeyHint = 'send';
             const send = document.createElement('button'); send.type = 'button'; send.textContent = 'Надіслати'; send.disabled = true;
             const myAv = document.createElement('div'); myAv.className = 'cmt-av'; myAv.style.width = myAv.style.height = '34px';
-            try { const mp = getMyProfileItem(); myAv.style.backgroundImage = 'url("' + ((mp.photos && mp.photos[0] && !isHeroVideoUrl(mp.photos[0]) && mp.photos[0]) || DEFAULT_AVATAR) + '")'; } catch (_) { myAv.style.backgroundImage = 'url("' + DEFAULT_AVATAR + '")'; }
+            try { const mp = getMyProfileItem(); myAv.style.backgroundImage = 'url("' + ((avOf(mp) && !isHeroVideoUrl(avOf(mp)) && avOf(mp)) || DEFAULT_AVATAR) + '")'; } catch (_) { myAv.style.backgroundImage = 'url("' + DEFAULT_AVATAR + '")'; }
             bar.append(myAv, inp, send);
             sheet.append(head, listEl, bar); ov.appendChild(sheet);
 
@@ -9690,7 +9694,7 @@ const tileRefreshing = new Set();
                     const pr = c.uid === myId ? getMyProfileItem() : people.find(x => x.id === c.uid);
                     const row = document.createElement('div'); row.className = 'cmt-row';
                     const av = document.createElement('div'); av.className = 'cmt-av';
-                    const ph = pr && pr.photos && pr.photos[0] && !isHeroVideoUrl(pr.photos[0]) ? pr.photos[0] : DEFAULT_AVATAR;
+                    const ph = pr && avOf(pr) && !isHeroVideoUrl(avOf(pr)) ? avOf(pr) : DEFAULT_AVATAR;
                     av.style.backgroundImage = 'url("' + ph + '")';
                     const body = document.createElement('div'); body.className = 'cmt-body';
                     const nm = document.createElement('b'); nm.textContent = (pr && pr.name) || c.name || 'Користувач';
@@ -9831,7 +9835,7 @@ const tileRefreshing = new Set();
                     pill.style.pointerEvents = 'none';
                     ghost.appendChild(pill);
                 }
-                const ph = (c.photos && c.photos[0]) || DEFAULT_AVATAR;
+                const ph = avOf(c) || DEFAULT_AVATAR;
                 const profEl = document.createElement('div'); profEl.className = 'sv-ghost-prof';
                 profEl.style.backgroundImage = `url('${thumbUrl(ph, 100)}')`;
                 ghost.appendChild(profEl);
@@ -10703,7 +10707,7 @@ const tileRefreshing = new Set();
             if (!ids.length) { list.innerHTML = '<p class="admin-empty">Акаунтів поки немає</p>'; return; }
             ids.forEach(id => {
                 const p = firebaseProfilesCache[id] || {};
-                const photo = (p.photos && p.photos[0]) || DEFAULT_AVATAR;
+                const photo = avOf(p) || DEFAULT_AVATAR;
                 const row = document.createElement('div'); row.className = 'admin-row';
                 const isYou = id === myId;
                 row.innerHTML = `
@@ -11110,16 +11114,17 @@ const tileRefreshing = new Set();
                 const p = data[id];
                 if (!p || !p.coords) { if (id !== myId && profileMarkers[id]) { layerGroups.friends.removeLayer(profileMarkers[id]); delete profileMarkers[id]; } return; }
                 const photos = (p.photos && p.photos.length) ? p.photos : [DEFAULT_AVATAR];
-                const personObj = { id: id, type: 'person', name: p.name || 'Гість', coords: p.coords, photos: photos, status: p.status || '', about: p.about || '', interests: p.interests || '', stories: liveStories(p.stories).filter(x => storyAllowedFor(x, id)) };
+                const personObj = { id: id, avatar: p.avatar || '', type: 'person', name: p.name || 'Гість', coords: p.coords, photos: photos, status: p.status || '', about: p.about || '', interests: p.interests || '', stories: liveStories(p.stories).filter(x => storyAllowedFor(x, id)) };
 
-                const _sig = JSON.stringify(p.coords) + '|' + photos[0];
+                const _av = p.avatar || (id === myId && (function () { try { return localStorage.getItem('chat_my_avatar'); } catch (_) { return ''; } })()) || photos[0];
+                const _sig = JSON.stringify(p.coords) + '|' + _av;
                 const _ex = profileMarkers[id];
                 if (_ex && _ex._sig === _sig) { _ex._pObj = personObj; }
                 else {
                 if (profileMarkers[id]) { layerGroups.friends.removeLayer(profileMarkers[id]); }
                 const customIcon = L.divIcon({
                     className: 'custom-avatar-marker',
-                    html: id === myId ? myMarkerHtml(photos[0]) : `<div class="avatar-ring"><div class="avatar-ring-inner" style="background-image: url('${photos[0]}')"></div></div>`,
+                    html: id === myId ? myMarkerHtml(_av) : `<div class="avatar-ring"><div class="avatar-ring-inner" style="background-image: url('${_av}')"></div></div>`,
                     iconSize: [38, 38], iconAnchor: [19, 19]
                 });
                 profileMarkers[id] = L.marker(p.coords, { icon: customIcon, zIndexOffset: id === myId ? 1000 : 0 }).addTo(layerGroups.friends);
@@ -11153,7 +11158,8 @@ const tileRefreshing = new Set();
                         status: p.status, about: p.about, interests: p.interests,
                         photos: hasManualProfileEdit ? (p.photos || []) : [tgPhotoUrl || (p.photos && p.photos[0]) || null, ...restPhotos].filter(Boolean),
                         stories: liveStories(p.stories),
-                        photoCaptions: p.photoCaptions || {}
+                        photoCaptions: p.photoCaptions || {},
+                        avatar: p.avatar || (function () { try { return localStorage.getItem('chat_my_avatar') || ''; } catch (_) { return ''; } })()
                     };
                 }
             });
@@ -11284,7 +11290,7 @@ const tileRefreshing = new Set();
         window.addEventListener('orientationchange', () => setTimeout(layoutHomeGrid, 60));
 
         function buildDirectoryEntries() {
-            const entries = people.map(p => ({ id: p.id, type: 'person', name: p.name, status: p.status, photos: p.photos, video: p.video, about: p.about, interests: p.interests, coords: p.coords }));
+            const entries = people.map(p => ({ id: p.id, type: 'person', name: p.name, status: p.status, avatar: p.avatar, photos: p.photos, video: p.video, about: p.about, interests: p.interests, coords: p.coords }));
             Object.keys(firebaseProfilesCache).forEach(id => {
                 if (id === myId) return;
                 const p = firebaseProfilesCache[id];
@@ -11293,7 +11299,7 @@ const tileRefreshing = new Set();
                 const hasLiveStory = liveStories(p.stories).some(st => st && st.url && storyAllowedFor(st, id));
                 entries.push({
                     noStory: !hasLiveStory,
-                    id, type: 'person', name: p.name || 'Гість', status: p.status || '',
+                    id, type: 'person', name: p.name || 'Гість', status: p.status || '', avatar: p.avatar || '',
                     photos: (p.photos && p.photos.length) ? p.photos : [DEFAULT_AVATAR],
                     video: p.video, about: p.about || '', interests: p.interests || '',
                     coords: (Array.isArray(p.coords) && p.coords.length === 2) ? p.coords : undefined
@@ -11555,7 +11561,7 @@ const tileRefreshing = new Set();
                 // Велике коло (сторі) і маленька аватарка мають показувати РІЗНІ фото, а не те саме
                 // перше зображення двічі. Міні-аватарка нижче візьме photos[0], тож для великого
                 // кола, якщо світлин більше однієї, зсуваємо список на одну позицію вперед.
-                let bigCirclePhotoList = storyPhotoList.length > 1 ? storyPhotoList.slice(1) : storyPhotoList;
+                let bigCirclePhotoList = (storyPhotoList.length > 1 && !e.avatar) ? storyPhotoList.slice(1) : storyPhotoList;
                 // Якщо є активна сторі — коло показує саме НАЙНОВІШУ (щойно додану), а не старішу чи першу з відео.
                 const latestSt = latestLiveStory(e);
                 if (latestSt && latestSt.type === 'photo') bigCirclePhotoList = [latestSt.url];
@@ -11583,7 +11589,7 @@ const tileRefreshing = new Set();
                 // так завжди видно, чиє це коло, навіть коли крутиться нова сторі.
                 // Тап саме по ній — окремо від кола — веде на сторінку профілю/закладу.
                 const mini = document.createElement('div'); mini.className = 'home-circle-mini-avatar';
-                mini.style.backgroundImage = `url('${thumbUrl((e.photos && e.photos[0]) || '', 100)}')`;
+                mini.style.backgroundImage = `url('${thumbUrl(avOf(e), 100)}')`;
                 mini.addEventListener('click', (ev) => {
                     ev.stopPropagation();
                     openIgProfile(e, false);
@@ -11995,7 +12001,7 @@ const tileRefreshing = new Set();
                 rows.forEach(({ id, pr }) => {
                     const row = document.createElement('div'); row.className = 'igps-row';
                     const av = document.createElement('div'); av.className = 'igps-av';
-                    av.style.backgroundImage = 'url("' + ((pr && pr.photos && pr.photos[0] && !isHeroVideoUrl(pr.photos[0]) && pr.photos[0]) || DEFAULT_AVATAR) + '")';
+                    av.style.backgroundImage = 'url("' + ((pr && avOf(pr) && !isHeroVideoUrl(avOf(pr)) && avOf(pr)) || DEFAULT_AVATAR) + '")';
                     const info = document.createElement('div'); info.className = 'igps-info';
                     const nm = document.createElement('div'); nm.className = 'igps-name'; nm.textContent = (pr && pr.name) || 'Користувач';
                     const sb = document.createElement('div'); sb.className = 'igps-sub'; sb.textContent = slugHandle((pr && pr.name) || 'user');
@@ -12127,7 +12133,7 @@ const tileRefreshing = new Set();
             const seen = new Set();
             const photos = [...storyUrls, ...basePhotos].filter(u => { if (seen.has(u)) return false; seen.add(u); return true; });
 
-            document.getElementById('ig-avatar').style.backgroundImage = `url('${basePhotos[0]}')`;
+            document.getElementById('ig-avatar').style.backgroundImage = `url('${avOf(item) || basePhotos[0]}')`;
             document.getElementById('ig-avatar').classList.toggle('has-story', storyUrls.length > 0);
             applyStoryRing(document.getElementById('ig-avatar'), liveStories(item.stories), 3);
             document.getElementById('ig-avatar').onclick = () => openMediaGallery(photos, 0, item.name, item);
@@ -12251,7 +12257,7 @@ const tileRefreshing = new Set();
                 // Перекидає у вкладку «Діалоги» і одразу відкриває там переписку з цією людиною.
                 const it = igCurrentItem;
                 openChatsList();
-                openDmThread(it.id, it.name, it.photos && it.photos[0]);
+                openDmThread(it.id, it.name, avOf(it));
             }
         });
         document.getElementById('ig-act-follow').addEventListener('click', async () => {
@@ -12769,7 +12775,7 @@ const tileRefreshing = new Set();
             document.getElementById('ep-status').value = (myProfile.status && myProfile.status !== 'Ще не заповнено') ? myProfile.status : '';
             document.getElementById('ep-about').value = myProfile.about || '';
             document.getElementById('ep-interests').value = myProfile.interests || '';
-            epSetAvatarPreview((myProfile.photos && myProfile.photos[0]) || DEFAULT_AVATAR);
+            epSetAvatarPreview(avOf(myProfile) || DEFAULT_AVATAR);
             document.getElementById('ep-save').disabled = false;
             const m = document.getElementById('edit-profile-modal');
             m.querySelector('.ep-scroll').scrollTop = 0;
@@ -12792,17 +12798,20 @@ const tileRefreshing = new Set();
             myProfile.status = document.getElementById('ep-status').value.trim() || "Ще не заповнено";
             myProfile.about = document.getElementById('ep-about').value.trim();
             myProfile.interests = document.getElementById('ep-interests').value.trim();
-            if (epPendingAvatar) { myProfile.photos = [epPendingAvatar].concat(myProfile.photos || []); epPendingAvatar = null; }
+            if (epPendingAvatar) {
+                myProfile.avatar = epPendingAvatar; epPendingAvatar = null;
+                try { localStorage.setItem('chat_my_avatar', myProfile.avatar); } catch (_) {}
+            }
 
             if (currentActiveItem && currentActiveItem.id === myId) {
-                currentActiveItem.name = myProfile.name; currentActiveItem.photos = myProfile.photos;
+                currentActiveItem.name = myProfile.name; currentActiveItem.avatar = myProfile.avatar;
                 document.getElementById('prof-name').innerText = myProfile.name;
                 document.getElementById('prof-status').innerText = `"${myProfile.status}"`;
                 document.getElementById('prof-text1').innerText = myProfile.about;
                 document.getElementById('prof-text2').innerText = myProfile.interests;
-                try { renderHeroMedia(myProfile.photos); goToHeroSlide(0); } catch (_) {}
             }
             try { refreshIgProfileIfOpen(); } catch (_) {}
+            try { renderHomeGrid(document.getElementById('people-search-input') ? document.getElementById('people-search-input').value : ''); } catch (_) {}
             try { await saveMyProfileToFirebase(); }
             catch (err) { alert('Не вдалося зберегти. Перевірте з’єднання.'); btn.disabled = false; return; }
             closeEditProfileSheet();
@@ -12823,6 +12832,11 @@ const tileRefreshing = new Set();
             try { dataUrl = await openPhotoEditor(file, { noCaption: true }); }
             catch (err) { alert(mediaUploadErrorMessage(err)); return; }
             if (!dataUrl) return; // користувач натиснув «Скасувати»
+            dataUrl = await new Promise((res) => {
+                const im = new Image();
+                im.onload = () => { try { const c = document.createElement('canvas'), S = 420; c.width = S; c.height = S; const x = c.getContext('2d'); const k = Math.max(S / im.width, S / im.height); x.drawImage(im, (S - im.width * k) / 2, (S - im.height * k) / 2, im.width * k, im.height * k); res(c.toDataURL('image/jpeg', 0.85)); } catch (_) { res(dataUrl); } };
+                im.onerror = () => res(dataUrl); im.src = dataUrl;
+            });
             epPendingAvatar = dataUrl;
             epSetAvatarPreview(dataUrl);
             document.getElementById('ep-avatar-change').innerText = 'Змінити фото';
@@ -13060,7 +13074,7 @@ const tileRefreshing = new Set();
                 try { openChatsList(); } catch (e) {}
                 if (myId === ADMIN_DEV_ID) return; // розробник сам собі не пише — лишаємо список діалогів
                 const dev = (typeof firebaseProfilesCache !== 'undefined' && firebaseProfilesCache && firebaseProfilesCache[ADMIN_DEV_ID]) || {};
-                openDmThread(ADMIN_DEV_ID, dev.name || 'Розробники Moment', (dev.photos && dev.photos[0]) || DEFAULT_AVATAR);
+                openDmThread(ADMIN_DEV_ID, dev.name || 'Розробники Moment', avOf(dev) || DEFAULT_AVATAR);
             });
             // Свайп вправо — сторінка їде за пальцем і закривається (як "назад" в iOS).
             let sx = 0, sy = 0, drag = false, tracking = false, samples = [];
