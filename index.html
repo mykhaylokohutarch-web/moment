@@ -10074,7 +10074,7 @@ const tileRefreshing = new Set();
         document.getElementById('prof-delete-photo-btn').addEventListener('click', async (e) => {
             e.stopPropagation();
             if (!myProfile.photos || !myProfile.photos.length) return;
-            if (myProfile.photos.length === 1) { alert('Це останнє фото/відео профілю — лишіть хоча б одне.'); return; }
+            if (myProfile.photos.length === 1 && !myProfile.avatar) { alert('Це останнє фото/відео профілю — лишіть хоча б одне.'); return; }
             if (!confirm('Видалити це фото/відео?')) return;
             const idx = Math.min(heroPhotoIndex, myProfile.photos.length - 1);
             if (myProfile.photoCaptions) delete myProfile.photoCaptions[capKey(myProfile.photos[idx])];
@@ -12161,14 +12161,19 @@ const tileRefreshing = new Set();
             const storyUrls = (liveStories(item.stories).length)
                 ? [...liveStories(item.stories)].sort((a, b) => (b.ts || 0) - (a.ts || 0)).map(s => s.url)
                 : [];
-            const basePhotos = (item.photos && item.photos.length) ? item.photos : [DEFAULT_AVATAR];
+            // Аватарка в галерею не входить: у людей з окремою аватаркою вона не в списку фото, а в старих профілях
+            // аватаркою було перше фото — його теж не показуємо внизу. Заклади (type 'place') лишаються як були.
+            const rawPhotos = (item.photos && item.photos.length) ? item.photos : [];
+            const basePhotos = (item.type === 'place')
+                ? (rawPhotos.length ? rawPhotos : [DEFAULT_AVATAR])
+                : rawPhotos.filter((u, i) => u && u !== DEFAULT_AVATAR && u !== item.avatar && !(!item.avatar && i === 0));
             const seen = new Set();
             const photos = [...storyUrls, ...basePhotos].filter(u => { if (seen.has(u)) return false; seen.add(u); return true; });
 
-            document.getElementById('ig-avatar').style.backgroundImage = `url('${avOf(item) || basePhotos[0]}')`;
+            document.getElementById('ig-avatar').style.backgroundImage = `url('${avOf(item) || DEFAULT_AVATAR}')`;
             document.getElementById('ig-avatar').classList.toggle('has-story', storyUrls.length > 0);
             applyStoryRing(document.getElementById('ig-avatar'), liveStories(item.stories), 3);
-            document.getElementById('ig-avatar').onclick = () => openMediaGallery(photos, 0, item.name, item);
+            document.getElementById('ig-avatar').onclick = () => openMediaGallery(photos.length ? photos : [avOf(item) || DEFAULT_AVATAR], 0, item.name, item);
             // Кнопка "+" на аватарці — тільки у власному профілі, дозволяє одразу додати сторі.
             let igAvatarAddBadge = document.getElementById('ig-avatar-add-badge');
             if (isMine) {
