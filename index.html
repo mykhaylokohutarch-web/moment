@@ -5311,27 +5311,6 @@ const tileRefreshing = new Set();
         }
         let footRouteReqId = 0;
 
-        // Миттєве (без анімації) масштабування карти під весь маршрут. Відступи враховують тост угорі та плашку «Почати» внизу,
-        // щоб лінія не ховалась під ними. Для готового маршруту перемасштабуємо лише якщо він не вміщується в поточний вигляд —
-        // тоді карта не стрибає вдруге після пунктиру «по прямій».
-        function fitRouteView(bounds, onlyIfNeeded) {
-            try {
-                const opts = { paddingTopLeft: [40, 110], paddingBottomRight: [40, 210], animate: false, maxZoom: 19 };
-                if (onlyIfNeeded) {
-                    const size = map.getSize();
-                    const nw = map.latLngToContainerPoint(bounds.getNorthWest());
-                    const se = map.latLngToContainerPoint(bounds.getSouthEast());
-                    const ne = map.latLngToContainerPoint(bounds.getNorthEast());
-                    const sw = map.latLngToContainerPoint(bounds.getSouthWest());
-                    const xs = [nw.x, se.x, ne.x, sw.x], ys = [nw.y, se.y, ne.y, sw.y];
-                    const fits = Math.min.apply(null, xs) >= 40 && Math.max.apply(null, xs) <= size.x - 40 &&
-                                 Math.min.apply(null, ys) >= 110 && Math.max.apply(null, ys) <= size.y - 210;
-                    if (fits) return;
-                }
-                map.fitBounds(bounds, opts);
-            } catch (_) {}
-        }
-
         // Клік по будь-якій іншій іконці під час режиму вибору — прокладає найкоротший пішохідний маршрут (діє лише в радіусі 4 км)
         async function buildWalkingRoute(fromCoords, toCoords, toId) {
             routeSelecting = false;
@@ -5354,7 +5333,7 @@ const tileRefreshing = new Set();
             const reqId = ++footRouteReqId;
             if (routeLine) map.removeLayer(routeLine);
             routeLine = L.polyline([fromCoords, toCoords], { color: '#ff2d78', weight: 4, opacity: 0.55, dashArray: '6 8', renderer: routeRenderer, interactive: false, noClip: true }).addTo(map);
-            fitRouteView(routeLine.getBounds(), false);
+            map.fitBounds(routeLine.getBounds(), { padding: [70, 90] });
             try {
                 const route = await fetchFootRoute(fromCoords, toCoords);
                 if (reqId !== footRouteReqId) return; // за цей час почали інший маршрут
@@ -5362,7 +5341,7 @@ const tileRefreshing = new Set();
                 const coords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
                 if (routeLine) map.removeLayer(routeLine);
                 routeLine = L.polyline(coords, { color: '#ff2d78', weight: 5, opacity: 0.9, lineCap: 'round', lineJoin: 'round', renderer: routeRenderer, interactive: false, noClip: true }).addTo(map);
-                fitRouteView(routeLine.getBounds(), true);
+                map.fitBounds(routeLine.getBounds(), { padding: [70, 90] });
                 const km = (data.routes[0].distance / 1000).toFixed(1);
                 const mins = Math.max(1, Math.round(data.routes[0].duration / 60));
                 showRouteInfo(`Пішки: ${km} км · ~${mins} хв`);
@@ -5374,7 +5353,7 @@ const tileRefreshing = new Set();
                 if (reqId !== footRouteReqId) return;
                 if (routeLine) map.removeLayer(routeLine);
                 routeLine = L.polyline([fromCoords, toCoords], { color: '#ff2d78', weight: 4, opacity: 0.85, dashArray: '6 8', renderer: routeRenderer, interactive: false, noClip: true }).addTo(map);
-                fitRouteView(routeLine.getBounds(), true);
+                map.fitBounds(routeLine.getBounds(), { padding: [70, 90] });
                 showRouteInfo('Маршрут показано приблизно (немає з’єднання з сервісом маршрутів)');
                 navLast = null; hideNavStartPanel();
             }
