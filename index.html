@@ -11703,10 +11703,15 @@ const tileRefreshing = new Set();
                 // Фраза завжди ціла (shortVibeText/HOME_VIBE_PHRASES — жодних обрізаних уривків).
                 {
                     // Власний статус з «Редагувати профіль» показуємо в хмарці повністю, як його написано.
-                    const ownStatus = (e.isMe && e.status && e.status !== 'Ще не заповнено') ? String(e.status).trim() : '';
-                    const vibe = ownStatus || shortVibeText(e.status) || HOME_VIBE_PHRASES[pseudoStat(e.id || 'me', 'vibe', 0, HOME_VIBE_PHRASES.length - 1)];
-                    const bubble = document.createElement('div'); bubble.className = 'home-circle-msg' + (ownStatus ? ' full' : ''); bubble.innerText = vibe;
-                    mini.appendChild(bubble);
+                    const rawStatus = String(e.status || '').trim();
+                    const written = rawStatus && rawStatus !== 'Ще не заповнено';
+                    // Хмарка лише в тих, хто сам щось написав; не більше двох рядків.
+                    if (written) {
+                        let vibe = e.isMe ? rawStatus : (shortVibeText(rawStatus) || rawStatus);
+                        if (vibe.length > 34) vibe = vibe.slice(0, 33).trimEnd() + '…';
+                        const bubble = document.createElement('div'); bubble.className = 'home-circle-msg'; bubble.innerText = vibe;
+                        mini.appendChild(bubble);
+                    }
                 }
                 box.appendChild(item);
             });
@@ -13770,7 +13775,7 @@ body.sheet-hides-nav #bottom-nav { opacity: 0 !important; visibility: hidden !im
 </style>
 <style id="home-msg-width">
 /* Хмарка розтягується під текст і не переходить на другий рядок */
-#home-grid .home-circle-msg, #home-grid .home-circle-msg.full { width: max-content !important; min-width: 56px; max-width: 200px !important; white-space: nowrap !important; }
+#home-grid .home-circle-msg, #home-grid .home-circle-msg.full { width: max-content !important; min-width: 56px; max-width: 98px !important; white-space: normal !important; text-align: center; }
 </style>
 <style id="ig-avatar-ring">
 /* Без сторі навколо аватарки профілю немає синьої обводки */
