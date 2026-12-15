@@ -405,7 +405,7 @@
     <link rel="preconnect" href="https://api.cloudinary.com">
     <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Yellowtail&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&family=Pacifico&family=Playfair+Display:wght@700&subset=cyrillic&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@700&family=Lobster&family=Marck+Script&family=Oswald:wght@600&family=Pacifico&family=Playfair+Display:wght@700&subset=cyrillic&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg-color: #f5f5f7; 
@@ -3654,49 +3654,57 @@ body.dark-theme #search-results { background: rgba(28,28,30,.96); color: #fff; b
     <!-- ---- Меню вибору "Фото / Відео" для додавання на сторінку профілю ---- -->
     <div id="story-opts-sheet">
         <div class="story-add-card">
-            <div class="so-title">Параметри сторі</div>
-            <div id="so-stage"><div id="so-stage-media"></div><div id="so-stage-text"></div></div>
-            <div class="so-label">Текст поверх сторі</div>
-            <input id="so-text" maxlength="80" placeholder="Додайте текст…" autocomplete="off">
-            <div id="so-text-tools">
-                <div class="so-hint">Перетягніть текст у потрібне місце на превʼю</div>
-                <div class="so-label">Шрифт</div>
-                <div class="so-frow" id="so-fonts">
-                    <button type="button" class="so-fchip" data-f="classic" style="font-family:-apple-system,system-ui,sans-serif;font-weight:700">Аа</button>
-                    <button type="button" class="so-fchip" data-f="serif" style="font-family:'Playfair Display',Georgia,serif;font-weight:700">Аа</button>
-                    <button type="button" class="so-fchip" data-f="script" style="font-family:'Pacifico',cursive">Аа</button>
-                    <button type="button" class="so-fchip" data-f="narrow" style="font-family:'Oswald','Arial Narrow',sans-serif;font-weight:600">Аа</button>
-                    <button type="button" class="so-fchip" data-f="mono" style="font-family:ui-monospace,Menlo,monospace;font-weight:700">Аа</button>
+            <div class="so-bar">
+                <button type="button" id="so-cancel" aria-label="Скасувати"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                <div class="so-title">Нова сторі</div>
+                <button type="button" id="so-publish">Опублікувати</button>
+            </div>
+            <div class="so-stage-wrap">
+                <div id="so-stage"><div id="so-stage-media"></div><div id="so-stage-text"></div></div>
+                <div id="so-st-ctl">
+                    <button type="button" id="so-st-smaller" aria-label="Менше"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+                    <button type="button" id="so-st-bigger" aria-label="Більше"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+                    <button type="button" id="so-st-del" aria-label="Видалити"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg></button>
                 </div>
-                <div class="so-label">Колір</div>
-                <div class="so-frow" id="so-colors">
-                    <button type="button" class="so-cdot" data-c="#ffffff" style="background:#ffffff"></button>
-                    <button type="button" class="so-cdot" data-c="#000000" style="background:#000000"></button>
-                    <button type="button" class="so-cdot" data-c="#ffd60a" style="background:#ffd60a"></button>
-                    <button type="button" class="so-cdot" data-c="#ff453a" style="background:#ff453a"></button>
-                    <button type="button" class="so-cdot" data-c="#ff2d78" style="background:#ff2d78"></button>
-                    <button type="button" class="so-cdot" data-c="#5cb3da" style="background:#5cb3da"></button>
-                    <button type="button" class="so-cdot" data-c="#30d158" style="background:#30d158"></button>
-                    <button type="button" class="so-cdot" data-c="#bf5af2" style="background:#bf5af2"></button>
+            </div>
+            <div class="so-tabs" id="so-tabs">
+                <button type="button" class="so-tab active" data-p="text">Текст</button>
+                <button type="button" class="so-tab" data-p="emoji">Емодзі</button>
+                <button type="button" class="so-tab" data-p="vis">Доступ</button>
+            </div>
+            <div class="so-panels">
+                <div class="so-panel active" data-p="text">
+                    <input id="so-text" maxlength="80" placeholder="Додайте текст…" autocomplete="off">
+                    <div id="so-text-tools">
+                        <div class="so-hint" id="so-hint"></div>
+                        <div class="so-frow" id="so-fonts"></div>
+                        <div class="so-frow so-crow" id="so-colors">
+                            <button type="button" class="so-cdot" data-c="#ffffff" style="background:#ffffff"></button>
+                            <button type="button" class="so-cdot" data-c="#000000" style="background:#000000"></button>
+                            <button type="button" class="so-cdot" data-c="#ffd60a" style="background:#ffd60a"></button>
+                            <button type="button" class="so-cdot" data-c="#ff453a" style="background:#ff453a"></button>
+                            <button type="button" class="so-cdot" data-c="#ff2d78" style="background:#ff2d78"></button>
+                            <button type="button" class="so-cdot" data-c="#5cb3da" style="background:#5cb3da"></button>
+                            <button type="button" class="so-cdot" data-c="#30d158" style="background:#30d158"></button>
+                            <button type="button" class="so-cdot" data-c="#bf5af2" style="background:#bf5af2"></button>
+                        </div>
+                        <button type="button" class="so-fchip so-bgchip" id="so-bg-btn">Фон за текстом</button>
+                    </div>
                 </div>
-                <button type="button" class="so-fchip so-bgchip" id="so-bg-btn">Фон за текстом</button>
+                <div class="so-panel" data-p="emoji">
+                    <div id="so-emo-cats"></div>
+                    <div id="so-emoji-grid"></div>
+                </div>
+                <div class="so-panel" data-p="vis">
+                    <div class="so-label">Хто бачить</div>
+                    <div class="so-row">
+                        <button type="button" class="so-chip" data-v="all">🌍 Усі</button>
+                        <button type="button" class="so-chip" data-v="friends">👥 Лише друзі</button>
+                    </div>
+                    <label class="so-switch"><span>Відповіді й реакції<small>Інші зможуть відповісти на сторі</small></span><input type="checkbox" id="so-replies" checked></label>
+                    <label class="so-switch"><span>Зберегти в «Актуальне»<small>Після завершення сторі лишиться на вашій сторінці</small></span><input type="checkbox" id="so-keep"></label>
+                </div>
             </div>
-            <div class="so-label">Емодзі</div>
-            <div id="so-emoji-grid"><button type="button" class="so-emo">😀</button><button type="button" class="so-emo">😂</button><button type="button" class="so-emo">😍</button><button type="button" class="so-emo">🥰</button><button type="button" class="so-emo">😎</button><button type="button" class="so-emo">🤩</button><button type="button" class="so-emo">😭</button><button type="button" class="so-emo">😡</button><button type="button" class="so-emo">🔥</button><button type="button" class="so-emo">❤️</button><button type="button" class="so-emo">💙</button><button type="button" class="so-emo">💛</button><button type="button" class="so-emo">💯</button><button type="button" class="so-emo">✨</button><button type="button" class="so-emo">🎉</button><button type="button" class="so-emo">🎂</button><button type="button" class="so-emo">🍕</button><button type="button" class="so-emo">🍔</button><button type="button" class="so-emo">☕</button><button type="button" class="so-emo">🍻</button><button type="button" class="so-emo">🌸</button><button type="button" class="so-emo">☀️</button><button type="button" class="so-emo">🌙</button><button type="button" class="so-emo">⭐</button><button type="button" class="so-emo">⚡</button><button type="button" class="so-emo">🌈</button><button type="button" class="so-emo">🐶</button><button type="button" class="so-emo">🐱</button><button type="button" class="so-emo">🦋</button><button type="button" class="so-emo">📍</button><button type="button" class="so-emo">🎵</button><button type="button" class="so-emo">👍</button><button type="button" class="so-emo">🙏</button><button type="button" class="so-emo">👀</button><button type="button" class="so-emo">🙌</button></div>
-            <div id="so-st-ctl">
-                <button type="button" class="so-fchip" id="so-st-smaller">Менше</button>
-                <button type="button" class="so-fchip" id="so-st-bigger">Більше</button>
-                <button type="button" class="so-fchip" id="so-st-del">Видалити</button>
-            </div>
-            <div class="so-label">Хто бачить</div>
-            <div class="so-row">
-                <button type="button" class="so-chip" data-v="all">🌍 Усі</button>
-                <button type="button" class="so-chip" data-v="friends">👥 Лише друзі</button>
-            </div>
-            <label class="so-switch"><span>Відповіді й реакції<small>Інші зможуть відповісти на сторі</small></span><input type="checkbox" id="so-replies" checked></label>
-            <label class="so-switch"><span>Зберегти в «Актуальне»<small>Після завершення сторі лишиться на вашій сторінці</small></span><input type="checkbox" id="so-keep"></label>
-            <button id="so-publish">Опублікувати</button>
-            <button id="so-cancel">Скасувати</button>
         </div>
     </div>
 
@@ -8998,9 +9006,14 @@ const tileRefreshing = new Set();
             serif: "'Playfair Display', Georgia, serif",
             script: "'Pacifico', 'Caveat', cursive",
             narrow: "'Oswald', 'Arial Narrow', sans-serif",
-            mono: "ui-monospace, Menlo, Consolas, monospace"
+            mono: "ui-monospace, Menlo, Consolas, monospace",
+            hand: "'Marck Script', 'Caveat', cursive",
+            round: "'Comfortaa', 'Nunito', system-ui, sans-serif",
+            display: "'Lobster', 'Pacifico', cursive"
         };
-        const STORY_FONT_WEIGHT = { classic: 700, serif: 700, script: 400, narrow: 600, mono: 700 };
+        const STORY_FONT_WEIGHT = { classic: 700, serif: 700, script: 400, narrow: 600, mono: 700, hand: 400, round: 700, display: 400 };
+        const STORY_FONT_NAMES = { classic: 'Класика', serif: 'Серіф', script: 'Рукопис', hand: 'Ескіз', narrow: 'Вузький', mono: 'Моно', round: 'Округлий', display: 'Афіша' };
+        const STORY_EMOJI = {"Смайли": ["😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣", "😊", "😇", "🙂", "😉", "😌", "😍", "🥰", "😘", "😋", "😛", "😜", "🤪", "😎", "🤩", "🥳", "😏", "😒", "😞", "😔", "😕", "🙁", "😣", "🥺", "😢", "😭", "😤", "😠", "😡", "🤯", "😳", "🥵", "🥶", "😱", "😨", "😰", "😓", "🤗", "🤔", "🤭", "🤫", "😶", "😐", "😬", "🙄", "😯", "😮", "😲", "🥱", "😴", "🤤", "😵", "🤢", "🤮", "🤧", "😷"], "Жести": ["👍", "👎", "👌", "✌️", "🤞", "🤟", "🤘", "🤙", "👈", "👉", "👆", "👇", "☝️", "✋", "🤚", "🖐", "👋", "🤝", "🙏", "💪", "👏", "🙌", "👐", "🤲", "✍️", "💅", "🤳", "👀", "👅", "👄", "🧠", "👣"], "Серця": ["❤️", "🧡", "💛", "💚", "💙", "💜", "🖤", "🤍", "🤎", "💔", "❣️", "💕", "💞", "💓", "💗", "💖", "💘", "💝", "💟", "💋", "🔥", "✨", "⭐", "🌟", "💫", "💥", "💯", "🎀", "💌", "🫶"], "Природа": ["🌞", "🌝", "🌙", "☀️", "⛅", "☁️", "🌧", "⛈", "❄️", "☃️", "💧", "🌊", "🌈", "🌸", "🌼", "🌻", "🌹", "🌷", "🌱", "🌿", "🍀", "🍁", "🍂", "🌲", "🌳", "🌴", "🌵", "🐶", "🐱", "🐭", "🐹", "🐰", "🦊", "🐻", "🐼", "🐨", "🐯", "🦁", "🐸", "🐵", "🐔", "🐧", "🐦", "🦋", "🐝", "🐞", "🦄"], "Їжа": ["🍎", "🍐", "🍊", "🍋", "🍌", "🍉", "🍇", "🍓", "🍒", "🍑", "🍍", "🥝", "🍅", "🥑", "🥦", "🥕", "🌽", "🍞", "🥐", "🧀", "🍳", "🥞", "🍔", "🍟", "🍕", "🌭", "🥪", "🌮", "🍝", "🍜", "🍣", "🍩", "🍪", "🎂", "🍰", "🧁", "🍫", "🍬", "🍭", "☕", "🍵", "🥤", "🍺", "🍷", "🥂", "🍹"], "Подорожі": ["🚗", "🚕", "🚌", "🚓", "🚑", "🚒", "🚲", "🛴", "🏍", "✈️", "🚀", "🛸", "🚁", "⛵", "🚤", "🚢", "🚂", "🚆", "🗺", "🧭", "🏖", "🏝", "🏔", "⛰", "🏕", "🏠", "🏙", "🌆", "🌃", "🌉", "🎡", "🎢", "🗽", "🗼", "🏰", "⛪", "🕌"], "Активності": ["⚽", "🏀", "🏈", "⚾", "🎾", "🏐", "🏉", "🎱", "🏓", "🏸", "🥊", "🥋", "⛳", "🎯", "🎮", "🎲", "🎸", "🎹", "🥁", "🎤", "🎧", "🎬", "🎨", "🎭", "🎪", "🏆", "🥇", "🥈", "🥉", "🏅", "🎁", "🎉", "🎊", "🎈"], "Символи": ["✅", "❌", "⚠️", "❓", "❗", "💬", "💭", "🔔", "🔒", "🔑", "📍", "📌", "📷", "🎵", "💡", "💰", "🎓", "📚", "✏️", "📝", "🆒", "🆕", "🆓", "🔝", "➕", "➖", "➡️", "⬅️", "⬆️", "⬇️", "🇺🇦"]};
         function storyTextBg(color, on) {
             if (!on) return 'transparent';
             const h = String(color || '#ffffff').replace('#', '');
@@ -9008,9 +9021,50 @@ const tileRefreshing = new Set();
             const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
             return lum > 0.6 ? 'rgba(0,0,0,0.45)' : 'rgba(255,255,255,0.72)';
         }
+        // Будує вміст редактора сторі: шрифти, набір емодзі за категоріями, вкладки (один раз)
+        function buildStoryEditorUI(sh) {
+            if (sh.dataset.built === '1') return;
+            sh.dataset.built = '1';
+            const fonts = sh.querySelector('#so-fonts');
+            Object.keys(STORY_FONTS).forEach(k => {
+                const b = document.createElement('button'); b.type = 'button'; b.className = 'so-fchip'; b.dataset.f = k;
+                const a = document.createElement('span'); a.className = 'so-fa'; a.textContent = 'Аа'; a.style.fontFamily = STORY_FONTS[k]; a.style.fontWeight = STORY_FONT_WEIGHT[k];
+                const n = document.createElement('span'); n.className = 'so-fn'; n.textContent = STORY_FONT_NAMES[k] || k;
+                b.append(a, n); fonts.appendChild(b);
+            });
+            const cats = sh.querySelector('#so-emo-cats'), grid = sh.querySelector('#so-emoji-grid');
+            const names = Object.keys(STORY_EMOJI);
+            const showCat = (name) => {
+                cats.querySelectorAll('button').forEach(x => x.classList.toggle('active', x.dataset.cat === name));
+                grid.innerHTML = ''; grid.scrollTop = 0;
+                STORY_EMOJI[name].forEach(e => { const b = document.createElement('button'); b.type = 'button'; b.className = 'so-emo'; b.textContent = e; grid.appendChild(b); });
+            };
+            names.forEach(n => {
+                const b = document.createElement('button'); b.type = 'button'; b.dataset.cat = n; b.setAttribute('aria-label', n); b.textContent = STORY_EMOJI[n][0];
+                b.addEventListener('click', () => showCat(n)); cats.appendChild(b);
+            });
+            showCat(names[0]);
+            const tabs = sh.querySelectorAll('#so-tabs .so-tab'), panels = sh.querySelectorAll('.so-panel');
+            tabs.forEach(tb => tb.addEventListener('click', () => {
+                tabs.forEach(x => x.classList.toggle('active', x === tb));
+                panels.forEach(pn => pn.classList.toggle('active', pn.dataset.p === tb.dataset.p));
+                if (tb.dataset.p !== 'text') { try { document.getElementById('so-text').blur(); } catch (e) {} }
+            }));
+        }
         function openStoryOptions(preview) {
             return new Promise(res => {
                 const sh = document.getElementById('story-opts-sheet'), t = document.getElementById('so-text');
+                buildStoryEditorUI(sh);
+                sh.querySelectorAll('#so-tabs .so-tab')[0].click(); // завжди починаємо з вкладки «Текст»
+                // Шторка завжди займає лише ВИДИМУ область (над клавіатурою), тож превʼю сторі не виїжджає з екрана
+                const vv = window.visualViewport;
+                const fit = () => {
+                    const h = vv ? vv.height : window.innerHeight;
+                    sh.style.top = (vv ? vv.offsetTop : 0) + 'px'; sh.style.height = h + 'px'; sh.style.setProperty('--so-h', h + 'px');
+                };
+                fit();
+                if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
+                window.addEventListener('resize', fit);
                 const chips = sh.querySelectorAll('.so-chip'); let vis = 'all';
                 const setV = (v) => { vis = v; chips.forEach(c => c.classList.toggle('active', c.dataset.v === v)); };
                 t.value = ''; setV('all');
@@ -9053,7 +9107,7 @@ const tileRefreshing = new Set();
                     el.onpointerup = el.onpointercancel = () => { d = null; };
                     stage.appendChild(el); stickers.push(it); paintSticker(it); selectSticker(it);
                 };
-                sh.querySelectorAll('#so-emoji-grid .so-emo').forEach(b => { b.onclick = () => addSticker(b.textContent); });
+                document.getElementById('so-emoji-grid').onclick = (ev) => { const b = ev.target.closest('.so-emo'); if (b) { try { chatHaptic('light'); } catch (e) {} addSticker(b.textContent); } };
                 document.getElementById('so-st-bigger').onclick = () => { if (selSt) { selSt.s = Math.min(3, selSt.s * 1.25); paintSticker(selSt); } };
                 document.getElementById('so-st-smaller').onclick = () => { if (selSt) { selSt.s = Math.max(0.5, selSt.s / 1.25); paintSticker(selSt); } };
                 document.getElementById('so-st-del').onclick = () => {
@@ -9086,7 +9140,8 @@ const tileRefreshing = new Set();
                     const has = !!t.value.trim();
                     txt.textContent = t.value;
                     txt.style.display = has ? 'block' : 'none';
-                    tools.style.display = has ? 'block' : 'none';
+                    tools.style.display = 'block'; tools.classList.toggle('empty', !has);
+                    document.getElementById('so-hint').textContent = has ? 'Перетягніть текст у потрібне місце на превʼю' : 'Напишіть текст — він зʼявиться на превʼю, а тут оберіть шрифт і колір';
                     // розмір тексту масштабуємо під ширину превʼю, щоб воно збігалося з повним екраном
                     const scale = stage.clientWidth / Math.max(320, Math.min(window.innerWidth, 480));
                     txt.style.fontSize = (24 * scale) + 'px';
@@ -9122,7 +9177,7 @@ const tileRefreshing = new Set();
                 const endDrag = () => { drag = null; };
                 txt.onpointerup = endDrag; txt.onpointercancel = endDrag;
 
-                const close = (r) => { sh.style.display = 'none'; t.oninput = null; stage.querySelectorAll('.so-sticker').forEach(n => n.remove()); if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (_) {} } media.innerHTML = ''; res(r); };
+                const close = (r) => { sh.style.display = 'none'; t.oninput = null; if (vv) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); } window.removeEventListener('resize', fit); sh.style.top = ''; sh.style.height = ''; stage.querySelectorAll('.so-sticker').forEach(n => n.remove()); if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (_) {} } media.innerHTML = ''; res(r); };
                 document.getElementById('so-publish').onclick = () => {
                     const text = t.value.trim().slice(0, 80);
                     const r = { text, vis, noReply: !document.getElementById('so-replies').checked, keep: document.getElementById('so-keep').checked };
@@ -12158,7 +12213,13 @@ const tileRefreshing = new Set();
 
         // Клавіатура та системні елементи iOS завжди мають ту ж тему, що й застосунок (а не системну).
         (function syncColorScheme() {
-            const apply = () => { document.documentElement.style.colorScheme = document.body.classList.contains('dark-theme') ? 'dark' : 'light'; };
+            const apply = () => {
+                const dark = document.body.classList.contains('dark-theme');
+                document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+                // --bg-color у темній темі задається лише на body, тому фон самого <html> лишався світлим: коли клавіатура
+                // зменшує висоту сторінки, знизу (між шторкою та клавіатурою) проглядала біла смуга. Тепер html теж темний.
+                document.documentElement.style.backgroundColor = dark ? '#000' : '';
+            };
             apply();
             new MutationObserver(apply).observe(document.body, { attributes: true, attributeFilter: ['class'] });
         })();
@@ -14070,6 +14131,14 @@ const tileRefreshing = new Set();
     }
     .sv-menu-card, .sv-menu-cancel { background: rgba(38,38,40,0.46) !important; }
     </style>
+<style id="html-theme-bg">
+/* Фон <html> збігається з темою (а не завжди світлий) — щоб ніде не проглядала біла смуга */
+html:has(body.dark-theme) { background-color: #000 !important; }
+</style>
+<style id="story-opts-fix">
+/* Картка параметрів сторі — прокручувана колонка: її елементи не стискаються (інакше ряд емодзі з'їжджав до тонкої смужки) */
+#story-opts-sheet .story-add-card > * { flex-shrink: 0; }
+</style>
 <style id="chat-info-sheet-css">
 /* Аватарка співрозмовника у шапці діалогу (замість лупи) */
 #dm-back-row #chat-info-btn { position: absolute; right: 14px; top: calc(20px + env(safe-area-inset-top, 0px) + 9px); transform: translateY(-50%); width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background-color: var(--sh-fill, rgba(120,120,128,0.16)); background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; color: var(--icon-color); font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 1px 6px rgba(0,0,0,0.18); -webkit-tap-highlight-color: transparent; }
@@ -14473,6 +14542,54 @@ body.sheet-hides-nav #bottom-nav { opacity: 0 !important; visibility: hidden !im
 <style id="me-find-highlight">
 .me-marker.me-find .me-pulse { display: block; background: rgba(92, 179, 218, 0.55); }
 .me-marker.me-find .avatar-ring { box-shadow: 0 0 0 3px rgba(92, 179, 218, 0.9), 0 2px 8px rgba(0, 0, 0, 0.3); }
+</style>
+<style id="story-opts-v2">
+/* Редактор сторі: мінімалістичний, превʼю завжди видно */
+#story-opts-sheet { inset: 0; }
+#story-opts-sheet .story-add-card { position: relative; width: 100%; max-width: 480px; height: calc(100% - env(safe-area-inset-top, 0px) - 10px); max-height: 860px; margin: 0 auto; padding: 0 0 env(safe-area-inset-bottom, 0px); gap: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 28px 28px 0 0; }
+#story-opts-sheet .story-add-card::before { flex: 0 0 auto; margin: 8px auto 2px; }
+#story-opts-sheet .story-add-card > * { flex-shrink: 0; }
+#story-opts-sheet .so-bar { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 8px; padding: 6px 14px 8px; }
+#story-opts-sheet .so-title { padding: 0; font-size: 16px; font-weight: 650; letter-spacing: -0.2px; }
+#story-opts-sheet #so-cancel { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--sh-fill); color: var(--sh-text); display: flex; align-items: center; justify-content: center; }
+#story-opts-sheet #so-cancel svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+#story-opts-sheet #so-publish { width: auto; margin: 0; padding: 9px 16px; border: 0; border-radius: 999px; background: var(--ultramarine-gradient); color: #fff; font-size: 14px; font-weight: 650; letter-spacing: -0.1px; }
+#story-opts-sheet #so-publish:active { transform: scale(0.96); }
+#story-opts-sheet .so-stage-wrap { position: relative; display: flex; justify-content: center; padding: 2px 0 10px; }
+#story-opts-sheet #so-stage { height: min(calc(var(--so-h, 100dvh) * 0.36), 300px); border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.28); }
+#story-opts-sheet #so-st-ctl { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 5; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(28,28,30,0.62); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+#story-opts-sheet #so-st-ctl button { width: 34px; height: 34px; padding: 0; margin: 0; border: 0; border-radius: 50%; background: transparent; color: #fff; display: flex; align-items: center; justify-content: center; flex: none; min-width: 0; }
+#story-opts-sheet #so-st-ctl button:active { background: rgba(255,255,255,0.18); }
+#story-opts-sheet #so-st-ctl svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#story-opts-sheet .so-tabs { display: flex; gap: 2px; margin: 0 16px 8px; padding: 3px; border-radius: 14px; background: var(--sh-fill); }
+#story-opts-sheet .so-tab { flex: 1; padding: 8px 0; border: 0; border-radius: 11px; background: transparent; color: var(--sh-sub); font: inherit; font-size: 14px; font-weight: 500; transition: background .2s ease, color .2s ease; }
+#story-opts-sheet .so-tab.active { background: rgba(255,255,255,0.92); color: #1d1d1f; font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+body.dark-theme #story-opts-sheet .so-tab.active { background: rgba(255,255,255,0.16); color: #fff; box-shadow: none; }
+#story-opts-sheet .so-panels { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 2px 16px 14px; }
+#story-opts-sheet .so-panel { display: none; }
+#story-opts-sheet .so-panel.active { display: block; }
+#story-opts-sheet #so-text { padding: 13px 14px; border-radius: 14px; }
+#story-opts-sheet #so-text-tools { display: block; padding-top: 6px; }
+#story-opts-sheet #so-text-tools.empty .so-frow, #story-opts-sheet #so-text-tools.empty .so-bgchip { opacity: .55; }
+#story-opts-sheet .so-hint { padding: 4px 2px 10px; text-align: left; }
+#story-opts-sheet .so-frow { gap: 8px; padding: 2px 0 6px; margin: 0 -16px; padding-left: 16px; padding-right: 16px; }
+#story-opts-sheet .so-fchip { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 64px; padding: 8px 8px 7px; border: 0; border-radius: 14px; }
+#story-opts-sheet .so-fchip .so-fa { font-size: 22px; line-height: 1.15; }
+#story-opts-sheet .so-fchip .so-fn { font-family: -apple-system, system-ui, sans-serif; font-weight: 500; font-size: 10.5px; opacity: .7; }
+#story-opts-sheet .so-crow { padding-top: 6px; padding-bottom: 8px; }
+#story-opts-sheet .so-cdot { width: 30px; height: 30px; min-width: 30px; border-width: 1.5px; }
+#story-opts-sheet .so-bgchip { display: block; width: 100%; margin-top: 2px; padding: 11px 14px; border: 0; border-radius: 14px; font-size: 14px; font-weight: 500; }
+#story-opts-sheet #so-emo-cats { display: flex; gap: 2px; padding: 2px 0 8px; overflow-x: auto; scrollbar-width: none; }
+#story-opts-sheet #so-emo-cats::-webkit-scrollbar { display: none; }
+#story-opts-sheet #so-emo-cats button { flex: 0 0 auto; width: 40px; height: 36px; padding: 0; border: 0; border-radius: 12px; background: transparent; font-size: 20px; line-height: 1; opacity: .5; filter: grayscale(.4); }
+#story-opts-sheet #so-emo-cats button.active { opacity: 1; filter: none; background: var(--sh-fill); }
+#story-opts-sheet #so-emoji-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; max-height: none; overflow: visible; padding: 0; }
+#story-opts-sheet .so-emo { padding: 7px 0; border: 0; border-radius: 12px; background: transparent; font-size: 28px; line-height: 1.1; }
+#story-opts-sheet .so-emo:active { background: var(--sh-fill); transform: scale(0.88); }
+#story-opts-sheet .so-panel[data-p="vis"] .so-label { padding: 2px 2px 8px; }
+#story-opts-sheet .so-row .so-chip { flex: 1; padding: 12px 0; border: 0; border-radius: 14px; font-size: 15px; font-weight: 500; }
+#story-opts-sheet .so-switch { padding: 12px 2px; }
+#story-opts-sheet .so-switch + .so-switch { background-image: linear-gradient(rgba(120,120,128,0.22), rgba(120,120,128,0.22)); background-repeat: no-repeat; background-size: 100% 0.5px; background-position: center top; }
 </style>
 </body>
 </html>
