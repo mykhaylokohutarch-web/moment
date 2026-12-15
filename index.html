@@ -11720,6 +11720,16 @@ const tileRefreshing = new Set();
                 const meEl = box.children[0];
                 box.insertBefore(meEl, box.children[3]);
             }
+            requestAnimationFrame(fitHomeClouds);
+        }
+        // Ширина хмарки незмінна. Щоб слова не розривались, спершу трохи зменшуємо шрифт;
+        // якщо слово все одно довге — переносимо за правилами (по складах, з дефісом).
+        function fitHomeClouds() {
+            document.querySelectorAll('#home-grid .home-circle-msg').forEach(el => {
+                el.style.fontSize = '';
+                let fs = 9;
+                while (el.scrollWidth > el.clientWidth + 1 && fs > 7.5) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+            });
         }
 
         // Подвійний клік (десктоп) і подвійний тап (мобільний) — додає/прибирає з улюбленого.
@@ -13773,8 +13783,9 @@ body.sheet-hides-nav #bottom-nav { opacity: 0 !important; visibility: hidden !im
 .ig-avatar, .ig-avatar.has-story { border: 2px solid var(--accent-main) !important; box-sizing: border-box !important; }
 </style>
 <style id="home-msg-same">
+#home-grid .home-circle-msg { word-break: normal !important; overflow-wrap: normal !important; hyphens: auto !important; -webkit-hyphens: auto !important; }
 /* Усі хмарки однієї ширини */
-#home-grid .home-circle-msg, #home-grid .home-circle-msg.full { width: 60px !important; min-width: 0 !important; max-width: 60px !important; text-align: center !important; white-space: normal !important; font-size: 9px !important; }
+#home-grid .home-circle-msg, #home-grid .home-circle-msg.full { width: 60px !important; min-width: 0 !important; max-width: 60px !important; text-align: center !important; white-space: normal !important; }
 #home-grid .home-circle-msg::after, #home-grid .home-circle-msg.full::after { left: 35% !important; }
 </style>
 <style id="ig-avatar-ring">
