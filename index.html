@@ -2693,6 +2693,21 @@ body:not(.dark-theme) #home-grid .home-circle-msg { color: #2c2c2e; font-weight:
 #circle-rec button { border: 0; border-radius: 999px; padding: 12px 22px; font-size: 15px; color: #fff; background: rgba(255,255,255,.18); }
 #circle-rec button[data-c="ok"] { background: #34c759; }
 </style>
+<style id="theme-kb-fix">
+/* Тема застосунку керує і фоном за ним, і клавіатурою: без чорних смуг та різнокольорових стрибків */
+html { background-color: var(--bg-color); }
+html, body, .app-screen, #app-container { transition: none !important; }
+</style>
+<style id="name-search">
+#search-results { display: none; position: fixed; left: 50%; transform: translateX(-50%); width: calc(100% - 28px); max-width: 520px; max-height: 42vh; overflow-y: auto; -webkit-overflow-scrolling: touch; z-index: 2900; padding: 6px; border-radius: 22px; background: rgba(255,255,255,.96); box-shadow: 0 8px 28px rgba(0,0,0,.16); color: #111; }
+body.dark-theme #search-results { background: rgba(28,28,30,.96); color: #fff; box-shadow: 0 8px 28px rgba(0,0,0,.5); }
+.sr-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 16px; cursor: pointer; }
+.sr-row:active { background: rgba(120,120,128,.16); }
+.sr-av { width: 42px; height: 42px; border-radius: 50%; flex: none; background-size: cover; background-position: center; background-color: #c7c7cc; }
+.sr-name { font-size: 15px; font-weight: 600; line-height: 1.2; }
+.sr-sub { font-size: 12px; opacity: .55; margin-top: 2px; }
+.sr-empty { padding: 14px; text-align: center; font-size: 14px; opacity: .55; }
+</style>
 </head>
 <body class="dark-theme">
 <div id="ios-top-strip-el" aria-hidden="true"></div>
@@ -11732,6 +11747,13 @@ const tileRefreshing = new Set();
             });
         }
 
+
+        // Клавіатура та системні елементи iOS завжди мають ту ж тему, що й застосунок (а не системну).
+        (function syncColorScheme() {
+            const apply = () => { document.documentElement.style.colorScheme = document.body.classList.contains('dark-theme') ? 'dark' : 'light'; };
+            apply();
+            new MutationObserver(apply).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        })();
         // Подвійний клік (десктоп) і подвійний тап (мобільний) — додає/прибирає з улюбленого.
 
         renderHomeGrid('');
@@ -11991,6 +12013,57 @@ const tileRefreshing = new Set();
             if (e.key === 'Enter' && homeSearchMode === 'map') { e.preventDefault(); performMapSearch(); }
         });
 
+
+        // ---- Пошук сторінки (людини чи закладу) за назвою ----
+        (function setupNameSearch() {
+            const input = document.getElementById('people-search-input');
+            const bar = document.getElementById('home-search-bar');
+            const box = document.createElement('div'); box.id = 'search-results';
+            document.body.appendChild(box);
+            const hide = () => { box.style.display = 'none'; box.innerHTML = ''; };
+            function allItems() {
+                const out = new Map();
+                places.forEach(p => out.set(p.id, p));
+                people.forEach(p => out.set(p.id, p));
+                const cache = firebaseProfilesCache || {};
+                Object.keys(cache).forEach(id => {
+                    if (out.has(id) || id === myId) return;
+                    const pp = cache[id]; if (!pp || !pp.name) return;
+                    out.set(id, { id, type: 'person', name: pp.name, coords: pp.coords, photos: (pp.photos && pp.photos.length) ? pp.photos : [DEFAULT_AVATAR], avatar: pp.avatar || '',
+                        status: pp.status || '', about: pp.about || '', interests: pp.interests || '', stories: liveStories(pp.stories).filter(x => storyAllowedFor(x, id)) });
+                });
+                out.delete(myId);
+                return [...out.values()];
+            }
+            function place() {
+                const r = bar.getBoundingClientRect();
+                box.style.bottom = Math.max(8, window.innerHeight - r.top + 8) + 'px';
+            }
+            function render() {
+                const q = input.value.trim().toLowerCase();
+                if (homeSearchMode !== 'people' || !bar.classList.contains('open') || !q) { hide(); return; }
+                const found = allItems().filter(x => String(x.name || '').toLowerCase().includes(q) || slugHandle(x.name || '').toLowerCase().includes(q)).slice(0, 12);
+                box.innerHTML = '';
+                if (!found.length) { const e = document.createElement('div'); e.className = 'sr-empty'; e.textContent = 'Нічого не знайдено'; box.appendChild(e); }
+                found.forEach(x => {
+                    const row = document.createElement('div'); row.className = 'sr-row';
+                    const av = document.createElement('div'); av.className = 'sr-av';
+                    const u = avOf(x); av.style.backgroundImage = 'url("' + ((u && !isHeroVideoUrl(u) && u) || DEFAULT_AVATAR) + '")';
+                    const t = document.createElement('div');
+                    const n = document.createElement('div'); n.className = 'sr-name'; n.textContent = x.name;
+                    const sb = document.createElement('div'); sb.className = 'sr-sub'; sb.textContent = x.type === 'place' ? 'Заклад' : slugHandle(x.name || '');
+                    t.append(n, sb); row.append(av, t);
+                    row.addEventListener('click', () => { hide(); closeHomeSearchBar(); input.blur(); try { closeMessagesWindowIfOpen(); } catch (_) {} openIgProfile(x, false); });
+                    box.appendChild(row);
+                });
+                place(); box.style.display = 'block';
+            }
+            input.addEventListener('input', render);
+            input.addEventListener('focus', render);
+            window.addEventListener('resize', () => { if (box.style.display === 'block') place(); });
+            if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (box.style.display === 'block') setTimeout(place, 50); });
+            new MutationObserver(() => { if (!bar.classList.contains('open')) hide(); }).observe(bar, { attributes: true, attributeFilter: ['class'] });
+        })();
         // Автоматично ховає рядок пошуку при дотику до екрана, коли він порожній (не потрібний),
         // або коли за введеним текстом нічого не знайдено — тоді результатів все одно немає й
         // тримати смужку відкритою сенсу нема. Якщо ж результати є — тап поза смужкою її не чіпає,
