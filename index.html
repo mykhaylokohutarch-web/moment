@@ -4804,6 +4804,16 @@ const tileRefreshing = new Set();
             } catch (e) { return map.getCenter(); }
         }
         let glAnimRaf = 0;
+        // jumpTo() лише ставить перемальовування в чергу на НАСТУПНИЙ кадр, тоді як SVG-шар маршруту, тайли й мітки Leaflet
+        // зсуваються синхронно в самій події. Через це підкладка завжди відставала на кадр. redraw() малює її одразу,
+        // у тому ж кадрі (не частіше одного разу за кадр, щоб не навантажувати GPU, коли подій більше однієї).
+        let glRedrawLocked = false;
+        function glRedrawNow() {
+            if (!glMap || glRedrawLocked) return;
+            glRedrawLocked = true;
+            requestAnimationFrame(() => { glRedrawLocked = false; });
+            try { glMap.redraw(); } catch (e) {}
+        }
         function syncGlToLeaflet() {
             if (!glMap) return;
             if (glAnimRaf) { cancelAnimationFrame(glAnimRaf); glAnimRaf = 0; }
@@ -4813,6 +4823,7 @@ const tileRefreshing = new Set();
                 zoom: map.getZoom() - 1,
                 bearing: leafletBearingToGl()
             });
+            glRedrawNow();
         }
         // Leaflet анімує зум CSS-переходом 250мс з cubic-bezier(0,0,.25,1): масштаб і зсув змінюються ЛІНІЙНО (а не за логарифмом зуму).
         // Повторюємо ту саму криву покадрово, щоб підкладка й мітки не розходились посеред анімації.
@@ -4841,19 +4852,17 @@ const tileRefreshing = new Set();
                 const sc = (1 - k) + k * S;
                 const ll = map.unproject(L.point(((1 - k) * P0.x + k * S * P1.x) / sc, ((1 - k) * P0.y + k * S * P1.y) / sc), z0);
                 glMap.jumpTo({ center: [ll.lng, ll.lat], zoom: z0 + Math.log2(sc) - 1, bearing: leafletBearingToGl() });
+                glRedrawNow();
                 glAnimRaf = t < 1 ? requestAnimationFrame(step) : 0;
             };
-            glAnimRaf = requestAnimationFrame(step);
+            step(t0);
         }
         startVectorBasemap().then((ok) => {
             if (ok) {
                 vectorState = 'ok';
                 map.getContainer().classList.add('gl-active');
                 let glSyncRaf = 0;
-                const scheduleGlSync = () => {
-                    if (glSyncRaf) return;
-                    glSyncRaf = requestAnimationFrame(() => { glSyncRaf = 0; if (!glAnimRaf) syncGlToLeaflet(); });
-                };
+                const scheduleGlSync = () => { if (!glAnimRaf) syncGlToLeaflet(); };
                 map.on('move zoom rotate', scheduleGlSync);
                 map.on('moveend zoomend viewreset', () => { if (glSyncRaf) { cancelAnimationFrame(glSyncRaf); glSyncRaf = 0; } syncGlToLeaflet(); });
                 map.on('zoomanim', animateGlZoom);
