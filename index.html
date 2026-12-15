@@ -3425,6 +3425,10 @@ body.dark-theme #search-results { background: rgba(28,28,30,.96); color: #fff; b
             <div id="pe-preview-circle"></div>
             <span>Так фото виглядатиме в колі профілю. Рухайте та масштабуйте пальцями.</span>
         </div>
+        <div id="pe-filter-strip" aria-label="Фільтри — гортайте вбік">
+            <div id="pe-filter-row"><span class="pe-arr" id="pe-arr-l">‹</span><b id="pe-filter-name"></b><span class="pe-arr" id="pe-arr-r">›</span></div>
+            <div id="pe-filter-dots"></div>
+        </div>
         <div class="pe-zoom-row" id="pe-zoom-row">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path><path d="M8 11h6"></path></svg>
             <input type="range" class="ios-range" id="pe-zoom-range" min="100" max="400" value="100">
@@ -3461,7 +3465,10 @@ body.dark-theme #search-results { background: rgba(28,28,30,.96); color: #fff; b
                 <p class="ios-footnote">Перетягніть коло по фото. Двома пальцями змінюється розмір.</p>
             </div>
         </div>
-        <button id="pe-done-btn" aria-label="Підтвердити"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></button>
+        <div id="pe-pill">
+            <button type="button" id="pe-adjust-btn" aria-label="Налаштування"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+            <button id="pe-done-btn" aria-label="Підтвердити"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></button>
+        </div>
     </div>
 
     <!-- ---- Кадрування відео для сторі — щоб завантажене відео (будь-яких пропорцій) можна було
@@ -3658,6 +3665,7 @@ body.dark-theme #search-results { background: rgba(28,28,30,.96); color: #fff; b
                 <button type="button" id="so-cancel" aria-label="Скасувати"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
                 <div class="so-title">Нова сторі</div>
                 <button type="button" id="so-publish">Опублікувати</button>
+                <button type="button" id="so-done">Готово</button>
             </div>
             <div class="so-stage-wrap">
                 <div id="so-stage"><div id="so-stage-media"></div><div id="so-stage-text"></div></div>
@@ -3667,6 +3675,7 @@ body.dark-theme #search-results { background: rgba(28,28,30,.96); color: #fff; b
                     <button type="button" id="so-st-del" aria-label="Видалити"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg></button>
                 </div>
             </div>
+            <input id="so-text" maxlength="80" placeholder="Додайте текст…" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" aria-label="Текст на сторі">
             <div class="so-tabs" id="so-tabs">
                 <button type="button" class="so-tab" data-p="text" aria-label="Текст"><b>Aa</b></button>
                 <button type="button" class="so-tab" data-p="emoji" aria-label="Емодзі"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.2a4.2 4.2 0 0 0 7 0M9 9.6h.01M15 9.6h.01"/></svg></button>
@@ -3676,7 +3685,6 @@ body.dark-theme #search-results { background: rgba(28,28,30,.96); color: #fff; b
             </div>
             <div class="so-panels">
                 <div class="so-panel active" data-p="text">
-                    <input id="so-text" maxlength="80" placeholder="Додайте текст…" autocomplete="off">
                     <div id="so-text-tools">
                         <div class="so-hint" id="so-hint"></div>
                         <div class="so-frow" id="so-fonts"></div>
@@ -8252,6 +8260,14 @@ const tileRefreshing = new Set();
                 const circlePick = document.getElementById('pe-circle-pick');
                 const circlePanel = document.getElementById('pe-circle-panel'), framePanel = document.getElementById('pe-frame-panel');
                 const zoomRow = document.getElementById('pe-zoom-row');
+                // Фільтри — гортанням вбік, налаштування — в таблетці внизу (одна іконка, панель висувається)
+                const adjustBtn = document.getElementById('pe-adjust-btn'), strip = document.getElementById('pe-filter-strip');
+                const filterNameEl = document.getElementById('pe-filter-name'), dotsEl = document.getElementById('pe-filter-dots');
+                const arrL = document.getElementById('pe-arr-l'), arrR = document.getElementById('pe-arr-r');
+                const filterKeys = Object.keys(PE_FILTERS);
+                let scrub = null;
+                const closeAdjust = () => { framePanel.classList.remove('open'); adjustBtn.classList.remove('active'); };
+                adjustBtn.onclick = () => { const o = !framePanel.classList.contains('open'); framePanel.classList.toggle('open', o); adjustBtn.classList.toggle('active', o); };
                 const circleSizeRange = document.getElementById('pe-circle-size'), circleResetBtn = document.getElementById('pe-circle-reset');
                 const cpEls = [document.getElementById('pe-cp-sm'), document.getElementById('pe-cp-lg')];
                 cpEls.forEach(el => { el.innerHTML = ''; const st = document.createElement('div'); st.className = 'circle-stage'; el.appendChild(st); });
@@ -8322,6 +8338,9 @@ const tileRefreshing = new Set();
                     seg.setAttribute('data-mode', m);
                     seg.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.getAttribute('data-mode') === m));
                     zoomRow.style.display = circleMode ? 'none' : '';
+                    strip.style.display = circleMode ? 'none' : ''; adjustBtn.style.display = circleMode ? 'none' : '';
+                    modal.classList.toggle('pe-circle-mode', circleMode);
+                    if (circleMode) closeAdjust();
                     framePanel.style.display = circleMode ? 'none' : '';
                     circlePanel.style.display = circleMode ? 'block' : 'none';
                     circlePick.style.display = circleMode ? 'block' : 'none';
@@ -8381,6 +8400,7 @@ const tileRefreshing = new Set();
                 function refreshLook() {
                     imgEl.style.filter = currentCssFilter();
                     const a = (vignette / 100) * 0.85;
+                    adjustBtn.setAttribute('data-dirty', (brightness || contrast || saturation || warmth || vignette) ? '1' : '0');
                     vignetteEl.style.background = a > 0
                         ? `radial-gradient(circle farthest-corner at 50% 50%, rgba(0,0,0,0) ${vignetteStartPct(frameW || 1, frameH || 1)}%, rgba(0,0,0,${a}) 100%)`
                         : 'none';
@@ -8415,9 +8435,32 @@ const tileRefreshing = new Set();
                 }
                 function pointerDist() { const [a, b] = [...pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); }
                 function beginDrag(pt) { dragging = true; startX = pt.x; startY = pt.y; startOffX = offX; startOffY = offY; }
+                // Фільтри гортанням: крок за кожні SCRUB_PX вбік (вліво — наступний). На самому фото це працює, коли кадр
+                // не можна зсунути по горизонталі; інакше горизонтальний рух зсуває кадр, а фільтри гортаються по смузі під фото.
+                const SCRUB_PX = 52;
+                const canPanX = () => naturalW * baseScale * zoom - frameW > 1;
+                function stepFilterTo(target) {
+                    const i = filterKeys.indexOf(activeFilter), j = Math.max(0, Math.min(filterKeys.length - 1, target));
+                    if (j === i) return;
+                    const b = filterBtns[j]; if (b) { b.click(); try { navigator.vibrate && navigator.vibrate(4); } catch (_) {} }
+                }
+                const scrubStart = (x) => { scrub = { x0: x, base: Math.max(0, filterKeys.indexOf(activeFilter)) }; };
+                const scrubMove = (x) => { if (scrub) stepFilterTo(scrub.base + Math.trunc((scrub.x0 - x) / SCRUB_PX)); };
+                function updateStrip(dir) {
+                    const i = Math.max(0, filterKeys.indexOf(activeFilter));
+                    filterNameEl.textContent = PE_FILTER_LABELS[activeFilter] || activeFilter;
+                    dotsEl.querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k === i));
+                    arrL.style.visibility = i > 0 ? 'visible' : 'hidden'; arrR.style.visibility = i < filterKeys.length - 1 ? 'visible' : 'hidden';
+                    if (dir) { filterNameEl.style.setProperty('--dx', (dir > 0 ? 14 : -14) + 'px'); filterNameEl.classList.remove('pop'); void filterNameEl.offsetWidth; filterNameEl.classList.add('pop'); }
+                }
+                strip.onpointerdown = (e) => { if (circleMode) return; scrubStart(e.clientX); try { strip.setPointerCapture(e.pointerId); } catch (_) {} };
+                strip.onpointermove = (e) => { if (scrub) scrubMove(e.clientX); };
+                strip.onpointerup = strip.onpointercancel = () => { scrub = null; };
                 function onPointerDown(e) {
                     if (circleMode) { circleDown(e); return; }
+                    if (framePanel.classList.contains('open')) closeAdjust();
                     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                    if (pointers.size === 1 && !canPanX()) scrubStart(e.clientX); else scrub = null;
                     try { frame.setPointerCapture && e.pointerId != null && frame.setPointerCapture(e.pointerId); } catch (_) {}
                     if (pointers.size === 2) { pinchStartDist = pointerDist() || 1; pinchStartZoom = zoom; dragging = false; }
                     else if (pointers.size === 1) beginDrag(pointers.get(e.pointerId));
@@ -8426,7 +8469,9 @@ const tileRefreshing = new Set();
                     if (circleMode) { circleMove(e); return; }
                     if (!pointers.has(e.pointerId)) return;
                     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                    if (pointers.size === 1 && scrub) scrubMove(e.clientX);
                     if (pointers.size >= 2) {
+                        scrub = null;
                         const [a, b] = [...pointers.values()];
                         const r = frame.getBoundingClientRect();
                         setZoom(pinchStartZoom * pointerDist() / pinchStartDist, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
@@ -8440,6 +8485,7 @@ const tileRefreshing = new Set();
                 }
                 function onPointerUp(e) {
                     if (circleMode) { circleUp(e); return; }
+                    scrub = null;
                     pointers.delete(e.pointerId);
                     if (pointers.size === 1) beginDrag([...pointers.values()][0]); // лишився один палець — продовжуємо перетягувати без стрибка
                     else if (pointers.size === 0) dragging = false;
@@ -8470,7 +8516,7 @@ const tileRefreshing = new Set();
                     brightness = contrast = saturation = warmth = vignette = 0; activeFilter = 'none';
                     [brightnessRange, contrastRange, saturationRange, warmthRange, vignetteRange].forEach(el => { el.value = 0; updateRangeFill(el); });
                     filterBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-filter') === 'none'));
-                    refreshLook();
+                    refreshLook(); updateStrip(0);
                 }
                 resetBtn.addEventListener('click', onResetClick);
 
@@ -8480,13 +8526,14 @@ const tileRefreshing = new Set();
                 circleSizeRange.addEventListener('input', onCircleSize);
                 function onCircleReset() { circle = { x: 0.5, y: 0.5, s: 1 }; circleTouched = false; layoutCircle(); }
                 circleResetBtn.addEventListener('click', onCircleReset);
+                dotsEl.innerHTML = ''; filterKeys.forEach(() => dotsEl.appendChild(document.createElement('i'))); updateStrip(0);
                 setMode('frame');
 
                 function onFilterClick(e) {
-                    const btn = e.currentTarget;
+                    const btn = e.currentTarget, before = filterKeys.indexOf(activeFilter);
                     activeFilter = btn.getAttribute('data-filter');
                     filterBtns.forEach(b => b.classList.toggle('active', b === btn));
-                    refreshLook();
+                    refreshLook(); updateStrip(Math.sign(filterKeys.indexOf(activeFilter) - before));
                 }
                 filterBtns.forEach(btn => btn.addEventListener('click', onFilterClick));
 
@@ -8506,6 +8553,8 @@ const tileRefreshing = new Set();
                     vignetteEl.style.background = 'none';
                     filterBtns.forEach(btn => btn.removeEventListener('click', onFilterClick));
                     zoomRange.value = 100;
+                    closeAdjust(); adjustBtn.onclick = null; adjustBtn.removeAttribute('data-dirty'); scrub = null;
+                    strip.onpointerdown = strip.onpointermove = strip.onpointerup = strip.onpointercancel = null; strip.style.display = '';
                     filterBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-filter') === 'none'));
                     setMode('frame');
                     segWrap.style.display = 'none';
@@ -9049,6 +9098,7 @@ const tileRefreshing = new Set();
         function buildStoryEditorUI(sh) {
             if (sh.dataset.built === '1') return;
             sh.dataset.built = '1';
+            sh.querySelector('.so-panels').addEventListener('mousedown', (e) => { if (sh.classList.contains('so-typing') && e.target.closest('button')) e.preventDefault(); });
             const fonts = sh.querySelector('#so-fonts');
             Object.keys(STORY_FONTS).forEach(k => {
                 const b = document.createElement('button'); b.type = 'button'; b.className = 'so-fchip'; b.dataset.f = k;
@@ -9091,9 +9141,18 @@ const tileRefreshing = new Set();
                 sh.classList.add('so-collapsed'); sh.querySelectorAll('#so-tabs .so-tab').forEach(x => x.classList.remove('active')); // починаємо з чистої картинки
                 // Шторка завжди займає лише ВИДИМУ область (над клавіатурою), тож превʼю сторі не виїжджає з екрана
                 const vv = window.visualViewport;
+                // Повна висота екрана (без клавіатури) запамʼятовується: поки друкуємо текст, фото лишається на весь екран,
+                // а клавіатура просто перекриває його низ. Для пошуку музики/позначок лишається стара поведінка.
+                let fullH = Math.max(window.innerHeight, vv ? vv.height + vv.offsetTop : 0);
+                const isTyping = () => sh.classList.contains('so-typing');
                 const fit = () => {
-                    const h = vv ? vv.height : window.innerHeight;
-                    sh.style.top = (vv ? vv.offsetTop : 0) + 'px'; sh.style.height = h + 'px'; sh.style.setProperty('--so-h', h + 'px');
+                    const ih = window.innerHeight, vh = vv ? vv.height : ih, off = vv ? vv.offsetTop : 0;
+                    fullH = Math.max(fullH, ih, vh + off);
+                    const typing = isTyping();
+                    const h = typing ? fullH : vh;
+                    sh.style.top = off + 'px'; sh.style.height = h + 'px'; sh.style.setProperty('--so-h', h + 'px');
+                    sh.style.setProperty('--so-full', fullH + 'px');
+                    sh.style.setProperty('--so-kb', (typing ? Math.max(0, fullH - vh) : 0) + 'px');
                 };
                 fit();
                 if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
@@ -9107,7 +9166,7 @@ const tileRefreshing = new Set();
                 // --- превʼю сторі з текстом, який можна перетягувати ---
                 const stage = document.getElementById('so-stage'), media = document.getElementById('so-stage-media'), txt = document.getElementById('so-stage-text');
                 const tools = document.getElementById('so-text-tools');
-                const st = { font: 'classic', color: '#ffffff', bg: true, x: 50, y: 36 };
+                const st = { font: 'classic', color: '#ffffff', bg: true, x: 50, y: 36, moved: false };
                 // --- емодзі-стікери: додаються тапом, перетягуються, змінюють розмір, видаляються ---
                 stage.querySelectorAll('.so-sticker').forEach(n => n.remove());
                 const stickers = []; let selSt = null;
@@ -9148,7 +9207,7 @@ const tileRefreshing = new Set();
                     if (!selSt) return;
                     selSt.el.remove(); stickers.splice(stickers.indexOf(selSt), 1); selectSticker(null);
                 };
-                stage.onpointerdown = (ev) => { if (ev.target === stage || ev.target === media) selectSticker(null); };
+                stage.onpointerdown = (ev) => { if (isTyping()) { try { t.blur(); } catch (_) {} return; } if (ev.target === stage || ev.target === media) selectSticker(null); };
 
                 // --- музика (30-секундні фрагменти з iTunes) ---
                 let music = null, musicAud = null;
@@ -9233,7 +9292,7 @@ const tileRefreshing = new Set();
                 const paint = () => {
                     const has = !!t.value.trim();
                     txt.textContent = t.value;
-                    txt.style.display = has ? 'block' : 'none';
+                    txt.style.display = (has || isTyping()) ? 'block' : 'none';
                     tools.style.display = 'block'; tools.classList.toggle('empty', !has);
                     document.getElementById('so-hint').textContent = has ? 'Перетягніть текст у потрібне місце на превʼю' : 'Напишіть текст — він зʼявиться на превʼю, а тут оберіть шрифт і колір';
                     // розмір тексту масштабуємо під ширину превʼю, щоб воно збігалося з повним екраном
@@ -9250,6 +9309,27 @@ const tileRefreshing = new Set();
                     stickers.forEach(paintSticker);
                 };
                 t.oninput = paint;
+                // Друк прямо на фото: поки поле в фокусі, текст по центру видимої частини фото (як в Instagram)
+                const textTab = sh.querySelector('#so-tabs .so-tab[data-p="text"]');
+                t.onfocus = () => { sh.classList.add('so-typing'); fit(); paint(); };
+                t.onblur = () => {
+                    // Якщо текст не пересували — залишаємо його там, де він був під час набору
+                    if (!st.moved && t.value.trim()) {
+                        const H = stage.clientHeight || 1, kb = parseFloat(sh.style.getPropertyValue('--so-kb')) || 0;
+                        st.x = 50; st.y = Math.min(Math.max(((fullH - kb - 40) / 2) / H * 100, 15), 85);
+                    }
+                    sh.classList.remove('so-typing'); fit(); paint();
+                    // «Готово» / ✓ на клавіатурі: повертаємось до чистого фото (панель лишається, якщо перейшли на іншу вкладку)
+                    if (textTab.classList.contains('active')) {
+                        sh.classList.add('so-collapsed'); sh.querySelectorAll('#so-tabs .so-tab').forEach(x => x.classList.remove('active'));
+                    }
+                };
+                document.getElementById('so-done').onclick = () => { try { t.blur(); } catch (_) {} };
+                // Тап по тексту на фото — редагувати його
+                const openText = () => {
+                    if (!textTab.classList.contains('active')) textTab.click();
+                    try { t.focus(); } catch (_) {}
+                };
                 sh.querySelectorAll('#so-fonts .so-fchip').forEach(b => { b.onclick = () => { st.font = b.dataset.f; paint(); }; });
                 sh.querySelectorAll('#so-colors .so-cdot').forEach(b => { b.onclick = () => { st.color = b.dataset.c; paint(); }; });
                 document.getElementById('so-bg-btn').onclick = () => { st.bg = !st.bg; paint(); };
@@ -9257,21 +9337,24 @@ const tileRefreshing = new Set();
                 // перетягування тексту пальцем/мишею
                 let drag = null;
                 txt.onpointerdown = (e) => {
+                    if (isTyping()) return;
                     const r = stage.getBoundingClientRect(), tr = txt.getBoundingClientRect();
-                    drag = { dx: e.clientX - (tr.left + tr.width / 2), dy: e.clientY - (tr.top + tr.height / 2), r };
+                    drag = { dx: e.clientX - (tr.left + tr.width / 2), dy: e.clientY - (tr.top + tr.height / 2), r, sx: e.clientX, sy: e.clientY, moved: false };
                     try { txt.setPointerCapture(e.pointerId); } catch (_) {}
                     e.preventDefault();
                 };
                 txt.onpointermove = (e) => {
                     if (!drag) return;
+                    if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
+                    drag.moved = true; st.moved = true;
                     st.x = (e.clientX - drag.dx - drag.r.left) / drag.r.width * 100;
                     st.y = (e.clientY - drag.dy - drag.r.top) / drag.r.height * 100;
                     place();
                 };
-                const endDrag = () => { drag = null; };
+                const endDrag = (e) => { const d = drag; drag = null; if (d && !d.moved && e && e.type === 'pointerup') openText(); };
                 txt.onpointerup = endDrag; txt.onpointercancel = endDrag;
 
-                const close = (r) => { sh.style.display = 'none'; t.oninput = null; if (vv) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); } window.removeEventListener('resize', fit); sh.style.top = ''; sh.style.height = ''; stage.querySelectorAll('.so-sticker, .so-music-chip').forEach(n => n.remove()); stopMusicPreview(); mq.oninput = null; tq.oninput = null; if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (_) {} } media.innerHTML = ''; res(r); };
+                const close = (r) => { sh.style.display = 'none'; t.oninput = null; t.onfocus = t.onblur = null; sh.classList.remove('so-typing'); sh.style.removeProperty('--so-kb'); sh.style.removeProperty('--so-full'); if (vv) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); } window.removeEventListener('resize', fit); sh.style.top = ''; sh.style.height = ''; stage.querySelectorAll('.so-sticker, .so-music-chip').forEach(n => n.remove()); stopMusicPreview(); mq.oninput = null; tq.oninput = null; if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (_) {} } media.innerHTML = ''; res(r); };
                 document.getElementById('so-publish').onclick = () => {
                     const text = t.value.trim().slice(0, 80);
                     const r = { text, vis, noReply: !document.getElementById('so-replies').checked, keep: document.getElementById('so-keep').checked };
@@ -14780,6 +14863,53 @@ body.dark-theme #story-opts-sheet .so-tab.active { background: rgba(255,255,255,
 #story-opts-sheet #so-st-ctl { top: calc(env(safe-area-inset-top, 0px) + 60px); bottom: auto; right: 12px; left: auto; transform: none; z-index: 9; }
 #story-opts-sheet #so-emo-cats button.active { background: rgba(255,255,255,.18); }
 #story-opts-sheet #so-emoji-grid { max-height: 34vh; overflow-y: auto; }
+</style>
+<style id="story-typing">
+/* Друк тексту прямо на фото (як в Instagram): справжнє поле невидиме, текст і курсор — на самому фото */
+#story-opts-sheet #so-text { position: absolute; z-index: 1; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 70px); width: 100%; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: transparent; caret-color: transparent; font-size: 16px; opacity: 0; pointer-events: none; -webkit-user-select: text; user-select: text; }
+#story-opts-sheet .so-panels { transition: bottom .22s ease; }
+#story-opts-sheet.so-typing #so-stage::before { content: ""; position: absolute; inset: 0; z-index: 1; background: rgba(0,0,0,.5); pointer-events: none; }
+#story-opts-sheet.so-typing #so-stage::after { display: none; }
+#story-opts-sheet.so-typing #so-stage-text { z-index: 3; pointer-events: none; display: block !important; left: 50% !important; top: calc((var(--so-full, 100dvh) - var(--so-kb, 0px) - 40px) / 2) !important; }
+#story-opts-sheet.so-typing #so-stage-text::after { content: ""; display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -0.15em; background: currentColor; animation: soCaret 1s steps(1) infinite; }
+#story-opts-sheet.so-typing #so-stage-text:empty { background: transparent !important; }
+#story-opts-sheet.so-typing #so-stage-text:empty::before { content: "Додайте текст…"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); white-space: nowrap; opacity: .45; }
+@keyframes soCaret { 50% { opacity: 0; } }
+#story-opts-sheet.so-typing .so-tabs, #story-opts-sheet.so-typing #so-cancel, #story-opts-sheet.so-typing #so-publish, #story-opts-sheet.so-typing #so-st-ctl { display: none !important; }
+#story-opts-sheet #so-done { display: none; margin-left: auto; padding: 11px 18px; border: 0; border-radius: 999px; background: #fff; color: #000; font: inherit; font-size: 14px; font-weight: 600; }
+#story-opts-sheet.so-typing #so-done { display: block; }
+#story-opts-sheet.so-typing .so-panels { left: 0; right: 0; bottom: calc(var(--so-kb, 0px) + 8px); max-height: none; padding: 6px 14px 8px; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0; }
+#story-opts-sheet.so-typing .so-panels .so-fchip:not(.active) { background: rgba(255,255,255,.14); color: #fff; }
+</style>
+<style id="pe-pill-ui">
+/* Редактор фото: чисте превʼю, фільтри — гортанням, налаштування — в таблетці (одна іконка) */
+#photo-editor-modal .pe-filters { display: none !important; }
+#photo-editor-modal #pe-filter-strip { position: relative; z-index: 3; flex-shrink: 0; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; touch-action: none; -webkit-user-select: none; user-select: none; }
+#pe-filter-row { display: flex; align-items: center; gap: 14px; }
+#pe-filter-name { min-width: 96px; text-align: center; font-size: 15px; font-weight: 600; letter-spacing: -.2px; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.5); }
+#pe-filter-name.pop { animation: peNamePop .24s ease-out; }
+@keyframes peNamePop { from { opacity: 0; transform: translateX(var(--dx, 12px)); } to { opacity: 1; transform: none; } }
+.pe-arr { font-size: 22px; line-height: 1; color: rgba(255,255,255,.4); }
+#pe-filter-dots { display: flex; gap: 5px; align-items: center; }
+#pe-filter-dots i { width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,.28); transition: background .2s ease, transform .2s ease; }
+#pe-filter-dots i.on { background: #fff; transform: scale(1.4); }
+/* фото більше, бо знизу вже немає довгої панелі */
+#photo-editor-modal:not(.pe-circle-mode) .pe-crop-frame.aspect-story { height: min(640px, calc(100dvh - 338px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))); }
+/* таблетка внизу: іконка налаштувань + галочка */
+#photo-editor-modal #pe-pill { position: fixed; z-index: 6; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 999px; background: rgba(24,24,27,.62); -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5); box-shadow: 0 4px 18px rgba(0,0,0,.3); }
+#photo-editor-modal #pe-pill button { position: relative; width: 52px; height: 44px; padding: 0; margin: 0; border: 0; border-radius: 999px; display: flex; align-items: center; justify-content: center; background: transparent; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .2s ease, transform .15s ease; }
+#photo-editor-modal #pe-pill button svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#photo-editor-modal #pe-pill #pe-adjust-btn.active { background: #fff; color: #000; }
+#photo-editor-modal #pe-pill #pe-adjust-btn[data-dirty="1"]::after { content: ""; position: absolute; top: 8px; right: 12px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-main, #0a84ff); box-shadow: 0 0 0 1.5px rgba(24,24,27,.9); }
+#photo-editor-modal #pe-pill #pe-done-btn { position: static; transform: none; background: rgba(255,255,255,.16); border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#photo-editor-modal #pe-pill #pe-done-btn svg { stroke: #fff; stroke-width: 2.2; }
+#photo-editor-modal #pe-pill #pe-adjust-btn.active svg { stroke: #000; }
+#photo-editor-modal #pe-pill button:active { transform: scale(.93); }
+#photo-editor-modal #pe-pill #pe-done-btn:active { transform: scale(.93); background: rgba(255,255,255,.26); }
+/* панель налаштувань висувається над таблеткою */
+#photo-editor-modal #pe-frame-panel { position: fixed; z-index: 5; left: 10px; right: 10px; max-width: 460px; margin: 0 auto; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); max-height: min(52dvh, 430px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 4px 6px 10px; border-radius: 24px; background: rgba(14,14,16,.74); -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); box-shadow: 0 10px 34px rgba(0,0,0,.4); opacity: 0; visibility: hidden; transform: translateY(20px) scale(.97); transform-origin: 50% 100%; transition: opacity .2s ease, transform .3s cubic-bezier(.32,.72,0,1), visibility 0s linear .3s; }
+#photo-editor-modal #pe-frame-panel.open { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+#photo-editor-modal #pe-frame-panel .ios-group-title { padding-top: 12px; }
 </style>
 </body>
 </html>
