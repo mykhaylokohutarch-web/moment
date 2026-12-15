@@ -13516,17 +13516,22 @@ const tileRefreshing = new Set();
         // окремий обробник тут більше не потрібен.
         document.getElementById('add-friend-close-btn').addEventListener('click', closeAddFriendModal);
 
-        // Сторінку профілю закривають лише жести: свайп вгору або вправо повертає на попередню вкладку (звідки її відкрили)
+        // Сторінка профілю: лише горизонтальні свайпи (вертикального закриття більше нема).
+        //  • вправо — назад, на екран, звідки відкрили профіль;
+        //  • вліво — на наступну вкладку (Люди ⇄ Карта).
+        // Сторінка їде за пальцем, на порозі «спрацює» — легкий вібровідгук, при переході — м'якший удар.
         (function () {
             const el = document.getElementById('screen-ig-profile');
-            let sx = 0, sy = 0, st = 0, tracking = false, excluded = false, lock = null, samples = [], under = null, target = 'home', busy = false;
+            let sx = 0, sy = 0, st = 0, tracking = false, lock = null, dir = 0, samples = [], under = null, target = 'home', busy = false, armed = false;
             const idByName = { home: 'screen-home', map: 'app-container' };
-            function prepare() {
-                target = (igReturnScreen && igReturnScreen !== 'igprofile') ? igReturnScreen : 'home';
+            const buzz = (k) => { try { chatHaptic(k); } catch (_) { try { navigator.vibrate && navigator.vibrate(k === 'medium' ? 14 : 8); } catch (__) {} } };
+            function prepare(d) {
+                const origin = (igReturnScreen && igReturnScreen !== 'igprofile') ? igReturnScreen : 'home';
+                target = d > 0 ? origin : (origin === 'home' ? 'map' : 'home');
                 under = document.getElementById(idByName[target]);
                 under.classList.add('active-screen');
-                // Профіль на час жесту стає накладкою поверх попереднього екрана — так той видно під ним.
-                Object.assign(el.style, { position: 'fixed', top: '0', left: '0', right: '0', zIndex: '40', willChange: 'transform', boxShadow: '-12px 0 30px rgba(0,0,0,0.25)' });
+                // Профіль на час жесту стає накладкою поверх сусіднього екрана — той видно під ним.
+                Object.assign(el.style, { position: 'fixed', top: '0', left: '0', right: '0', zIndex: '40', willChange: 'transform', boxShadow: (d > 0 ? '-12px' : '12px') + ' 0 30px rgba(0,0,0,0.25)' });
             }
             function cleanup() {
                 ['position', 'top', 'left', 'right', 'zIndex', 'willChange', 'boxShadow', 'transform', 'transition'].forEach(k => el.style[k] = '');
@@ -13540,12 +13545,11 @@ const tileRefreshing = new Set();
                     under.classList.remove('active-screen');
                     syncBottomNavToScreen();
                 }
-                cleanup(); under = null; busy = false;
+                cleanup(); under = null; busy = false; armed = false;
             }
             el.addEventListener('touchstart', (e) => {
-                if (busy) { tracking = false; return; }
-                excluded = !!(e.target.closest('.ig-top-bar') || e.target.closest('.ig-gallery') || e.target.closest('.ig-avatar') || e.target.closest('.ig-side-btn'));
-                sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); tracking = true; lock = null;
+                if (busy || e.touches.length > 1) { tracking = false; return; }
+                sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); tracking = true; lock = null; dir = 0; armed = false;
                 samples = [{ t: Date.now(), v: sx }];
             }, { passive: true });
             el.addEventListener('touchmove', (e) => {
@@ -13554,38 +13558,35 @@ const tileRefreshing = new Set();
                 samples.push({ t: Date.now(), v: e.touches[0].clientX }); if (samples.length > 8) samples.shift();
                 if (!lock) {
                     if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-                    lock = (dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.2) ? 'x' : 'other';
-                    if (lock === 'x') { prepare(); el.style.transition = 'none'; under.style.transition = 'none'; }
+                    lock = (Math.abs(dx) > Math.abs(dy) * 1.2) ? 'x' : 'other';
+                    if (lock === 'x') { dir = dx > 0 ? 1 : -1; prepare(dir); el.style.transition = 'none'; under.style.transition = 'none'; }
                 }
                 if (lock !== 'x') return;
-                const W = window.innerWidth, x = Math.max(0, dx), p = Math.min(1, x / W);
+                const W = window.innerWidth;
+                const x = dir > 0 ? Math.max(0, dx) : Math.min(0, dx);   // не даємо потягнути в протилежний бік
+                const p = Math.min(1, Math.abs(x) / W);
                 el.style.transform = `translate3d(${x}px, 0, 0)`;
-                under.style.transform = `translate3d(${-(1 - p) * W * 0.28}px, 0, 0)`;
+                under.style.transform = `translate3d(${dir * (-(1 - p) * W * 0.28)}px, 0, 0)`;
+                const nowArmed = p > 0.28;
+                if (nowArmed !== armed) { armed = nowArmed; buzz('light'); }   // перетнули поріг — «клік» у руці
             }, { passive: true });
             el.addEventListener('touchend', (e) => {
                 if (!tracking) return; tracking = false;
-                const t = e.changedTouches[0];
-                const dx = t.clientX - sx, dy = t.clientY - sy, dt = Date.now() - st;
                 if (lock === 'x' && under) {
                     busy = true;
-                    const W = window.innerWidth, vx = swipeVelocity(samples);
-                    const commit = dx > W * 0.35 || vx > 0.55;
+                    const t = e.changedTouches[0];
+                    const dx = (t.clientX - sx) * dir;               // додатне = у напрямку жесту
+                    const W = window.innerWidth, vx = swipeVelocity(samples) * dir;
+                    const commit = dx > W * 0.28 || vx > 0.5;
                     const tr = 'transform 0.42s ' + IOS_EASE;
                     el.style.transition = tr; under.style.transition = tr;
-                    el.style.transform = `translate3d(${commit ? W : 0}px, 0, 0)`;
-                    under.style.transform = `translate3d(${commit ? 0 : -W * 0.28}px, 0, 0)`;
+                    el.style.transform = `translate3d(${commit ? dir * W : 0}px, 0, 0)`;
+                    under.style.transform = `translate3d(${commit ? 0 : dir * (-W * 0.28)}px, 0, 0)`;
+                    if (commit) buzz('medium');
                     setTimeout(() => finish(commit), 430);
-                    return;
-                }
-                // Швидкий свайп вгору (поза галереєю) — профіль плавно виїжджає вгору, відкриваючи попередній екран.
-                if (!excluded && dt <= 500 && dy < -70 && Math.abs(dx) < 90) {
-                    busy = true; prepare();
-                    el.style.transition = 'none'; void el.offsetHeight;
-                    el.style.transition = 'transform 0.4s ' + IOS_EASE;
-                    el.style.transform = 'translate3d(0, -100%, 0)';
-                    setTimeout(() => finish(true), 410);
                 }
             }, { passive: true });
+            el.addEventListener('touchcancel', () => { if (lock === 'x' && under && !busy) { busy = true; finish(false); } tracking = false; }, { passive: true });
         })();
 
         // ---- Нижня навігація: Люди · Карта · Повідомлення · Профіль ----
