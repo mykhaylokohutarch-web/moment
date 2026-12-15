@@ -11618,7 +11618,7 @@ const tileRefreshing = new Set();
                 return;
             }
             window.homeSearchNoResults = false;
-            homeViewerEntries = entries.filter(e => e.photos && e.photos.length && !e.noStory);
+            homeViewerEntries = entries.filter(e => e.photos && e.photos.length && !(e.isMe ? !liveStories(e.stories).length : e.noStory));
             setTimeout(prefetchStoryVideos, 1200);
             try { homeViewerEntries.slice(0, 5).forEach((e, i) => setTimeout(() => { try { const l = buildHomeStoryList(e); if (l[0] && l[0].type === 'video') preloadStoryItem(l[0]); } catch (_) {} }, 150 + i * 450)); } catch (_) {}
             entries.forEach(e => {
@@ -11627,7 +11627,7 @@ const tileRefreshing = new Set();
                 const mediaWrap = document.createElement('div'); mediaWrap.className = 'home-circle-media';
                 avatar.appendChild(mediaWrap);
                 // Без сторі на головній (без фільтра): велике коло — контур, лишається лише маленька аватарка.
-                const outline = !!e.noStory; // без сторі велике коло порожнє: аватарка лише в малому колі
+                const outline = e.isMe ? !liveStories(e.stories).length : !!e.noStory; // без сторі велике коло порожнє: аватарка лише в малому колі
                 if (outline) avatar.classList.add('no-story');
                 let storyPhotoList = [];
                 if (e.isMe) {
@@ -13767,6 +13767,10 @@ body.sheet-hides-nav #bottom-nav { opacity: 0 !important; visibility: hidden !im
 #map.map-dark-mode .avatar-ring, body.dark-theme .avatar-ring { border-color: #fff !important; }
 /* Особиста сторінка (профіль): тонка рамка основного кольору */
 .ig-avatar, .ig-avatar.has-story { border: 2px solid var(--accent-main) !important; box-sizing: border-box !important; }
+</style>
+<style id="home-msg-width">
+/* Хмарка розтягується під текст і не переходить на другий рядок */
+#home-grid .home-circle-msg, #home-grid .home-circle-msg.full { width: max-content !important; min-width: 56px; max-width: 200px !important; white-space: nowrap !important; }
 </style>
 <style id="ig-avatar-ring">
 /* Без сторі навколо аватарки профілю немає синьої обводки */
