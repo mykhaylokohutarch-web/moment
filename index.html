@@ -6750,7 +6750,7 @@ const tileRefreshing = new Set();
         document.addEventListener('touchstart', (e) => {
             if (svIsOpen() || e.target.closest('#story-viewer')) { msgSwipeTracking = false; return; }
             if (!(sidebar.classList.contains('chat-mode') && sidebar.classList.contains('active')) || msgClosing) { msgSwipeTracking = false; return; }
-            if (e.target.closest('.chat-input-row') || e.target.closest('#chat-send-btn') || e.target.closest('#chat-attach-sheet')) { msgSwipeTracking = false; return; }
+            if (e.target.closest('.chat-input-row') || e.target.closest('#chat-send-btn') || e.target.closest('#chat-attach-sheet') || e.target.closest('#chat-info-sheet') || e.target.closest('#chat-act-sheet')) { msgSwipeTracking = false; return; }
             msgSwipeStartX = e.touches[0].clientX; msgSwipeStartY = e.touches[0].clientY; msgSwipeStartTime = Date.now(); msgSwipeTracking = true;
             // Якщо дотик почався у прокрутній зоні (переписка, список чатів) — це гортання, а не жест «закрити».
             msgSwipeInScroll = !!e.target.closest('#chat-messages, #chat-thread-wrap, #dm-list, .info-scroll-area, #chat-folders-row');
@@ -7188,13 +7188,161 @@ const tileRefreshing = new Set();
             v2S.hits.forEach(x=>x.classList.remove('msg-flash'));li.classList.add('msg-flash');li.scrollIntoView({block:'center',behavior:'smooth'});
         }
         function v2Prefs(){const h=document.documentElement;h.classList.toggle('v2-reduce',V2flag('settings_reduce_motion')||matchMedia('(prefers-reduced-motion: reduce)').matches);h.classList.toggle('v2-bigtext',false);}
+        // ---- Інформація про чат ----
+        function chatInfoMeta() {
+            if (v2Saved(currentChatPath)) return { kind: 'saved', name: 'Збережене', sub: 'Нотатки собі', photo: '' };
+            if (currentChatIsGroup) return { kind: 'group', id: currentGroupId, name: currentGroupName || 'Група', sub: 'Група' + (currentGroupMembers && currentGroupMembers.length ? ' · ' + currentGroupMembers.length + ' учасн.' : ''), photo: '' };
+            let ph = currentChatOtherPhoto; if (!ph || isHeroVideoUrl(ph)) ph = DEFAULT_AVATAR;
+            return { kind: 'dm', id: currentChatOtherId, name: currentChatOtherName || 'Гість', sub: slugHandle(currentChatOtherName || ''), photo: ph };
+        }
+        function refreshChatInfoBtn() {
+            const b = document.getElementById('chat-info-btn'); if (!b) return;
+            const m = chatInfoMeta();
+            if (m.kind === 'dm') { b.style.backgroundImage = `url('${thumbUrl(m.photo, 100) || m.photo}')`; b.textContent = ''; }
+            else if (m.kind === 'saved') { b.style.backgroundImage = ''; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"></path></svg>'; }
+            else { b.style.backgroundImage = ''; b.textContent = (m.name || 'Г').trim().charAt(0).toUpperCase(); }
+        }
+        function closeChatInfo() {
+            const sh = document.getElementById('chat-info-sheet'); if (!sh) return;
+            sh.classList.remove('show'); setTimeout(() => { try { sh.remove(); } catch (e) {} }, 280);
+        }
+        function chatInfoProfileItem(m) {
+            const id = m.id;
+            let it = people.find(x => x.id === id) || places.find(x => x.id === id);
+            if (it) return it;
+            const pp = firebaseProfilesCache && firebaseProfilesCache[id];
+            if (pp) return { id, type: 'person', name: pp.name || m.name, coords: pp.coords, photos: (pp.photos && pp.photos.length) ? pp.photos : [DEFAULT_AVATAR], avatar: pp.avatar || '', status: pp.status || '', about: pp.about || '', interests: pp.interests || '', stories: liveStories(pp.stories).filter(x => storyAllowedFor(x, id)) };
+            return { id, type: 'person', name: m.name, photos: [m.photo || DEFAULT_AVATAR], avatar: m.photo || '' };
+        }
+        function chatInfoGoTo(key) {
+            const li = document.querySelector('#chat-messages li[data-key="' + key + '"]'); if (!li) return;
+            li.scrollIntoView({ block: 'center', behavior: 'smooth' }); li.classList.add('msg-flash'); setTimeout(() => li.classList.remove('msg-flash'), 1800);
+        }
+        function openChatInfo() {
+            const old = document.getElementById('chat-info-sheet'); if (old) old.remove();
+            const m = chatInfoMeta();
+            const I = {
+                search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>',
+                bell: '<svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M10.3 21a2 2 0 0 0 3.4 0"/></svg>',
+                bellOff: DM_ICONS.bellOff, archive: DM_ICONS.archive, unarchive: DM_ICONS.unarchive,
+                user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"></path></svg>',
+                file: '<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path></svg>',
+                link: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg>',
+                mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>',
+                play: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"></path></svg>'
+            };
+            // Збираємо вкладення з уже завантаженої історії діалогу
+            const all = Object.keys(v2Cache || {}).map(k => ({ k, m: v2Cache[k] })).filter(o => o.m).sort((a, b) => (+b.m.timestamp || 0) - (+a.m.timestamp || 0));
+            const media = all.filter(o => (o.m.type === 'image' || o.m.type === 'video') && o.m.url);
+            const files = all.filter(o => o.m.type === 'file' && o.m.url);
+            const voices = all.filter(o => o.m.type === 'voice' && o.m.url);
+            const links = []; const seen = new Set();
+            all.forEach(o => {
+                if ((o.m.type || 'text') !== 'text' || !o.m.text) return;
+                (String(o.m.text).match(/(?:https?:\/\/|www\.)[^\s<>"']+/gi) || []).forEach(u => {
+                    const clean = u.replace(/[).,;!?]+$/, ''); if (seen.has(clean)) return; seen.add(clean);
+                    links.push({ k: o.k, url: /^www\./i.test(clean) ? 'https://' + clean : clean, ts: o.m.timestamp });
+                });
+            });
+            const fmtD = (ts) => ts ? new Date(+ts).toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' }) : '';
+            const tabs = [['media', 'Медіа', media.length], ['files', 'Файли', files.length], ['links', 'Посилання', links.length], ['voice', 'Голосові', voices.length]];
+            let tab = (tabs.find(t => t[2] > 0) || tabs[0])[0];
+
+            const sh = document.createElement('div'); sh.id = 'chat-info-sheet';
+            const card = document.createElement('div'); card.className = 'cis-card';
+            const grab = document.createElement('div'); grab.className = 'cis-grab';
+            grab.innerHTML = '<div class="cis-handle"></div><div class="cis-head"><div class="cis-av"></div><div class="cis-name"></div><div class="cis-sub"></div></div>';
+            const av = grab.querySelector('.cis-av');
+            if (m.kind === 'dm') av.style.backgroundImage = `url('${thumbUrl(m.photo, 200) || m.photo}')`;
+            else if (m.kind === 'saved') av.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"></path></svg>';
+            else av.textContent = (m.name || 'Г').trim().charAt(0).toUpperCase();
+            grab.querySelector('.cis-name').textContent = m.name; grab.querySelector('.cis-sub').textContent = m.sub || '';
+            card.appendChild(grab);
+
+            // Швидкі дії
+            const acts = document.createElement('div'); acts.className = 'cis-actions';
+            const addAct = (icon, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cis-act'; b.innerHTML = icon; const sp = document.createElement('span'); sp.textContent = label; b.appendChild(sp); b.addEventListener('click', () => { chatHaptic('light'); fn(); }); acts.appendChild(b); };
+            addAct(I.search, 'Пошук', () => { closeChatInfo(); setTimeout(v2SearchOpen, 240); });
+            const cid = m.kind === 'dm' ? m.id : (m.kind === 'group' ? m.id : null);
+            if (cid) {
+                const muted = isChatMuted(cid);
+                addAct(muted ? I.bell : I.bellOff, muted ? 'Звук' : 'Без звуку', () => { closeChatInfo(); setTimeout(() => openMuteSheet({ id: cid, name: m.name }), 240); });
+                const arch = chatArchived.has(cid);
+                addAct(arch ? I.unarchive : I.archive, arch ? 'З архіву' : 'Архів', () => { closeChatInfo(); setChatArchived({ id: cid, name: m.name }, !arch); });
+            }
+            if (m.kind === 'dm' && m.id) addAct(I.user, 'Профіль', () => { closeChatInfo(); const it = chatInfoProfileItem(m); setTimeout(() => { try { closeMessagesWindowIfOpen(); } catch (e) {} openIgProfile(it, false); }, 240); });
+            card.appendChild(acts);
+
+            // Вкладки та вміст
+            const tabsEl = document.createElement('div'); tabsEl.className = 'cis-tabs';
+            const body = document.createElement('div'); body.className = 'cis-body';
+            const row = (icon, title, sub, fn) => {
+                const r = document.createElement('div'); r.className = 'cis-row';
+                const ic = document.createElement('div'); ic.className = 'cis-ic'; ic.innerHTML = icon;
+                const rt = document.createElement('div'); rt.className = 'cis-rt'; const b = document.createElement('b'); b.textContent = title; const sp = document.createElement('span'); sp.textContent = sub || '';
+                rt.append(b, sp); r.append(ic, rt); r.addEventListener('click', fn); return r;
+            };
+            function renderBody() {
+                body.innerHTML = ''; body.scrollTop = 0;
+                const empty = (t) => { const e = document.createElement('div'); e.className = 'cis-empty'; e.textContent = t; body.appendChild(e); };
+                if (tab === 'media') {
+                    if (!media.length) return empty('Фото й відео тут ще немає');
+                    const grid = document.createElement('div'); grid.className = 'cis-grid';
+                    media.forEach(o => {
+                        const t = document.createElement('div'); t.className = 'cis-tile';
+                        if (o.m.type === 'video') { const v = document.createElement('video'); setVideoSrc(v, o.m.url); v.muted = true; v.playsInline = true; v.preload = 'metadata'; t.appendChild(v); const pl = document.createElement('div'); pl.className = 'play'; pl.innerHTML = I.play; t.appendChild(pl); }
+                        else t.style.backgroundImage = `url('${thumbUrl(o.m.url, 300) || o.m.url}')`;
+                        t.addEventListener('click', () => {
+                            closeChatInfo();
+                            setTimeout(() => {
+                                if (o.m.type === 'video') openStoryViewer([{ type: 'video', url: o.m.url, ts: o.m.timestamp || Date.now() }], 0, 'Відео', { showTime: false, autoAdvance: false });
+                                else openChatPhoto(o.m.url);
+                            }, 200);
+                        });
+                        grid.appendChild(t);
+                    });
+                    body.appendChild(grid);
+                } else if (tab === 'files') {
+                    if (!files.length) return empty('Файлів тут ще немає');
+                    files.forEach(o => body.appendChild(row(I.file, o.m.fileName || 'Файл', [o.m.fileSize ? formatFileSize(o.m.fileSize) : '', fmtD(o.m.timestamp)].filter(Boolean).join(' · '), () => window.open(o.m.url, '_blank'))));
+                } else if (tab === 'links') {
+                    if (!links.length) return empty('Посилань тут ще немає');
+                    links.forEach(l => { let host = l.url; try { host = new URL(l.url).hostname.replace(/^www\./, ''); } catch (e) {} body.appendChild(row(I.link, host, l.url.replace(/^https?:\/\//, ''), () => window.open(l.url, '_blank', 'noopener'))); });
+                } else {
+                    if (!voices.length) return empty('Голосових тут ще немає');
+                    voices.forEach(o => body.appendChild(row(I.mic, 'Голосове · ' + v2Fmt(o.m.dur), [o.m.senderId === myId ? 'Ви' : (m.name || ''), fmtD(o.m.timestamp)].filter(Boolean).join(' · '), () => { closeChatInfo(); setTimeout(() => chatInfoGoTo(o.k), 260); })));
+                }
+            }
+            tabs.forEach(([id, label, n]) => {
+                const b = document.createElement('button'); b.type = 'button'; b.className = 'cis-tab' + (id === tab ? ' active' : ''); b.dataset.t = id;
+                b.append(document.createTextNode(label)); if (n) { const sp = document.createElement('span'); sp.className = 'n'; sp.textContent = n; b.appendChild(sp); }
+                b.addEventListener('click', () => { if (tab === id) return; tab = id; chatHaptic('light'); tabsEl.querySelectorAll('.cis-tab').forEach(x => x.classList.toggle('active', x.dataset.t === id)); renderBody(); });
+                tabsEl.appendChild(b);
+            });
+            card.append(tabsEl, body); renderBody();
+
+            // Закриття: тап по затемненню або потягнути вниз за верхню частину
+            sh.appendChild(card);
+            sh.addEventListener('click', (e) => { if (e.target === sh) closeChatInfo(); });
+            let sy = 0, dy = 0, drag = false;
+            grab.addEventListener('pointerdown', (e) => { drag = true; sy = e.clientY; dy = 0; card.style.transition = 'none'; try { grab.setPointerCapture(e.pointerId); } catch (_) {} });
+            grab.addEventListener('pointermove', (e) => { if (!drag) return; dy = Math.max(0, e.clientY - sy); card.style.transform = 'translateY(' + dy + 'px)'; });
+            const up = () => { if (!drag) return; drag = false; card.style.transition = ''; if (dy > 90) { chatHaptic('light'); closeChatInfo(); } else { card.style.transform = ''; } };
+            grab.addEventListener('pointerup', up); grab.addEventListener('pointercancel', up);
+            document.body.appendChild(sh);
+            chatHaptic('light');
+            requestAnimationFrame(() => requestAnimationFrame(() => sh.classList.add('show')));
+        }
         function v2Wire(){
             const inp=document.getElementById('chat-msg-input'),row=inp.closest('.chat-input-row');
             inp.addEventListener('input',v2TypPing);
             setInterval(()=>row.classList.toggle('has-text',!!inp.value.trim()),250);
             v2InitRecButton();
-            const sb=document.createElement('button');sb.id='chat-search-btn';sb.type='button';sb.setAttribute('aria-label','Пошук у чаті');sb.innerHTML=v2Svg('search',20);
-            sb.addEventListener('click',e=>{e.stopPropagation();v2SearchOpen();});document.getElementById('dm-back-row').appendChild(sb);
+            // Замість лупи — аватарка співрозмовника: тап відкриває шторку з пошуком, медіа, файлами, посиланнями (як у Telegram)
+            const sb=document.createElement('button');sb.id='chat-info-btn';sb.type='button';sb.setAttribute('aria-label','Інформація про чат');
+            sb.addEventListener('click',e=>{e.stopPropagation();openChatInfo();});document.getElementById('dm-back-row').appendChild(sb);
+            refreshChatInfoBtn();
+            new MutationObserver(refreshChatInfoBtn).observe(document.getElementById('dm-back-name'),{childList:true,characterData:true,subtree:true});
             [['read','settings_read_receipts',true],['typing','settings_typing',true],['hide','settings_hide_on_map',false],['approx','settings_approx_loc',false],['motion','settings_reduce_motion',false],['bigtext','settings_big_text',false],['lang','settings_lang_en',false]]
                 .forEach(([id,key,def])=>initSettingsToggle(`settings-${id}-row`,`settings-${id}-toggle`,key,def));
             ['hide','approx'].forEach(k=>document.getElementById(`settings-${k}-row`).addEventListener('click',()=>{try{saveMyProfileToFirebase().catch(()=>{});}catch(_){}}));
@@ -13807,6 +13955,47 @@ const tileRefreshing = new Set();
     }
     .sv-menu-card, .sv-menu-cancel { background: rgba(38,38,40,0.46) !important; }
     </style>
+<style id="chat-info-sheet-css">
+/* Аватарка співрозмовника у шапці діалогу (замість лупи) */
+#dm-back-row #chat-info-btn { position: absolute; right: 14px; top: calc(20px + env(safe-area-inset-top, 0px) + 9px); transform: translateY(-50%); width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background-color: var(--sh-fill, rgba(120,120,128,0.16)); background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; color: var(--icon-color); font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 1px 6px rgba(0,0,0,0.18); -webkit-tap-highlight-color: transparent; }
+#dm-back-row #chat-info-btn:active { transform: translateY(-50%) scale(0.92); }
+#dm-back-row #chat-info-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+/* Шторка «Інформація про чат» */
+#chat-info-sheet { position: fixed; inset: 0; z-index: 2800; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,0); transition: background .25s ease; --cis-hair: rgba(120,120,128,0.22); }
+#chat-info-sheet.show { background: rgba(0,0,0,0.34); }
+#chat-info-sheet .cis-card { width: calc(100% - 20px); max-width: 420px; max-height: min(86vh, 660px); margin: 0 auto calc(10px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; border-radius: 30px; overflow: hidden; background: var(--sh-bg, rgba(255,255,255,0.8)); color: var(--sh-text, #1d1d1f); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%); border: 1px solid var(--sh-line, rgba(255,255,255,0.4)); box-shadow: 0 18px 50px rgba(0,0,0,0.3); transform: translateY(40px); opacity: 0; transition: transform .34s cubic-bezier(.22,1,.36,1), opacity .25s ease; }
+#chat-info-sheet.show .cis-card { transform: none; opacity: 1; }
+#chat-info-sheet .cis-grab { padding: 8px 16px 0; touch-action: none; flex-shrink: 0; }
+#chat-info-sheet .cis-handle { width: 32px; height: 4px; border-radius: 2px; background: rgba(120,120,128,0.4); margin: 0 auto 10px; }
+#chat-info-sheet .cis-head { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 0 14px; }
+#chat-info-sheet .cis-av { width: 78px; height: 78px; border-radius: 50%; background-color: var(--sh-fill, rgba(120,120,128,0.16)); background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 700; box-shadow: 0 4px 16px rgba(0,0,0,0.2); margin-bottom: 8px; }
+#chat-info-sheet .cis-av svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#chat-info-sheet .cis-name { font-size: 19px; font-weight: 650; letter-spacing: -0.2px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 20px; }
+#chat-info-sheet .cis-sub { font-size: 13px; color: var(--sh-sub, rgba(60,60,67,.6)); }
+#chat-info-sheet .cis-actions { display: flex; gap: 8px; padding: 0 14px 12px; flex-shrink: 0; }
+#chat-info-sheet .cis-act { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 11px 2px 9px; border: 0; border-radius: 18px; background: var(--sh-fill, rgba(120,120,128,0.12)); color: inherit; font: inherit; font-size: 11.5px; font-weight: 500; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#chat-info-sheet .cis-act:active { transform: scale(0.95); }
+#chat-info-sheet .cis-act svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#chat-info-sheet .cis-tabs { display: flex; gap: 2px; margin: 0 14px 10px; padding: 3px; border-radius: 14px; background: var(--sh-fill, rgba(120,120,128,0.12)); flex-shrink: 0; }
+#chat-info-sheet .cis-tab { flex: 1; min-width: 0; padding: 8px 2px; border: 0; border-radius: 11px; background: transparent; color: var(--sh-sub, rgba(60,60,67,.6)); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: background .2s ease, color .2s ease; }
+#chat-info-sheet .cis-tab .n { margin-left: 4px; font-size: 11px; opacity: .7; }
+#chat-info-sheet .cis-tab.active { background: rgba(255,255,255,0.92); color: #1d1d1f; font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+body.dark-theme #chat-info-sheet .cis-tab.active { background: rgba(255,255,255,0.16); color: #fff; box-shadow: none; }
+#chat-info-sheet .cis-body { flex: 1; min-height: 120px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 0 14px 14px; }
+#chat-info-sheet .cis-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+#chat-info-sheet .cis-tile { position: relative; aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden; background-color: var(--sh-fill, rgba(120,120,128,0.16)); background-size: cover; background-position: center; cursor: pointer; }
+#chat-info-sheet .cis-tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+#chat-info-sheet .cis-tile .play { position: absolute; right: 6px; bottom: 6px; width: 22px; height: 22px; border-radius: 50%; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
+#chat-info-sheet .cis-tile .play svg { width: 11px; height: 11px; fill: #fff; }
+#chat-info-sheet .cis-row { display: flex; align-items: center; gap: 12px; padding: 10px 2px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#chat-info-sheet .cis-row + .cis-row { background-image: linear-gradient(var(--cis-hair), var(--cis-hair)); background-repeat: no-repeat; background-size: calc(100% - 54px) 0.5px; background-position: 100% 0; }
+#chat-info-sheet .cis-ic { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 13px; background: var(--sh-fill, rgba(120,120,128,0.14)); display: flex; align-items: center; justify-content: center; }
+#chat-info-sheet .cis-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#chat-info-sheet .cis-rt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#chat-info-sheet .cis-rt b { font-size: 15px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#chat-info-sheet .cis-rt span { font-size: 12.5px; color: var(--sh-sub, rgba(60,60,67,.6)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#chat-info-sheet .cis-empty { padding: 34px 0 26px; text-align: center; font-size: 14px; color: var(--sh-sub, rgba(60,60,67,.6)); }
+</style>
 <style id="dm-swipe-actions">
 /* Свайпи по чатах: вправо — архів, вліво — «Без сповіщень» і «Видалити» */
 .dm-swipe { position: relative; overflow: hidden; border-radius: 999px; margin: 0 0 4px; width: 100%; flex-shrink: 0; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
