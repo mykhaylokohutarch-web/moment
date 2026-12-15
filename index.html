@@ -11705,11 +11705,10 @@ const tileRefreshing = new Set();
                     // Власний статус з «Редагувати профіль» показуємо в хмарці повністю, як його написано.
                     const rawStatus = String(e.status || '').trim();
                     const written = rawStatus && rawStatus !== 'Ще не заповнено';
-                    // Хмарка лише в тих, хто сам щось написав; розмір — як було спочатку.
-                    const ownStatus = (e.isMe && written) ? rawStatus : '';
-                    const vibe = ownStatus || (written ? shortVibeText(e.status) : '');
-                    if (vibe) {
-                        const bubble = document.createElement('div'); bubble.className = 'home-circle-msg' + (ownStatus ? ' full' : ''); bubble.innerText = vibe;
+                    // Хмарка в усіх, хто сам щось написав: однакова вузька ширина, до двох рядків.
+                    if (written) {
+                        const vibe = rawStatus.length > 17 ? rawStatus.slice(0, 16).trimEnd() + '…' : rawStatus;
+                        const bubble = document.createElement('div'); bubble.className = 'home-circle-msg'; bubble.innerText = vibe;
                         mini.appendChild(bubble);
                     }
                 }
@@ -13772,6 +13771,11 @@ body.sheet-hides-nav #bottom-nav { opacity: 0 !important; visibility: hidden !im
 #map.map-dark-mode .avatar-ring, body.dark-theme .avatar-ring { border-color: #fff !important; }
 /* Особиста сторінка (профіль): тонка рамка основного кольору */
 .ig-avatar, .ig-avatar.has-story { border: 2px solid var(--accent-main) !important; box-sizing: border-box !important; }
+</style>
+<style id="home-msg-same">
+/* Усі хмарки однієї ширини */
+#home-grid .home-circle-msg, #home-grid .home-circle-msg.full { width: 60px !important; min-width: 0 !important; max-width: 60px !important; text-align: center !important; white-space: normal !important; font-size: 9px !important; }
+#home-grid .home-circle-msg::after, #home-grid .home-circle-msg.full::after { left: 35% !important; }
 </style>
 <style id="ig-avatar-ring">
 /* Без сторі навколо аватарки профілю немає синьої обводки */
