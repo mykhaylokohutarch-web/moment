@@ -295,6 +295,22 @@
             document.addEventListener('focusout', function () {
                 setTimeout(function () { window.scrollTo(0, 0); setAppHeight(); }, 300);
             });
+            // iOS при відкритій клавіатурі зсуває видиму область вгору — екран лишав порожню білу/чорну смугу.
+            // Поки людина друкує, прив'язуємо весь застосунок до видимої області.
+            function trackVisualViewport() {
+                var vv = window.visualViewport; if (!vv) return;
+                var el = document.activeElement;
+                var typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+                var off = typing ? vv.offsetTop : 0;
+                document.body.style.transform = off > 0.5 ? 'translateY(' + off + 'px)' : '';
+                if (!typing) document.body.style.transform = '';
+            }
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('scroll', trackVisualViewport);
+                window.visualViewport.addEventListener('resize', function () { setAppHeight(); trackVisualViewport(); });
+            }
+            document.addEventListener('focusin', function () { setAppHeight(); setTimeout(function () { setAppHeight(); trackVisualViewport(); }, 120); });
+            document.addEventListener('focusout', function () { setTimeout(trackVisualViewport, 350); });
             setAppHeight();
             // Повторні заміри одразу після старту/оновлення — доки WebKit/Telegram остаточно визначить розмір вікна
             [30, 100, 250, 500, 1000, 2000, 4000].forEach(function (t) { setTimeout(setAppHeight, t); });
