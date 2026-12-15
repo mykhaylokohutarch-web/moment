@@ -3668,9 +3668,11 @@ body.dark-theme #search-results { background: rgba(28,28,30,.96); color: #fff; b
                 </div>
             </div>
             <div class="so-tabs" id="so-tabs">
-                <button type="button" class="so-tab active" data-p="text">Текст</button>
-                <button type="button" class="so-tab" data-p="emoji">Емодзі</button>
-                <button type="button" class="so-tab" data-p="vis">Доступ</button>
+                <button type="button" class="so-tab" data-p="text" aria-label="Текст"><b>Aa</b></button>
+                <button type="button" class="so-tab" data-p="emoji" aria-label="Емодзі"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.2a4.2 4.2 0 0 0 7 0M9 9.6h.01M15 9.6h.01"/></svg></button>
+                <button type="button" class="so-tab" data-p="music" aria-label="Музика"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2.4"/><circle cx="17" cy="16" r="2.4"/></svg></button>
+                <button type="button" class="so-tab" data-p="tag" aria-label="Позначка"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.8"/><path d="M15.8 12v1.4a2.6 2.6 0 0 0 5.2 0V12a9 9 0 1 0-3.6 7.2"/></svg></button>
+                <button type="button" class="so-tab" data-p="vis" aria-label="Доступ"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
             </div>
             <div class="so-panels">
                 <div class="so-panel active" data-p="text">
@@ -3694,6 +3696,14 @@ body.dark-theme #search-results { background: rgba(28,28,30,.96); color: #fff; b
                 <div class="so-panel" data-p="emoji">
                     <div id="so-emo-cats"></div>
                     <div id="so-emoji-grid"></div>
+                </div>
+                <div class="so-panel" data-p="music">
+                    <input id="so-music-q" class="so-search" placeholder="Пошук музики" autocomplete="off" enterkeyhint="search">
+                    <div id="so-music-list" class="so-list"></div>
+                </div>
+                <div class="so-panel" data-p="tag">
+                    <input id="so-tag-q" class="so-search" placeholder="Людина або заклад" autocomplete="off">
+                    <div id="so-tag-list" class="so-list"></div>
                 </div>
                 <div class="so-panel" data-p="vis">
                     <div class="so-label">Хто бачить</div>
@@ -9060,16 +9070,25 @@ const tileRefreshing = new Set();
             showCat(names[0]);
             const tabs = sh.querySelectorAll('#so-tabs .so-tab'), panels = sh.querySelectorAll('.so-panel');
             tabs.forEach(tb => tb.addEventListener('click', () => {
+                // Повторний дотик до активної іконки згортає панель (як в Instagram)
+                if (tb.classList.contains('active') && !sh.classList.contains('so-collapsed')) {
+                    sh.classList.add('so-collapsed'); tb.classList.remove('active');
+                    try { document.activeElement && document.activeElement.blur(); } catch (e) {}
+                    return;
+                }
+                sh.classList.remove('so-collapsed');
                 tabs.forEach(x => x.classList.toggle('active', x === tb));
                 panels.forEach(pn => pn.classList.toggle('active', pn.dataset.p === tb.dataset.p));
-                if (tb.dataset.p !== 'text') { try { document.getElementById('so-text').blur(); } catch (e) {} }
+                const focusId = { text: 'so-text', music: 'so-music-q', tag: 'so-tag-q' }[tb.dataset.p];
+                if (focusId) setTimeout(() => { try { document.getElementById(focusId).focus(); } catch (e) {} }, 60);
+                else { try { document.activeElement && document.activeElement.blur(); } catch (e) {} }
             }));
         }
         function openStoryOptions(preview) {
             return new Promise(res => {
                 const sh = document.getElementById('story-opts-sheet'), t = document.getElementById('so-text');
                 buildStoryEditorUI(sh);
-                sh.querySelectorAll('#so-tabs .so-tab')[0].click(); // завжди починаємо з вкладки «Текст»
+                sh.classList.add('so-collapsed'); sh.querySelectorAll('#so-tabs .so-tab').forEach(x => x.classList.remove('active')); // починаємо з чистої картинки
                 // Шторка завжди займає лише ВИДИМУ область (над клавіатурою), тож превʼю сторі не виїжджає з екрана
                 const vv = window.visualViewport;
                 const fit = () => {
@@ -9088,7 +9107,7 @@ const tileRefreshing = new Set();
                 // --- превʼю сторі з текстом, який можна перетягувати ---
                 const stage = document.getElementById('so-stage'), media = document.getElementById('so-stage-media'), txt = document.getElementById('so-stage-text');
                 const tools = document.getElementById('so-text-tools');
-                const st = { font: 'classic', color: '#ffffff', bg: true, x: 50, y: 42 };
+                const st = { font: 'classic', color: '#ffffff', bg: true, x: 50, y: 36 };
                 // --- емодзі-стікери: додаються тапом, перетягуються, змінюють розмір, видаляються ---
                 stage.querySelectorAll('.so-sticker').forEach(n => n.remove());
                 const stickers = []; let selSt = null;
@@ -9096,14 +9115,15 @@ const tileRefreshing = new Set();
                 const stScale = () => stage.clientWidth / Math.max(320, Math.min(window.innerWidth, 480));
                 const paintSticker = (it) => {
                     it.el.style.left = it.x + '%'; it.el.style.top = it.y + '%';
-                    it.el.style.fontSize = (44 * it.s * stScale()) + 'px';
+                    it.el.style.fontSize = ((it.k === 'tag' ? 17 : 44) * it.s * stScale()) + 'px';
                     it.el.classList.toggle('sel', it === selSt);
                 };
                 const selectSticker = (it) => { selSt = it; stickers.forEach(paintSticker); stCtl.style.display = it ? 'flex' : 'none'; };
-                const addSticker = (emo) => {
+                const addSticker = (emo, extra) => {
                     if (stickers.length >= 8) return;
-                    const el = document.createElement('div'); el.className = 'so-sticker'; el.textContent = emo;
+                    const el = document.createElement('div'); el.className = 'so-sticker' + (extra && extra.k === 'tag' ? ' so-tag' : ''); el.textContent = emo;
                     const it = { e: emo, x: 50, y: 50, s: 1, el };
+                    if (extra) Object.assign(it, extra);
                     let d = null;
                     el.onpointerdown = (ev) => {
                         selectSticker(it);
@@ -9129,6 +9149,66 @@ const tileRefreshing = new Set();
                     selSt.el.remove(); stickers.splice(stickers.indexOf(selSt), 1); selectSticker(null);
                 };
                 stage.onpointerdown = (ev) => { if (ev.target === stage || ev.target === media) selectSticker(null); };
+
+                // --- музика (30-секундні фрагменти з iTunes) ---
+                let music = null, musicAud = null;
+                const stopMusicPreview = () => { if (musicAud) { try { musicAud.pause(); } catch (_) {} musicAud = null; } };
+                const chip = document.createElement('div'); chip.className = 'so-music-chip'; chip.style.display = 'none'; stage.appendChild(chip);
+                const setMusic = (m) => {
+                    stopMusicPreview(); music = m;
+                    if (!m) { chip.style.display = 'none'; return; }
+                    chip.innerHTML = ''; const tt = document.createElement('span'); tt.textContent = '♪ ' + m.t + ' · ' + m.a;
+                    const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.onclick = () => setMusic(null);
+                    chip.append(tt, x); chip.style.display = 'flex';
+                    try { musicAud = new Audio(m.u); musicAud.loop = true; musicAud.volume = 0.8; musicAud.play().catch(() => {}); } catch (_) {}
+                };
+                const mq = document.getElementById('so-music-q'), ml = document.getElementById('so-music-list'); let mTimer = 0, mSeq = 0;
+                mq.value = ''; ml.innerHTML = '<div class="so-empty">Знайдіть пісню за назвою або виконавцем</div>';
+                mq.oninput = () => {
+                    clearTimeout(mTimer); const q = mq.value.trim();
+                    if (q.length < 2) { ml.innerHTML = '<div class="so-empty">Знайдіть пісню за назвою або виконавцем</div>'; return; }
+                    mTimer = setTimeout(async () => {
+                        const my = ++mSeq; ml.innerHTML = '<div class="so-empty">Шукаю…</div>';
+                        try {
+                            const r = await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=15&term=' + encodeURIComponent(q));
+                            const d = await r.json(); if (my !== mSeq) return;
+                            const rows = (d.results || []).filter(x => x.previewUrl);
+                            ml.innerHTML = '';
+                            if (!rows.length) { ml.innerHTML = '<div class="so-empty">Нічого не знайдено</div>'; return; }
+                            rows.forEach(x => {
+                                const row = document.createElement('button'); row.type = 'button'; row.className = 'so-row-item';
+                                const im = document.createElement('i'); im.style.backgroundImage = 'url("' + String(x.artworkUrl60 || '').replace(/"/g, '') + '")';
+                                const tx = document.createElement('span'); const a = document.createElement('b'); a.textContent = x.trackName; const b = document.createElement('small'); b.textContent = x.artistName; tx.append(a, b);
+                                row.append(im, tx);
+                                row.onclick = () => { setMusic({ t: String(x.trackName).slice(0, 40), a: String(x.artistName).slice(0, 30), u: x.previewUrl, c: x.artworkUrl60 || '' }); sh.classList.add('so-collapsed'); sh.querySelectorAll('#so-tabs .so-tab').forEach(z => z.classList.remove('active')); try { mq.blur(); } catch (_) {} };
+                                ml.appendChild(row);
+                            });
+                        } catch (e) { if (my === mSeq) ml.innerHTML = '<div class="so-empty">Не вдалося завантажити музику. Перевірте з’єднання</div>'; }
+                    }, 380);
+                };
+                // --- позначки: людина або заклад ---
+                const tq = document.getElementById('so-tag-q'), tl = document.getElementById('so-tag-list');
+                const tagItems = () => {
+                    const out = new Map();
+                    places.forEach(p => out.set(p.id, p)); people.forEach(p => out.set(p.id, p));
+                    Object.keys(firebaseProfilesCache || {}).forEach(id => { const pp = firebaseProfilesCache[id]; if (pp && pp.name && !out.has(id)) out.set(id, { id, type: 'person', name: pp.name, avatar: pp.avatar || '' }); });
+                    return [...out.values()];
+                };
+                const renderTags = () => {
+                    const q = tq.value.trim().toLowerCase(); tl.innerHTML = '';
+                    if (!q) { tl.innerHTML = '<div class="so-empty">Почніть вводити імʼя або назву закладу</div>'; return; }
+                    const found = tagItems().filter(x => x.id !== myId && String(x.name || '').toLowerCase().includes(q)).slice(0, 12);
+                    if (!found.length) { tl.innerHTML = '<div class="so-empty">Нічого не знайдено</div>'; return; }
+                    found.forEach(x => {
+                        const row = document.createElement('button'); row.type = 'button'; row.className = 'so-row-item';
+                        const im = document.createElement('i'); const u = avOf(x); im.style.backgroundImage = 'url("' + ((u && !isHeroVideoUrl(u) && u) || DEFAULT_AVATAR) + '")'; im.style.borderRadius = '50%';
+                        const tx = document.createElement('span'); const a = document.createElement('b'); a.textContent = x.name; const b = document.createElement('small'); b.textContent = x.type === 'place' ? 'Заклад' : 'Людина'; tx.append(a, b);
+                        row.append(im, tx);
+                        row.onclick = () => { addSticker((x.type === 'place' ? '📍 ' : '@') + String(x.name).slice(0, 24), { k: 'tag', id: x.id }); tq.value = ''; sh.classList.add('so-collapsed'); sh.querySelectorAll('#so-tabs .so-tab').forEach(z => z.classList.remove('active')); try { tq.blur(); } catch (_) {} };
+                        tl.appendChild(row);
+                    });
+                };
+                tq.value = ''; tq.oninput = renderTags; renderTags();
                 let objUrl = null;
                 media.innerHTML = ''; media.style.backgroundImage = '';
                 if (preview && preview.type === 'photo' && preview.url) {
@@ -9191,11 +9271,12 @@ const tileRefreshing = new Set();
                 const endDrag = () => { drag = null; };
                 txt.onpointerup = endDrag; txt.onpointercancel = endDrag;
 
-                const close = (r) => { sh.style.display = 'none'; t.oninput = null; if (vv) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); } window.removeEventListener('resize', fit); sh.style.top = ''; sh.style.height = ''; stage.querySelectorAll('.so-sticker').forEach(n => n.remove()); if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (_) {} } media.innerHTML = ''; res(r); };
+                const close = (r) => { sh.style.display = 'none'; t.oninput = null; if (vv) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); } window.removeEventListener('resize', fit); sh.style.top = ''; sh.style.height = ''; stage.querySelectorAll('.so-sticker, .so-music-chip').forEach(n => n.remove()); stopMusicPreview(); mq.oninput = null; tq.oninput = null; if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (_) {} } media.innerHTML = ''; res(r); };
                 document.getElementById('so-publish').onclick = () => {
                     const text = t.value.trim().slice(0, 80);
                     const r = { text, vis, noReply: !document.getElementById('so-replies').checked, keep: document.getElementById('so-keep').checked };
-                    if (stickers.length) r.stickers = stickers.map(it => ({ e: it.e, x: Math.round(it.x * 10) / 10, y: Math.round(it.y * 10) / 10, s: Math.round(it.s * 100) / 100 }));
+                    if (stickers.length) r.stickers = stickers.map(it => Object.assign({ e: it.e, x: Math.round(it.x * 10) / 10, y: Math.round(it.y * 10) / 10, s: Math.round(it.s * 100) / 100 }, it.k === 'tag' ? { k: 'tag', id: it.id } : {}));
+                    if (music) r.music = { t: music.t, a: music.a, u: music.u, c: music.c };
                     if (text) r.textStyle = { font: st.font, color: st.color, bg: st.bg, x: Math.round(st.x * 10) / 10, y: Math.round(st.y * 10) / 10 };
                     close(r);
                 };
@@ -9211,7 +9292,7 @@ const tileRefreshing = new Set();
             const entry = { type, url, ts: Date.now(), exp: Date.now() + storyDurationH * 3600000 };
             if (frame) entry.frame = frame;
             if (circle) entry.circle = circle;
-            if (opts) { if (opts.text) { entry.text = opts.text; if (opts.textStyle) entry.textStyle = opts.textStyle; } if (opts.stickers && opts.stickers.length) entry.stickers = opts.stickers; if (opts.vis === 'friends') entry.vis = 'friends'; if (opts.noReply) entry.noReply = true; if (opts.keep) entry.keep = true; }
+            if (opts) { if (opts.text) { entry.text = opts.text; if (opts.textStyle) entry.textStyle = opts.textStyle; } if (opts.stickers && opts.stickers.length) entry.stickers = opts.stickers; if (opts.music && opts.music.u) entry.music = opts.music; if (opts.vis === 'friends') entry.vis = 'friends'; if (opts.noReply) entry.noReply = true; if (opts.keep) entry.keep = true; }
             myProfile.stories = liveStories(myProfile.stories);
             myProfile.stories.push(entry);
             if (myProfile.stories.length > 10) myProfile.stories = myProfile.stories.slice(-10);
@@ -9639,6 +9720,19 @@ const tileRefreshing = new Set();
                 el.style.left = cx + 'px'; el.style.top = cy + 'px';
             });
         }
+        // Музика сторі: програється, поки сторі на екрані; зупиняється при переході чи закритті.
+        function svStopMusic() {
+            if (window.__svAud) { try { window.__svAud.pause(); } catch (_) {} window.__svAud = null; }
+            const root = document.getElementById('story-viewer'); if (root) root.querySelectorAll('.sv-music').forEach(n => n.remove());
+        }
+        function svApplyMusic(meta) {
+            svStopMusic();
+            const m = meta && meta.music; const root = document.getElementById('story-viewer');
+            if (!m || !root || typeof m.u !== 'string' || !/^https:\/\/[a-z0-9.-]*(mzstatic\.com|itunes\.apple\.com)\//i.test(m.u)) return;
+            try { const a = new Audio(m.u); a.loop = true; a.volume = 0.8; window.__svAud = a; a.play().catch(() => {}); } catch (_) {}
+            const c = document.createElement('div'); c.className = 'sv-music'; c.textContent = '♪ ' + String(m.t || '').slice(0, 40) + (m.a ? ' · ' + String(m.a).slice(0, 30) : '');
+            root.appendChild(c);
+        }
         // Емодзі-стікери, які автор розмістив на сторі.
         function svApplyStickers(meta) {
             const root = document.getElementById('story-viewer'); if (!root) return;
@@ -9646,11 +9740,21 @@ const tileRefreshing = new Set();
             const list = (meta && Array.isArray(meta.stickers)) ? meta.stickers.slice(0, 8) : [];
             list.forEach(it => {
                 if (!it || typeof it.e !== 'string') return;
-                const el = document.createElement('div'); el.className = 'sv-sticker'; el.textContent = it.e.slice(0, 8);
+                const isTag = it.k === 'tag';
+                const el = document.createElement('div'); el.className = 'sv-sticker' + (isTag ? ' sv-tag' : ''); el.textContent = it.e.slice(0, isTag ? 30 : 8);
                 const x = isFinite(it.x) ? Number(it.x) : 50, y = isFinite(it.y) ? Number(it.y) : 50, k = isFinite(it.s) ? Math.min(3, Math.max(0.5, Number(it.s))) : 1;
-                el.style.left = x + '%'; el.style.top = y + '%'; el.style.fontSize = (44 * k) + 'px';
+                el.style.left = x + '%'; el.style.top = y + '%'; el.style.fontSize = ((isTag ? 17 : 44) * k) + 'px';
+                if (isTag && it.id) {
+                    el.addEventListener('click', (ev) => {
+                        ev.stopPropagation();
+                        const target = people.find(z => z.id === it.id) || places.find(z => z.id === it.id);
+                        if (!target) return;
+                        closeStoryViewer(); setTimeout(() => { try { openIgProfile(target, false); } catch (_) {} }, 60);
+                    });
+                }
                 root.appendChild(el);
             });
+            svApplyMusic(meta);
         }
         function playStoryAt(idx) {
             clearTimeout(storyViewerTimer);
@@ -9759,7 +9863,7 @@ const tileRefreshing = new Set();
             openIgProfile(ent.id === myId ? getMyProfileItem() : ent, ent.id === myId);
         });
         function closeStoryViewer() {
-            clearTimeout(storyViewerTimer);
+            clearTimeout(storyViewerTimer); try { svStopMusic(); } catch (_) {}
             const svMenu = document.getElementById('story-viewer-menu'); svMenu.style.display = 'none'; svMenu.innerHTML = '';
             document.getElementById('story-viewer-media').innerHTML = '';
             document.getElementById('story-viewer').style.display = 'none'; document.getElementById('story-viewer').classList.remove('sv-pending');
@@ -14616,32 +14720,37 @@ body.dark-theme #story-opts-sheet .so-tab.active { background: rgba(255,255,255,
 #story-opts-sheet .so-switch + .so-switch { background-image: linear-gradient(rgba(120,120,128,0.22), rgba(120,120,128,0.22)); background-repeat: no-repeat; background-size: 100% 0.5px; background-position: center top; }
 </style>
 <style id="story-ig">
-/* Редактор сторі в стилі Instagram: фото на весь екран, текст пишеться просто на ньому, мінімум елементів */
+/* Редактор сторі в стилі Instagram: картинка на весь екран, внизу таблетка з інструментами */
 #story-opts-sheet { --sh-text: #fff; --sh-sub: rgba(255,255,255,.62); --sh-fill: rgba(255,255,255,.14); --sh-bg: #000; background: #000; backdrop-filter: none; -webkit-backdrop-filter: none; align-items: stretch; }
 #story-opts-sheet .story-add-card { position: absolute; inset: 0; width: 100%; max-width: 480px; height: 100%; max-height: none; margin: 0 auto; padding: 0; border-radius: 0; background: transparent; overflow: hidden; display: block; box-shadow: none; }
 #story-opts-sheet .story-add-card::before { display: none; }
 #story-opts-sheet .so-stage-wrap { position: absolute; inset: 0; padding: 0; display: block; z-index: 0; }
 #story-opts-sheet #so-stage { position: absolute; inset: 0; width: 100%; height: 100% !important; aspect-ratio: auto; border-radius: 0; box-shadow: none; background: #000; }
-#story-opts-sheet #so-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(0,0,0,.38), transparent 22%, transparent 55%, rgba(0,0,0,.5)); }
+#story-opts-sheet #so-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(0,0,0,.34), transparent 20%, transparent 62%, rgba(0,0,0,.42)); }
 #story-opts-sheet #so-stage-text, #story-opts-sheet .so-sticker { z-index: 2; }
-/* верхня смуга: ✕, три іконки, «Опублікувати» */
+#story-opts-sheet .so-tag, .sv-tag { padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,.92); color: #111; font-weight: 700; white-space: nowrap; font-family: -apple-system, system-ui, sans-serif; line-height: 1.2; }
+.sv-tag { pointer-events: auto; cursor: pointer; }
+/* верх: ✕ і «Опублікувати» */
 #story-opts-sheet .so-bar { position: absolute; z-index: 8; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; padding: 0; gap: 8px; pointer-events: none; }
 #story-opts-sheet .so-bar > * { pointer-events: auto; }
 #story-opts-sheet .so-title { display: none; }
 #story-opts-sheet #so-cancel { width: 40px; height: 40px; background: rgba(0,0,0,.38); color: #fff; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 #story-opts-sheet #so-publish { padding: 11px 18px; font-size: 14px; font-weight: 600; background: #fff; color: #000; }
-#story-opts-sheet .so-tabs { position: absolute; z-index: 9; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 60px; right: auto; margin: 0; width: max-content; padding: 0; gap: 8px; background: transparent; }
-#story-opts-sheet .so-tab { width: 40px; height: 40px; padding: 0; flex: none; font-size: 0; border-radius: 50%; background: rgba(0,0,0,.38); color: #fff; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center; box-shadow: none; }
-#story-opts-sheet .so-tab::before { font-size: 17px; line-height: 1; font-weight: 700; color: #fff; }
-#story-opts-sheet .so-tab[data-p="text"]::before { content: "Aa"; }
-#story-opts-sheet .so-tab[data-p="emoji"]::before { content: "☺"; font-size: 22px; font-weight: 400; }
-#story-opts-sheet .so-tab[data-p="vis"]::before { content: "\2699\FE0E"; font-size: 21px; font-weight: 400; }
-#story-opts-sheet .so-tab.active, body.dark-theme #story-opts-sheet .so-tab.active { background: #fff; box-shadow: none; }
-#story-opts-sheet .so-tab.active::before { color: #000; }
-/* нижня панель — над клавіатурою, напівпрозора, нічого не закриває вгорі */
-#story-opts-sheet .so-panels { position: absolute; z-index: 7; left: 0; right: 0; bottom: 0; max-height: 46%; padding: 12px 14px calc(env(safe-area-inset-bottom, 0px) + 10px); background: rgba(14,14,16,.62); -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); border-radius: 22px 22px 0 0; }
-#story-opts-sheet #so-text { background: rgba(255,255,255,.12); color: #fff; padding: 12px 16px; border-radius: 999px; font-size: 16px; text-align: center; }
-#story-opts-sheet #so-text::placeholder { color: rgba(255,255,255,.5); }
+.so-music-chip { position: absolute; z-index: 4; top: calc(env(safe-area-inset-top, 0px) + 60px); left: 12px; max-width: calc(100% - 24px); display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 13px; border-radius: 999px; background: rgba(0,0,0,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; font-size: 13px; }
+.so-music-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.so-music-chip button { flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.22); color: #fff; font-size: 11px; }
+.sv-music { position: absolute; z-index: 30; top: calc(env(safe-area-inset-top, 0px) + 62px); left: 12px; max-width: calc(100% - 24px); padding: 6px 13px; border-radius: 999px; background: rgba(0,0,0,.42); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+/* таблетка з інструментами внизу */
+#story-opts-sheet .so-tabs { position: absolute; z-index: 9; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); left: 50%; transform: translateX(-50%); margin: 0; width: max-content; padding: 6px; gap: 4px; border-radius: 999px; background: rgba(24,24,27,.62); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); border: 1px solid rgba(255,255,255,.10); }
+#story-opts-sheet .so-tab { width: 48px; height: 44px; padding: 0; flex: none; border-radius: 999px; background: transparent; color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: none; font-size: 0; }
+#story-opts-sheet .so-tab svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#story-opts-sheet .so-tab b { font-size: 17px; font-weight: 700; letter-spacing: -.3px; }
+#story-opts-sheet .so-tab.active, body.dark-theme #story-opts-sheet .so-tab.active { background: #fff; color: #000; box-shadow: none; }
+/* панель інструмента — над таблеткою */
+#story-opts-sheet .so-panels { position: absolute; z-index: 7; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 72px); max-height: 46%; padding: 12px 14px 12px; background: rgba(14,14,16,.66); -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); border-radius: 22px; }
+#story-opts-sheet.so-collapsed .so-panels { display: none; }
+#story-opts-sheet #so-text, #story-opts-sheet .so-search { width: 100%; box-sizing: border-box; border: 0; outline: none; background: rgba(255,255,255,.12); color: #fff; padding: 12px 16px; border-radius: 999px; font-size: 16px; text-align: center; }
+#story-opts-sheet #so-text::placeholder, #story-opts-sheet .so-search::placeholder { color: rgba(255,255,255,.5); }
 #story-opts-sheet .so-hint { display: none; }
 #story-opts-sheet #so-text-tools { padding-top: 10px; }
 #story-opts-sheet .so-frow { margin: 0 -14px; padding: 2px 14px 4px; gap: 6px; }
@@ -14654,14 +14763,23 @@ body.dark-theme #story-opts-sheet .so-tab.active { background: rgba(255,255,255,
 #story-opts-sheet .so-crow { padding: 4px 0 2px; }
 #story-opts-sheet .so-cdot { width: 26px; height: 26px; min-width: 26px; border: 2px solid rgba(255,255,255,.7); }
 #story-opts-sheet .so-cdot.active { box-shadow: 0 0 0 2px #000, 0 0 0 3.5px #fff; }
+#story-opts-sheet .so-list { max-height: 34vh; overflow-y: auto; -webkit-overflow-scrolling: touch; margin-top: 8px; }
+#story-opts-sheet .so-row-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 4px; border: 0; background: transparent; color: #fff; text-align: left; font: inherit; border-radius: 14px; }
+#story-opts-sheet .so-row-item:active { background: rgba(255,255,255,.12); }
+#story-opts-sheet .so-row-item i { flex: none; width: 42px; height: 42px; border-radius: 8px; background-size: cover; background-position: center; background-color: rgba(255,255,255,.14); }
+#story-opts-sheet .so-row-item span { min-width: 0; display: flex; flex-direction: column; }
+#story-opts-sheet .so-row-item b { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#story-opts-sheet .so-row-item small { font-size: 12px; color: rgba(255,255,255,.6); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#story-opts-sheet .so-empty { padding: 18px 8px; text-align: center; font-size: 14px; color: rgba(255,255,255,.55); }
 #story-opts-sheet .so-panel[data-p="vis"] .so-label { color: rgba(255,255,255,.6); }
 #story-opts-sheet .so-row .so-chip { background: rgba(255,255,255,.12); color: #fff; }
 #story-opts-sheet .story-add-card .so-chip.active { background: #fff; color: #000; }
 #story-opts-sheet .so-switch { color: #fff; }
 #story-opts-sheet .so-switch + .so-switch { background-image: none; }
 #story-opts-sheet .so-switch input:checked { background: #34c759; }
-#story-opts-sheet #so-st-ctl { top: calc(env(safe-area-inset-top, 0px) + 60px); bottom: auto; z-index: 9; }
+#story-opts-sheet #so-st-ctl { top: calc(env(safe-area-inset-top, 0px) + 60px); bottom: auto; right: 12px; left: auto; transform: none; z-index: 9; }
 #story-opts-sheet #so-emo-cats button.active { background: rgba(255,255,255,.18); }
+#story-opts-sheet #so-emoji-grid { max-height: 34vh; overflow-y: auto; }
 </style>
 </body>
 </html>
