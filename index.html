@@ -5355,6 +5355,17 @@ const tileRefreshing = new Set();
         let footRouteReqId = 0;
 
         // Клік по будь-якій іншій іконці під час режиму вибору — прокладає найкоротший пішохідний маршрут (діє лише в радіусі 4 км)
+        // Плавно масштабує карту так, щоб увесь маршрут було видно (з відступом під панелі).
+        // Повторюємо після короткої паузи: коли екран щойно перемкнувся на карту, її розмір ще не встановився.
+        function fitRouteSmooth(layer, reqId) {
+            const fit = () => {
+                if (!layer || !map.hasLayer(layer)) return;
+                map.invalidateSize();
+                map.fitBounds(layer.getBounds(), { paddingTopLeft: [60, 110], paddingBottomRight: [60, 230], maxZoom: 18, animate: true, duration: 0.7, easeLinearity: 0.25 });
+            };
+            fit();
+            setTimeout(() => { if (reqId === undefined || reqId === footRouteReqId) fit(); }, 450);
+        }
         async function buildWalkingRoute(fromCoords, toCoords, toId) {
             routeSelecting = false;
             if (navActive) navStop({ keepBearing: true });
@@ -5376,7 +5387,7 @@ const tileRefreshing = new Set();
             const reqId = ++footRouteReqId;
             if (routeLine) map.removeLayer(routeLine);
             routeLine = L.polyline([fromCoords, toCoords], { color: '#ff2d78', weight: 4, opacity: 0.55, dashArray: '6 8', renderer: routeRenderer, interactive: false, noClip: true }).addTo(map);
-            map.fitBounds(routeLine.getBounds(), { padding: [70, 90] });
+            fitRouteSmooth(routeLine, reqId);
             try {
                 const route = await fetchFootRoute(fromCoords, toCoords);
                 if (reqId !== footRouteReqId) return; // за цей час почали інший маршрут
@@ -5384,7 +5395,7 @@ const tileRefreshing = new Set();
                 const coords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
                 if (routeLine) map.removeLayer(routeLine);
                 routeLine = L.polyline(coords, { color: '#ff2d78', weight: 5, opacity: 0.9, lineCap: 'round', lineJoin: 'round', renderer: routeRenderer, interactive: false, noClip: true }).addTo(map);
-                map.fitBounds(routeLine.getBounds(), { padding: [70, 90] });
+                fitRouteSmooth(routeLine, reqId);
                 const km = (data.routes[0].distance / 1000).toFixed(1);
                 const mins = Math.max(1, Math.round(data.routes[0].duration / 60));
                 showRouteInfo(`Пішки: ${km} км · ~${mins} хв`);
@@ -5396,7 +5407,7 @@ const tileRefreshing = new Set();
                 if (reqId !== footRouteReqId) return;
                 if (routeLine) map.removeLayer(routeLine);
                 routeLine = L.polyline([fromCoords, toCoords], { color: '#ff2d78', weight: 4, opacity: 0.85, dashArray: '6 8', renderer: routeRenderer, interactive: false, noClip: true }).addTo(map);
-                map.fitBounds(routeLine.getBounds(), { padding: [70, 90] });
+                fitRouteSmooth(routeLine, reqId);
                 showRouteInfo('Маршрут показано приблизно (немає з’єднання з сервісом маршрутів)');
                 navLast = null; hideNavStartPanel();
             }
@@ -7218,10 +7229,13 @@ const tileRefreshing = new Set();
             if(p){f.append(x.slice(p));n.replaceWith(f);}});}
         function v2Find(q){
             v2Unmark();v2S={hits:[],i:0,q:q.trim().toLowerCase()};const c=document.querySelector('#chat-search-bar .cnt');
-            if(v2S.q.length<2){c.textContent='';return;}
+            if(v2S.q.length<1){c.textContent='';return;}
             const ul=document.getElementById('chat-messages');
-            Object.keys(v2Cache).map(k=>({k,m:v2Cache[k]})).filter(o=>o.m&&((o.m.text||'')+' '+(o.m.fileName||'')).toLowerCase().includes(v2S.q))
-                .sort((a,b)=>(+a.m.timestamp||0)-(+b.m.timestamp||0)).forEach(o=>{const li=ul.querySelector(`li[data-key="${o.k}"]`);if(li)v2S.hits.push(li);});
+            // Шукаємо прямо по тексту повідомлень цього діалогу.
+            ul.querySelectorAll('li[data-key]').forEach(li=>{
+                const t=[...li.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue).join(' ').toLowerCase();
+                const m=v2Cache[li.dataset.key];const f=m?((m.text||'')+' '+(m.fileName||'')).toLowerCase():'';
+                if(t.includes(v2S.q)||f.includes(v2S.q))v2S.hits.push(li);});
             v2S.hits.forEach(v2Mark);v2S.i=v2S.hits.length;v2Go(-1);
         }
         function v2Go(d){
@@ -13773,6 +13787,16 @@ const tileRefreshing = new Set();
                 window.closeProfile();
             }
         }
+        // Відкритий діалог: нижній пошук шукає лише в цьому діалозі й не вертає в меню чатів.
+        document.addEventListener('click', (e) => {
+            const nav = e.target.closest && e.target.closest('#nav-search');
+            if (!nav) return;
+            const sb = document.getElementById('profile-sidebar');
+            const thread = sb.classList.contains('active') && sb.classList.contains('chat-mode') && document.getElementById('chat-container').classList.contains('in-thread');
+            if (!thread) return;
+            e.stopPropagation(); e.preventDefault();
+            v2SearchOpen();
+        }, true);
         document.getElementById('nav-home').addEventListener('click', () => { closeMessagesWindowIfOpen(); showScreen('home'); layoutHomeGrid(); });
         document.getElementById('nav-map').addEventListener('click', () => { closeMessagesWindowIfOpen(); showScreen('map'); });
         document.getElementById('nav-messages').addEventListener('click', () => openChatsList());
@@ -14590,6 +14614,54 @@ body.dark-theme #story-opts-sheet .so-tab.active { background: rgba(255,255,255,
 #story-opts-sheet .so-row .so-chip { flex: 1; padding: 12px 0; border: 0; border-radius: 14px; font-size: 15px; font-weight: 500; }
 #story-opts-sheet .so-switch { padding: 12px 2px; }
 #story-opts-sheet .so-switch + .so-switch { background-image: linear-gradient(rgba(120,120,128,0.22), rgba(120,120,128,0.22)); background-repeat: no-repeat; background-size: 100% 0.5px; background-position: center top; }
+</style>
+<style id="story-ig">
+/* Редактор сторі в стилі Instagram: фото на весь екран, текст пишеться просто на ньому, мінімум елементів */
+#story-opts-sheet { --sh-text: #fff; --sh-sub: rgba(255,255,255,.62); --sh-fill: rgba(255,255,255,.14); --sh-bg: #000; background: #000; backdrop-filter: none; -webkit-backdrop-filter: none; align-items: stretch; }
+#story-opts-sheet .story-add-card { position: absolute; inset: 0; width: 100%; max-width: 480px; height: 100%; max-height: none; margin: 0 auto; padding: 0; border-radius: 0; background: transparent; overflow: hidden; display: block; box-shadow: none; }
+#story-opts-sheet .story-add-card::before { display: none; }
+#story-opts-sheet .so-stage-wrap { position: absolute; inset: 0; padding: 0; display: block; z-index: 0; }
+#story-opts-sheet #so-stage { position: absolute; inset: 0; width: 100%; height: 100% !important; aspect-ratio: auto; border-radius: 0; box-shadow: none; background: #000; }
+#story-opts-sheet #so-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(0,0,0,.38), transparent 22%, transparent 55%, rgba(0,0,0,.5)); }
+#story-opts-sheet #so-stage-text, #story-opts-sheet .so-sticker { z-index: 2; }
+/* верхня смуга: ✕, три іконки, «Опублікувати» */
+#story-opts-sheet .so-bar { position: absolute; z-index: 8; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; padding: 0; gap: 8px; pointer-events: none; }
+#story-opts-sheet .so-bar > * { pointer-events: auto; }
+#story-opts-sheet .so-title { display: none; }
+#story-opts-sheet #so-cancel { width: 40px; height: 40px; background: rgba(0,0,0,.38); color: #fff; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+#story-opts-sheet #so-publish { padding: 11px 18px; font-size: 14px; font-weight: 600; background: #fff; color: #000; }
+#story-opts-sheet .so-tabs { position: absolute; z-index: 9; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 60px; right: auto; margin: 0; width: max-content; padding: 0; gap: 8px; background: transparent; }
+#story-opts-sheet .so-tab { width: 40px; height: 40px; padding: 0; flex: none; font-size: 0; border-radius: 50%; background: rgba(0,0,0,.38); color: #fff; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center; box-shadow: none; }
+#story-opts-sheet .so-tab::before { font-size: 17px; line-height: 1; font-weight: 700; color: #fff; }
+#story-opts-sheet .so-tab[data-p="text"]::before { content: "Aa"; }
+#story-opts-sheet .so-tab[data-p="emoji"]::before { content: "☺"; font-size: 22px; font-weight: 400; }
+#story-opts-sheet .so-tab[data-p="vis"]::before { content: "\2699\FE0E"; font-size: 21px; font-weight: 400; }
+#story-opts-sheet .so-tab.active, body.dark-theme #story-opts-sheet .so-tab.active { background: #fff; box-shadow: none; }
+#story-opts-sheet .so-tab.active::before { color: #000; }
+/* нижня панель — над клавіатурою, напівпрозора, нічого не закриває вгорі */
+#story-opts-sheet .so-panels { position: absolute; z-index: 7; left: 0; right: 0; bottom: 0; max-height: 46%; padding: 12px 14px calc(env(safe-area-inset-bottom, 0px) + 10px); background: rgba(14,14,16,.62); -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); border-radius: 22px 22px 0 0; }
+#story-opts-sheet #so-text { background: rgba(255,255,255,.12); color: #fff; padding: 12px 16px; border-radius: 999px; font-size: 16px; text-align: center; }
+#story-opts-sheet #so-text::placeholder { color: rgba(255,255,255,.5); }
+#story-opts-sheet .so-hint { display: none; }
+#story-opts-sheet #so-text-tools { padding-top: 10px; }
+#story-opts-sheet .so-frow { margin: 0 -14px; padding: 2px 14px 4px; gap: 6px; }
+#story-opts-sheet .so-fchip { min-width: 0; padding: 7px 14px; border-radius: 999px; background: transparent; flex-direction: row; }
+#story-opts-sheet .so-fchip .so-fn { display: none; }
+#story-opts-sheet .so-fchip .so-fa { font-size: 21px; }
+#story-opts-sheet .so-fchip.active { background: #fff; color: #000; }
+#story-opts-sheet .so-fchip.so-bgchip { width: auto; display: inline-flex; margin-top: 6px; padding: 8px 16px; font-size: 13px; background: rgba(255,255,255,.12); }
+#story-opts-sheet .so-fchip.so-bgchip.active { background: #fff; color: #000; }
+#story-opts-sheet .so-crow { padding: 4px 0 2px; }
+#story-opts-sheet .so-cdot { width: 26px; height: 26px; min-width: 26px; border: 2px solid rgba(255,255,255,.7); }
+#story-opts-sheet .so-cdot.active { box-shadow: 0 0 0 2px #000, 0 0 0 3.5px #fff; }
+#story-opts-sheet .so-panel[data-p="vis"] .so-label { color: rgba(255,255,255,.6); }
+#story-opts-sheet .so-row .so-chip { background: rgba(255,255,255,.12); color: #fff; }
+#story-opts-sheet .story-add-card .so-chip.active { background: #fff; color: #000; }
+#story-opts-sheet .so-switch { color: #fff; }
+#story-opts-sheet .so-switch + .so-switch { background-image: none; }
+#story-opts-sheet .so-switch input:checked { background: #34c759; }
+#story-opts-sheet #so-st-ctl { top: calc(env(safe-area-inset-top, 0px) + 60px); bottom: auto; z-index: 9; }
+#story-opts-sheet #so-emo-cats button.active { background: rgba(255,255,255,.18); }
 </style>
 </body>
 </html>
