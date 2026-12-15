@@ -40,11 +40,30 @@
         var lastHaptic = 0;
         function tgHaptic() { var w = window.Telegram && window.Telegram.WebApp; return (w && w.HapticFeedback) || null; }
         window.tgHaptic = tgHaptic;
+        // iPhone Safari (iOS 17.4+): navigator.vibrate там немає, але перемикач <input type="checkbox" switch>
+        // дає системний тактильний «клік» при перемиканні. Запускаємо його програмно через клік по <label>.
+        var iosSwitch = null;
+        function iosHaptic() {
+            try {
+                if (!iosSwitch) {
+                    var lb = document.createElement('label');
+                    lb.setAttribute('aria-hidden', 'true');
+                    lb.style.cssText = 'position:fixed;left:-100px;top:-100px;width:1px;height:1px;opacity:0.01;pointer-events:none;overflow:hidden;';
+                    var inp = document.createElement('input');
+                    inp.type = 'checkbox'; inp.setAttribute('switch', ''); inp.tabIndex = -1;
+                    lb.appendChild(inp);
+                    (document.body || document.documentElement).appendChild(lb);
+                    iosSwitch = lb;
+                }
+                iosSwitch.click();
+                return true;
+            } catch (e) { return false; }
+        }
         function impact(style) {
             var h = tgHaptic();
             if (h && h.impactOccurred) { try { h.impactOccurred(style || 'medium'); return true; } catch (e) {} }
             if (nativeVibrate) { try { nativeVibrate(15); return true; } catch (e) {} }
-            return false;
+            return iosHaptic();
         }
         // Режим «відкрита переписка»: клас на #chat-container вмикає повноекранне гортання як у Telegram
         document.addEventListener('DOMContentLoaded', function () {
@@ -74,7 +93,9 @@
                 try { h.impactOccurred('medium'); if (Array.isArray(pattern) && pattern.length > 2) setTimeout(function () { try { h.impactOccurred('medium'); } catch (e) {} }, 75); } catch (e) {}
                 return true;
             }
-            return nativeVibrate ? nativeVibrate(pattern) : false;
+            if (nativeVibrate) return nativeVibrate(pattern);
+            var now2 = Date.now(); if (now2 - lastHaptic < 120) return true; lastHaptic = now2;
+            return iosHaptic();
         };
         window.hapticPress = function () { var now = Date.now(); if (now - lastHaptic < 250) return; lastHaptic = now; impact('medium'); };
 
@@ -5223,7 +5244,12 @@ const tileRefreshing = new Set();
             const start = (e) => {
                 if (e && e.touches && e.touches[0]) { startX = e.touches[0].clientX; startY = e.touches[0].clientY; }
                 clearTimeout(timer);
-                timer = setTimeout(onLongPress, duration);
+                // Вібровідгук саме в момент спрацювання затиску (раніше залежало лише від глобального обробника в шапці файлу).
+                // hapticPress має власний антидребезг 250 мс, тож подвійного дзижчання не буде.
+                timer = setTimeout(() => {
+                    try { if (window.hapticPress) window.hapticPress(); else if (navigator.vibrate) navigator.vibrate(15); } catch (_) {}
+                    onLongPress();
+                }, duration);
             };
             const cancel = () => { clearTimeout(timer); timer = null; };
             const moveCheck = (e) => {
