@@ -13213,17 +13213,12 @@ const tileRefreshing = new Set();
             const keep = box.dataset.owner === String(item.id) ? row.scrollLeft : 0;
             box.dataset.owner = String(item.id);
             row.innerHTML = '';
-            box.hidden = !isMine && !stories.length;
+            box.hidden = !stories.length;
             const addCell = (cls) => {
                 const page = (row.children.length && row.lastChild.children.length < 3) ? row.lastChild : row.appendChild(Object.assign(document.createElement('div'), { className: 'ig-stories-page' }));
                 const col = page.appendChild(Object.assign(document.createElement('div'), { className: 'ig-story-col' }));
                 return col.appendChild(Object.assign(document.createElement('div'), { className: 'ig-grid-item ' + cls }));
             };
-            if (isMine) {
-                const add = addCell('ig-story-new'); add.textContent = '+';
-                add.setAttribute('role', 'button'); add.setAttribute('aria-label', 'Додати сторі');
-                add.onclick = () => openAddStoryChooser();
-            }
             stories.forEach((s, i) => {
                 const cell = addCell('ig-story');
                 const holder = cell.appendChild(document.createElement('div')); holder.className = 'ig-story-media';
@@ -13286,7 +13281,7 @@ const tileRefreshing = new Set();
 
             document.getElementById('ig-avatar').style.backgroundImage = `url('${avOf(item) || DEFAULT_AVATAR}')`;
             document.getElementById('ig-avatar').classList.toggle('has-story', item.id !== myId && storyUrls.length > 0);
-            applyStoryRing(document.getElementById('ig-avatar'), liveStories(item.stories), 3);
+            applyStoryRing(document.getElementById('ig-avatar'), liveStories(item.stories), 1.5);
             document.getElementById('ig-avatar').onclick = () => openMediaGallery(photos.length ? photos : [avOf(item) || DEFAULT_AVATAR], 0, item.name, item);
             // Кнопка "+" на аватарці — тільки у власному профілі, дозволяє одразу додати сторі.
             let igAvatarAddBadge = document.getElementById('ig-avatar-add-badge');
@@ -14978,7 +14973,7 @@ body.sheet-hides-nav #bottom-nav { opacity: 0 !important; visibility: hidden !im
 .avatar-ring { border: 1.5px solid #000 !important; box-sizing: border-box !important; }
 #map.map-dark-mode .avatar-ring, body.dark-theme .avatar-ring { border-color: #fff !important; }
 /* Особиста сторінка (профіль): тонка рамка основного кольору */
-.ig-avatar, .ig-avatar.has-story { border: 2px solid var(--accent-main) !important; box-sizing: border-box !important; }
+.ig-avatar, .ig-avatar.has-story { border: 1px solid var(--accent-main) !important; box-sizing: border-box !important; }
 </style>
 <style id="home-msg-same">
 #home-grid .home-circle-msg { word-break: normal !important; overflow-wrap: normal !important; hyphens: auto !important; -webkit-hyphens: auto !important; }
