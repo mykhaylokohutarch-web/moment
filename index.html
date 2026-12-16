@@ -9553,8 +9553,8 @@ const tileRefreshing = new Set();
             const stories = liveStories(item.stories);
             const isMine = item.id === myId;
             const heroWrap = document.getElementById('hero-circle-wrap');
-            if (heroWrap) heroWrap.classList.toggle('has-story', stories.length > 0);
-            applyStoryRing(heroWrap, stories, 3.5);
+            if (heroWrap) heroWrap.classList.toggle('has-story', !isMine && stories.length > 0);
+            applyStoryRing(heroWrap, isMine ? [] : stories, 3.5);
             row.innerHTML = '';
             if (!stories.length && !isMine) { row.style.display = 'none'; return; }
             row.style.display = 'flex';
@@ -12445,7 +12445,7 @@ const tileRefreshing = new Set();
                 return;
             }
             window.homeSearchNoResults = false;
-            homeViewerEntries = entries.filter(e => e.photos && e.photos.length && !(e.isMe ? !liveStories(e.stories).length : e.noStory));
+            homeViewerEntries = entries.filter(e => e.photos && e.photos.length && !(e.isMe || e.noStory));
             setTimeout(prefetchStoryVideos, 1200);
             try { homeViewerEntries.slice(0, 5).forEach((e, i) => setTimeout(() => { try { const l = buildHomeStoryList(e); if (l[0] && l[0].type === 'video') preloadStoryItem(l[0]); } catch (_) {} }, 150 + i * 450)); } catch (_) {}
             entries.forEach(e => {
@@ -12454,7 +12454,7 @@ const tileRefreshing = new Set();
                 const mediaWrap = document.createElement('div'); mediaWrap.className = 'home-circle-media';
                 avatar.appendChild(mediaWrap);
                 // Без сторі на головній (без фільтра): велике коло — контур, лишається лише маленька аватарка.
-                const outline = e.isMe ? !liveStories(e.stories).length : !!e.noStory; // без сторі велике коло порожнє: аватарка лише в малому колі
+                const outline = !!e.isMe || !!e.noStory; // без сторі велике коло порожнє: аватарка лише в малому колі
                 if (outline) avatar.classList.add('no-story');
                 let storyPhotoList = [];
                 if (e.isMe) {
@@ -12509,7 +12509,7 @@ const tileRefreshing = new Set();
                     openIgProfile(e, false);
                 });
                 // Кільце-таймер сторі — навколо ВЕЛИКОГО кола (всередині його меж, щоб не торкатись сусідніх кіл).
-                if (liveStories(e.stories).length) { avatar.classList.add('has-story'); applyStoryRing(avatar, liveStories(e.stories), 3.5); }
+                if (!e.isMe && liveStories(e.stories).length) { avatar.classList.add('has-story'); applyStoryRing(avatar, liveStories(e.stories), 3.5); }
                 avatar.appendChild(mini);
                 if (e.isMe) {
                     // Кнопка "+" знизу справа — додати нове фото/відео в сторі, не заходячи в профіль.
@@ -13170,8 +13170,8 @@ const tileRefreshing = new Set();
             const photos = [...storyUrls, ...basePhotos].filter(u => { if (seen.has(u)) return false; seen.add(u); return true; });
 
             document.getElementById('ig-avatar').style.backgroundImage = `url('${avOf(item) || DEFAULT_AVATAR}')`;
-            document.getElementById('ig-avatar').classList.toggle('has-story', storyUrls.length > 0);
-            applyStoryRing(document.getElementById('ig-avatar'), liveStories(item.stories), 3);
+            document.getElementById('ig-avatar').classList.toggle('has-story', item.id !== myId && storyUrls.length > 0);
+            applyStoryRing(document.getElementById('ig-avatar'), item.id === myId ? [] : liveStories(item.stories), 3);
             document.getElementById('ig-avatar').onclick = () => openMediaGallery(photos.length ? photos : [avOf(item) || DEFAULT_AVATAR], 0, item.name, item);
             // Кнопка "+" на аватарці — тільки у власному профілі, дозволяє одразу додати сторі.
             let igAvatarAddBadge = document.getElementById('ig-avatar-add-badge');
