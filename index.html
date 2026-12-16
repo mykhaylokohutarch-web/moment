@@ -166,7 +166,7 @@
         var PULL_TRIGGER = 36;    // px, на скільки треба потягнути (було 50)
         var HOLD_MS = 30;         // скільки потримати після цього (було 120)
         var MAX_PULL = 110;
-        var EXCLUDE = '.leaflet-container, input, textarea, select, [contenteditable="true"], #story-viewer, #photo-editor-modal, #video-framer-modal, #chat-messages, .no-ptr';
+        var EXCLUDE = '.leaflet-container, input, textarea, select, [contenteditable="true"], #story-viewer, #photo-editor-modal, #video-framer-modal, #story-opts-sheet, #chat-messages, .no-ptr';
 
         var ind, ring, label;
         function build() {
@@ -3694,6 +3694,7 @@ body.dark-theme #search-results { background: rgba(28,28,30,.96); color: #fff; b
                             <div class="so-frow" id="so-fonts"></div>
                         </div>
                         <div id="so-colors" hidden></div>
+                        <label class="so-adj"><span>Розмір тексту</span><input type="range" id="so-text-size" min="50" max="300" value="100"></label>
                         <button type="button" class="so-fchip so-bgchip" id="so-bg-btn">Фон за текстом</button>
                     </div>
                 </div>
@@ -9170,8 +9171,10 @@ const tileRefreshing = new Set();
         // Кадр, коло та корекція фото прямо в редакторі сторі
         function setupStoryPhoto(sh, file) {
             const stage = document.getElementById('so-stage'), media = document.getElementById('so-stage-media');
-            const img = document.createElement('img'), vig = document.createElement('div'), ring = document.createElement('div');
-            img.id = 'so-photo'; img.alt = ''; vig.id = 'so-vig'; ring.id = 'so-ring';
+            const isVideo = /^video\//.test(file.type) || /\.(mp4|mov|m4v|webm)$/i.test(file.name || '');
+            const img = document.createElement(isVideo ? 'video' : 'img'), vig = document.createElement('div'), ring = document.createElement('div');
+            img.id = 'so-photo';
+            if (isVideo) { img.muted = true; img.defaultMuted = true; img.loop = true; img.autoplay = true; img.playsInline = true; img.setAttribute('muted', ''); img.setAttribute('playsinline', ''); img.setAttribute('webkit-playsinline', ''); } vig.id = 'so-vig'; ring.id = 'so-ring';
             media.append(img, vig, ring);
             const zoomEl = document.getElementById('so-zoom'), sizeEl = document.getElementById('so-circle-size');
             const sliders = [...sh.querySelectorAll('[data-adj]')];
@@ -9188,16 +9191,23 @@ const tileRefreshing = new Set();
             };
             // Рамка 9:16, що повністю накриває екран; усі координати рахуються відносно неї
             const layout = () => {
-                const W = stage.clientWidth, H = stage.clientHeight, nw = img.naturalWidth, nh = img.naturalHeight;
+                const W = stage.clientWidth, H = stage.clientHeight, nw = isVideo ? img.videoWidth : img.naturalWidth, nh = isVideo ? img.videoHeight : img.naturalHeight;
                 if (!W || !H || !nw) return;
                 const fw = Math.max(W, H * AR), fh = fw / AR, fx = (W - fw) / 2, fy = (H - fh) / 2;
                 const sc = Math.max(fw / nw, fh / nh) * zoom, w = nw * sc, h = nh * sc;
-                cx = clamp(cx, fw / 2 / w, 1 - fw / 2 / w); cy = clamp(cy, fh / 2 / h, 1 - fh / 2 / h);
-                const x = fw / 2 - cx * w, y = fh / 2 - cy * h;
-                F = { fw, fh, fx, fy, sc, w, h, x, y };
-                img.style.width = w + 'px'; img.style.height = h + 'px';
-                img.style.left = (fx + x) + 'px'; img.style.top = (fy + y) + 'px';
-                img.style.filter = css();
+                if (isVideo) {
+                    cx = clamp(cx, 0, 1); cy = clamp(cy, 0, 1);
+                    const k = Math.max(W / nw, H / nh);
+                    F = { fw, fh, fx, fy, w: Math.max(1, zoom * nw * k - W), h: Math.max(1, zoom * nh * k - H) };
+                    applyStoryVideoFrame(img, { cx, cy, zoom, fx: css() === 'none' ? '' : css() });
+                } else {
+                    cx = clamp(cx, fw / 2 / w, 1 - fw / 2 / w); cy = clamp(cy, fh / 2 / h, 1 - fh / 2 / h);
+                    const x = fw / 2 - cx * w, y = fh / 2 - cy * h;
+                    F = { fw, fh, fx, fy, sc, w, h, x, y };
+                    img.style.width = w + 'px'; img.style.height = h + 'px';
+                    img.style.left = (fx + x) + 'px'; img.style.top = (fy + y) + 'px';
+                    img.style.filter = css();
+                }
                 vig.style.background = v.vignette ? 'radial-gradient(circle farthest-corner, transparent 30%, rgba(0,0,0,' + (v.vignette / 100 * 0.85) + '))' : 'none';
                 circle.s = clamp(circle.s, 0.34, 1);
                 circle.x = clamp(circle.x, circle.s / 2, 1 - circle.s / 2);
@@ -9246,10 +9256,19 @@ const tileRefreshing = new Set();
             const onTap = () => setTimeout(layout, 0);
             sh.addEventListener('click', onTap); window.addEventListener('resize', layout);
             const url = URL.createObjectURL(file);
-            img.onload = () => pick('none');
-            img.src = url;
+            if (isVideo) { img.onloadedmetadata = () => { pick('none'); img.play().catch(() => {}); }; img.src = url; img.load(); }
+            else { img.onload = () => pick('none'); img.src = url; }
             return {
                 circle: () => touched ? { x: +circle.x.toFixed(3), y: +circle.y.toFixed(3), z: +(1 / circle.s).toFixed(2) } : null,
+                // Відео не перекодовується: кадр і корекція зберігаються разом зі сторі
+                frame() {
+                    const fx = css() === 'none' ? '' : css();
+                    if (zoom === 1 && cx === 0.5 && cy === 0.5 && !fx && !v.vignette) return null;
+                    const out = { cx: +cx.toFixed(3), cy: +cy.toFixed(3), zoom: +zoom.toFixed(2) };
+                    if (fx) out.fx = fx;
+                    if (v.vignette) out.vg = v.vignette;
+                    return out;
+                },
                 // Готовий кадр 9:16 з корекцією, вивантажений на сервер
                 async upload() {
                     layout();
@@ -9275,6 +9294,7 @@ const tileRefreshing = new Set();
                     stage.removeEventListener('pointerdown', down); stage.removeEventListener('pointermove', move);
                     stage.removeEventListener('pointerup', up); stage.removeEventListener('pointercancel', up);
                     sh.removeEventListener('click', onTap); window.removeEventListener('resize', layout);
+                    if (isVideo) { img.pause(); img.removeAttribute('src'); img.load(); }
                     URL.revokeObjectURL(url);
                 }
             };
@@ -9416,19 +9436,12 @@ const tileRefreshing = new Set();
                 let objUrl = null;
                 media.innerHTML = ''; media.style.backgroundImage = '';
                 const isPhoto = !!(preview && preview.type === 'photo' && preview.file);
-                sh.classList.toggle('so-has-photo', isPhoto);
+                const isVideoFile = !!(preview && preview.type === 'video' && preview.file);
+                sh.classList.toggle('so-has-photo', isPhoto || isVideoFile);
                 let photo = null;
                 document.getElementById('so-caption').value = '';
                 if (preview && preview.type === 'photo' && preview.url) {
                     media.style.backgroundImage = `url('${preview.url}')`;
-                } else if (preview && preview.type === 'video' && preview.file) {
-                    objUrl = URL.createObjectURL(preview.file);
-                    const v = document.createElement('video');
-                    v.src = objUrl + '#t=0.1'; v.muted = true; v.playsInline = true; v.preload = 'metadata';
-                    v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
-                    try { if (preview.frame) applyStoryVideoFrame(v, preview.frame); } catch (_) {}
-                    v.style.cssText += ';width:100%;height:100%;object-fit:cover;';
-                    media.appendChild(v);
                 }
                 const place = () => {
                     const W = stage.clientWidth, H = stage.clientHeight;
@@ -9446,7 +9459,8 @@ const tileRefreshing = new Set();
                     document.getElementById('so-hint').textContent = has ? 'Перетягніть текст у потрібне місце на превʼю' : 'Напишіть текст — він зʼявиться на превʼю, а тут оберіть шрифт і колір';
                     // розмір тексту масштабуємо під ширину превʼю, щоб воно збігалося з повним екраном
                     const scale = stage.clientWidth / Math.max(320, Math.min(window.innerWidth, 480));
-                    txt.style.fontSize = (24 * scale) + 'px';
+                    const size = st.s || 1; document.getElementById('so-text-size').value = Math.round(size * 100);
+                    txt.style.fontSize = (24 * scale * size) + 'px';
                     txt.style.padding = (8 * scale) + 'px ' + (14 * scale) + 'px';
                     txt.style.borderRadius = (12 * scale) + 'px';
                     txt.style.fontFamily = STORY_FONTS[st.font]; txt.style.fontWeight = STORY_FONT_WEIGHT[st.font];
@@ -9488,6 +9502,31 @@ const tileRefreshing = new Set();
                 showPalette(false);
                 document.getElementById('so-bg-btn').onclick = () => { st.bg = !st.bg; paint(); };
 
+                // Розмір тексту: повзунок або два пальці на тексті / поруч із ним
+                const setSize = (n) => { st.s = Math.min(3, Math.max(0.5, n)); paint(); };
+                document.getElementById('so-text-size').oninput = (e) => setSize(Number(e.target.value) / 100);
+                const pts = new Map(); let pinch = null;
+                const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+                const pDown = (e) => {
+                    if (isTyping() || !stage.contains(e.target)) return;
+                    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                    if (pts.size !== 2 || !t.value.trim()) return;
+                    const [a, b] = [...pts.values()], r = txt.getBoundingClientRect(), m = 60;
+                    const near = (x, y) => x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m;
+                    if (!near(a.x, a.y) && !near((a.x + b.x) / 2, (a.y + b.y) / 2)) return;
+                    pinch = { d: gap(), s: st.s || 1 }; drag = null; e.stopPropagation(); e.preventDefault();
+                };
+                const pMove = (e) => {
+                    if (!pts.has(e.pointerId)) return;
+                    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                    if (!pinch) return;
+                    e.stopPropagation();
+                    if (pts.size === 2) setSize(pinch.s * gap() / pinch.d);
+                };
+                const pUp = (e) => { if (pinch) drag = null; pts.delete(e.pointerId); if (!pts.size) pinch = null; };
+                const pinchEvents = [['pointerdown', pDown], ['pointermove', pMove], ['pointerup', pUp], ['pointercancel', pUp]];
+                pinchEvents.forEach(([n, f]) => sh.addEventListener(n, f, true));
+
                 // перетягування тексту пальцем/мишею
                 let drag = null;
                 txt.onpointerdown = (e) => {
@@ -9508,15 +9547,16 @@ const tileRefreshing = new Set();
                 const endDrag = (e) => { const d = drag; drag = null; if (d && !d.moved && e && e.type === 'pointerup') openText(); };
                 txt.onpointerup = endDrag; txt.onpointercancel = endDrag;
 
-                const close = (r) => { if (photo) { photo.destroy(); photo = null; } sh.style.display = 'none'; t.oninput = null; t.onfocus = t.onblur = null; sh.classList.remove('so-typing'); sh.style.removeProperty('--so-kb'); sh.style.removeProperty('--so-full'); if (vv) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); } window.removeEventListener('resize', fit); sh.style.top = ''; sh.style.height = ''; stage.querySelectorAll('.so-sticker, .so-music-chip').forEach(n => n.remove()); stopMusicPreview(); mq.oninput = null; tq.oninput = null; if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (_) {} } media.innerHTML = ''; res(r); };
+                const close = (r) => { pinchEvents.forEach(([n, f]) => sh.removeEventListener(n, f, true)); if (photo) { photo.destroy(); photo = null; } sh.style.display = 'none'; t.oninput = null; t.onfocus = t.onblur = null; sh.classList.remove('so-typing'); sh.style.removeProperty('--so-kb'); sh.style.removeProperty('--so-full'); if (vv) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); } window.removeEventListener('resize', fit); sh.style.top = ''; sh.style.height = ''; stage.querySelectorAll('.so-sticker, .so-music-chip').forEach(n => n.remove()); stopMusicPreview(); mq.oninput = null; tq.oninput = null; if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (_) {} } media.innerHTML = ''; res(r); };
                 document.getElementById('so-publish').onclick = async () => {
                     const text = t.value.trim().slice(0, 80);
                     const r = { text, vis, noReply: !document.getElementById('so-replies').checked, keep: document.getElementById('so-keep').checked };
                     if (stickers.length) r.stickers = stickers.map(it => Object.assign({ e: it.e, x: Math.round(it.x * 10) / 10, y: Math.round(it.y * 10) / 10, s: Math.round(it.s * 100) / 100 }, it.k === 'tag' ? { k: 'tag', id: it.id } : {}));
                     if (music) r.music = { t: music.t, a: music.a, u: music.u, c: music.c };
-                    if (text) r.textStyle = { font: st.font, color: st.color, bg: st.bg, x: Math.round(st.x * 10) / 10, y: Math.round(st.y * 10) / 10 };
+                    if (text) r.textStyle = { font: st.font, color: st.color, bg: st.bg, x: Math.round(st.x * 10) / 10, y: Math.round(st.y * 10) / 10, s: Math.round((st.s || 1) * 100) / 100 };
                     r.caption = document.getElementById('so-caption').value.trim();
-                    if (photo) {
+                    if (photo && isVideoFile) { r.frame = photo.frame(); r.circle = photo.circle(); }
+                    else if (photo) {
                         const btn = document.getElementById('so-publish'); if (btn.disabled) return;
                         btn.disabled = true; showUploadOverlay('Завантаження фото…');
                         try { r.photoUrl = await photo.upload(); r.circle = photo.circle(); }
@@ -9527,7 +9567,7 @@ const tileRefreshing = new Set();
                 };
                 document.getElementById('so-cancel').onclick = () => close(null);
                 sh.style.display = 'flex';
-                if (isPhoto) photo = setupStoryPhoto(sh, preview.file);
+                if (isPhoto || isVideoFile) photo = setupStoryPhoto(sh, preview.file);
                 paint();
             });
         }
@@ -9637,11 +9677,8 @@ const tileRefreshing = new Set();
         document.getElementById('story-add-video-input').addEventListener('change', async (e) => {
             const file = e.target.files[0]; if (!file) return;
             e.target.value = '';
-            const frame = await openVideoFramer(file);
-            if (frame === false) return; // «Скасувати»
-            const circ = vfLastCircle;
-            const so = await openStoryOptions({ type: 'video', file, frame }); if (!so) return;
-            checkVideoDurationAndLoad(file, async (dataUrl) => { await addStory('video', dataUrl, frame, undefined, circ, so); });
+            const so = await openStoryOptions({ type: 'video', file }); if (!so) return;
+            checkVideoDurationAndLoad(file, async (dataUrl) => { await addStory('video', dataUrl, so.frame, so.caption, so.circle, so); });
         });
 
         // ---- Повноекранний перегляд сторіс ----
@@ -9951,6 +9988,7 @@ const tileRefreshing = new Set();
             el.style.fontWeight = ts ? STORY_FONT_WEIGHT[f] : '';
             el.style.color = ts ? color : '';
             el.style.background = ts ? storyTextBg(color, bg) : '';
+            el.style.fontSize = (ts && Number(ts.s) > 0 && Number(ts.s) !== 1) ? (24 * Math.min(3, Math.max(0.5, Number(ts.s)))) + 'px' : '';
             const px = ts && isFinite(ts.x) ? Number(ts.x) : 50, py = ts && isFinite(ts.y) ? Number(ts.y) : 42;
             el.style.left = px + '%'; el.style.top = py + '%';
             if (!ts) return;
@@ -10026,6 +10064,11 @@ const tileRefreshing = new Set();
                 v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
                 applyStoryVideoFrame(v, s.frame);
                 media.appendChild(v);
+                if (s.frame && Number(s.frame.vg) > 0) {
+                    const vg = document.createElement('div');
+                    vg.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle farthest-corner,transparent 30%,rgba(0,0,0,' + (Math.min(100, Number(s.frame.vg)) / 100 * 0.85) + '))';
+                    media.appendChild(vg);
+                }
                 attemptCirclePlay(v); allCircleVideos.add(v);
                 // Якщо браузер сам поставив відео на паузу (показав іконку play) — одразу відновлюємо відтворення.
                 v.addEventListener('pause', () => { if (v.isConnected && !v.ended && !document.hidden) setTimeout(() => { if (v.isConnected && v.paused && !v.ended) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } }, 120); });
@@ -14249,7 +14292,7 @@ const tileRefreshing = new Set();
                 const sv = document.getElementById('story-viewer');
                 if (sv && sv.style.display && sv.style.display !== 'none') { closeStoryViewer(); return true; }
                 if (document.getElementById('msg-menu-overlay')) { closeMsgMenu(); return true; }
-                const sheet = Array.from(document.querySelectorAll('#chat-attach-sheet, #story-add-sheet, #prof-media-add-sheet, #ig-add-choice-sheet, #story-opts-sheet, #new-group-sheet, #new-folder-sheet')).find(el => el.style.display === 'flex');
+                const sheet = Array.from(document.querySelectorAll('#chat-attach-sheet, #story-add-sheet, #prof-media-add-sheet, #ig-add-choice-sheet, #new-group-sheet, #new-folder-sheet')).find(el => el.style.display === 'flex');
                 if (sheet) { sheet.click(); return true; }
                 const sb = document.getElementById('profile-sidebar');
                 if (sb && sb.classList.contains('active')) {
@@ -14272,6 +14315,7 @@ const tileRefreshing = new Set();
             document.addEventListener('touchstart', (e) => {
                 tracking = false; fired = false;
                 if (typeof svIsOpen === 'function' && svIsOpen()) return;
+                if (e.target.closest && e.target.closest('#story-opts-sheet, #video-framer-modal')) return;
                 if (e.touches.length !== 1) return;
                 const t = e.touches[0]; if (t.clientX > EDGE) return;
                 sx = t.clientX; sy = t.clientY; tracking = true;
@@ -15034,6 +15078,7 @@ body.dark-theme #story-opts-sheet .so-tab.active { background: rgba(255,255,255,
 #story-opts-sheet .so-tabs { max-width: calc(100% - 16px); }
 #story-opts-sheet .so-tab { min-width: 0; flex: 0 1 48px; }
 #so-photo { position: absolute; max-width: none; pointer-events: none; }
+video#so-photo { left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
 #so-vig { position: absolute; inset: 0; pointer-events: none; }
 #so-ring { display: none; position: absolute; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2000px rgba(0,0,0,.55); pointer-events: none; }
 #story-opts-sheet .so-adj { display: flex; align-items: center; gap: 10px; color: #fff; font-size: 13px; padding: 6px 0; }
@@ -15094,9 +15139,8 @@ body.dark-theme #story-opts-sheet .so-tab.active { background: rgba(255,255,255,
    Не чіпає перетягування кадру, повзунки, фільтри, панелі та поля вводу. */
 (function () {
     var MODALS = [
-        { id: 'photo-editor-modal', cancel: 'pe-cancel-btn' },
-        { id: 'video-framer-modal', cancel: 'vf-cancel-btn' }
-    ];
+        { id: 'photo-editor-modal', cancel: 'pe-cancel-btn' }
+        ];
     var BLOCK = '.pe-crop-wrap, .pe-panel, #pe-filter-strip, #pe-frame-panel, #pe-circle-panel, input, textarea, select, button:not(#pe-cancel-btn):not(#vf-cancel-btn), [contenteditable="true"], .ios-seg, .pe-circle-pick';
     MODALS.forEach(function (m) {
         var el = document.getElementById(m.id);
