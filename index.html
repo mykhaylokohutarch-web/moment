@@ -8069,6 +8069,8 @@ const tileRefreshing = new Set();
         }
         const myCoords = [49.8415 + hashOffset(myId), 24.0315 + hashOffset(myId + 'x')];
 
+        let ownProfileLoaded = false; // чи вже прийшли дані профілю з бази
+        const removedStoryUrls = new Set();
         let myProfile = {
             name: myName, status: "Ще не заповнено", about: "", interests: "",
             photos: tgPhotoUrl ? [tgPhotoUrl] : [], stories: [],
@@ -8085,7 +8087,7 @@ const tileRefreshing = new Set();
             if (prevAvatar !== myProfile.avatar) { try { refreshIgProfileIfOpen(); } catch (_) {} }
         }
         function cacheMyProfileLocally() {
-            const base = { name: myProfile.name, status: myProfile.status, about: myProfile.about, interests: myProfile.interests, avatar: myProfile.avatar || '' };
+            const base = { name: myProfile.name, status: myProfile.status, about: myProfile.about, interests: myProfile.interests, avatar: myProfile.avatar || '', stories: (myProfile.stories || []).filter(x => !x.exp || x.exp > Date.now()) };
             try { localStorage.setItem('chat_my_profile_cache', JSON.stringify(Object.assign({}, base, { photos: myProfile.photos || [], photoCaptions: myProfile.photoCaptions || {} }))); }
             catch (_) { try { localStorage.setItem('chat_my_profile_cache', JSON.stringify(base)); } catch (__) {} }
         }
@@ -8096,6 +8098,7 @@ const tileRefreshing = new Set();
             if (typeof c.interests === 'string') myProfile.interests = c.interests;
             if (c.photos && c.photos.length) myProfile.photos = c.photos;
             if (c.photoCaptions) myProfile.photoCaptions = c.photoCaptions;
+            if (c.stories) myProfile.stories = c.stories.filter(x => !x.exp || x.exp > Date.now());
             if (!myProfile.avatar && c.avatar) myProfile.avatar = c.avatar;
         })();
         let profileMarkers = {};
@@ -8897,8 +8900,16 @@ const tileRefreshing = new Set();
         }
         function circleCropForUrl(url) { const s = storyForUrl(url); return (s && s.circle) || null; }
 
-        function saveMyProfileToFirebase() {
+        async function saveMyProfileToFirebase() {
             cacheMyProfileLocally();
+            // Поки профіль з бази не завантажився, не затираємо сторі, які там уже є.
+            if (!ownProfileLoaded) {
+                const remote = (await get(ref(db, `profiles/${myId}/stories`))).val();
+                const have = new Set((myProfile.stories || []).map(x => x.url));
+                const missing = liveStories(Object.values(remote || {})).filter(x => !have.has(x.url) && !removedStoryUrls.has(x.url));
+                myProfile.stories = [...missing, ...(myProfile.stories || [])].sort((a, b) => (a.ts || 0) - (b.ts || 0)).slice(-10);
+                cacheMyProfileLocally();
+            }
             return set(ref(db, `profiles/${myId}`), {
                 name: myProfile.name, status: myProfile.status, about: myProfile.about,
                 interests: myProfile.interests, photos: myProfile.photos || [], avatar: myProfile.avatar || '', stories: liveStories(myProfile.stories), coords: v2PubCoords(),
@@ -9554,7 +9565,7 @@ const tileRefreshing = new Set();
             const isMine = item.id === myId;
             const heroWrap = document.getElementById('hero-circle-wrap');
             if (heroWrap) heroWrap.classList.toggle('has-story', !isMine && stories.length > 0);
-            applyStoryRing(heroWrap, isMine ? [] : stories, 3.5);
+            applyStoryRing(heroWrap, stories, 3.5);
             row.innerHTML = '';
             if (!stories.length && !isMine) { row.style.display = 'none'; return; }
             row.style.display = 'flex';
@@ -10481,7 +10492,7 @@ const tileRefreshing = new Set();
                 alert('Це останнє фото/відео профілю — лишіть хоча б одне.'); return;
             }
             if (!confirm('Видалити це фото/відео?')) return;
-            if (storyIdx !== -1) myProfile.stories.splice(storyIdx, 1);
+            if (storyIdx !== -1) { removedStoryUrls.add(url); myProfile.stories.splice(storyIdx, 1); }
             if (myProfile.photoCaptions) delete myProfile.photoCaptions[capKey(url)];
             if (photoIdx !== -1) { myProfile.photos.splice(photoIdx, 1); localStorage.setItem('chat_profile_edited', '1'); }
             if (currentActiveItem && currentActiveItem.id === myId) {
@@ -12009,6 +12020,7 @@ const tileRefreshing = new Set();
         onValue(ref(db, 'profiles'), (snap) => {
             const data = snap.val() || {};
             firebaseProfilesCache = data;
+            ownProfileLoaded = true;
             Object.keys(data).forEach(id => {
                 const p = data[id];
                 if (id === myId && p && !p.coords) {
@@ -12509,7 +12521,7 @@ const tileRefreshing = new Set();
                     openIgProfile(e, false);
                 });
                 // Кільце-таймер сторі — навколо ВЕЛИКОГО кола (всередині його меж, щоб не торкатись сусідніх кіл).
-                if (!e.isMe && liveStories(e.stories).length) { avatar.classList.add('has-story'); applyStoryRing(avatar, liveStories(e.stories), 3.5); }
+                if (liveStories(e.stories).length) { avatar.classList.add('has-story'); applyStoryRing(avatar, liveStories(e.stories), 3.5); }
                 avatar.appendChild(mini);
                 if (e.isMe) {
                     // Кнопка "+" знизу справа — додати нове фото/відео в сторі, не заходячи в профіль.
@@ -13171,7 +13183,7 @@ const tileRefreshing = new Set();
 
             document.getElementById('ig-avatar').style.backgroundImage = `url('${avOf(item) || DEFAULT_AVATAR}')`;
             document.getElementById('ig-avatar').classList.toggle('has-story', item.id !== myId && storyUrls.length > 0);
-            applyStoryRing(document.getElementById('ig-avatar'), item.id === myId ? [] : liveStories(item.stories), 3);
+            applyStoryRing(document.getElementById('ig-avatar'), liveStories(item.stories), 3);
             document.getElementById('ig-avatar').onclick = () => openMediaGallery(photos.length ? photos : [avOf(item) || DEFAULT_AVATAR], 0, item.name, item);
             // Кнопка "+" на аватарці — тільки у власному профілі, дозволяє одразу додати сторі.
             let igAvatarAddBadge = document.getElementById('ig-avatar-add-badge');
@@ -14839,7 +14851,7 @@ body.sheet-hides-nav #bottom-nav { opacity: 0 !important; visibility: hidden !im
 <style id="no-avatar-rings">
 /* Без рамок навколо сторі та аватарок: лише саме фото */
 /* кільце таймера сторі (SVG) — скрізь: Головна, профіль, герой, список чатів */
-.story-ring { display: none !important; }
+.story-ring { display: block; }
 /* раніше фото відступало всередину, щоб звільнити місце під кільце — повертаємо на весь розмір */
 .hero-circle-wrap.has-story .hero-track { clip-path: none !important; }
 .home-circle-avatar.has-story .home-circle-media { top: 0 !important; left: 0 !important; width: 100% !important; height: 100% !important; }
