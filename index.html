@@ -15076,5 +15076,63 @@ body.dark-theme #story-opts-sheet .so-tab.active { background: rgba(255,255,255,
 #photo-editor-modal #pe-frame-panel.open { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
 #photo-editor-modal #pe-frame-panel .ios-group-title { padding-top: 12px; }
 </style>
+
+<script>
+/* Свайп вниз закриває редактор фото/відео сторі (те саме, що кнопка «Скасувати»).
+   Не чіпає перетягування кадру, повзунки, фільтри, панелі та поля вводу. */
+(function () {
+    var MODALS = [
+        { id: 'photo-editor-modal', cancel: 'pe-cancel-btn' },
+        { id: 'video-framer-modal', cancel: 'vf-cancel-btn' }
+    ];
+    var BLOCK = '.pe-crop-wrap, .pe-panel, #pe-filter-strip, #pe-frame-panel, #pe-circle-panel, input, textarea, select, button:not(#pe-cancel-btn):not(#vf-cancel-btn), [contenteditable="true"], .ios-seg, .pe-circle-pick';
+    MODALS.forEach(function (m) {
+        var el = document.getElementById(m.id);
+        if (!el) return;
+        var startY = 0, startX = 0, startT = 0, active = false, dragging = false, dy = 0;
+        el.addEventListener('touchstart', function (e) {
+            active = false; dragging = false; dy = 0;
+            if (e.touches.length !== 1) return;
+            var t = e.target;
+            if (t.closest && t.closest(BLOCK)) return;
+            active = true;
+            startY = e.touches[0].clientY; startX = e.touches[0].clientX; startT = Date.now();
+        }, { passive: true });
+        el.addEventListener('touchmove', function (e) {
+            if (!active) return;
+            var y = e.touches[0].clientY - startY, x = e.touches[0].clientX - startX;
+            if (!dragging) {
+                if (y > 10 && y > Math.abs(x) * 1.2) { dragging = true; el.style.transition = 'none'; }
+                else if (Math.abs(x) > 12 || y < -10) { active = false; return; }
+                else return;
+            }
+            dy = Math.max(0, y);
+            el.style.transform = 'translateY(' + dy + 'px)';
+            el.style.opacity = String(Math.max(0.4, 1 - dy / 600));
+            if (e.cancelable) e.preventDefault();
+        }, { passive: false });
+        function end() {
+            if (!active) return;
+            var wasDrag = dragging, dist = dy, fast = dist / Math.max(1, Date.now() - startT) > 0.6;
+            active = false; dragging = false; dy = 0;
+            if (!wasDrag) return;
+            el.style.transition = 'transform 0.22s ease, opacity 0.22s ease';
+            if (dist > 110 || (fast && dist > 50)) {
+                el.style.transform = 'translateY(100%)'; el.style.opacity = '0';
+                setTimeout(function () {
+                    var b = document.getElementById(m.cancel);
+                    if (b) b.click();
+                    el.style.transition = ''; el.style.transform = ''; el.style.opacity = '';
+                }, 200);
+            } else {
+                el.style.transform = ''; el.style.opacity = '';
+                setTimeout(function () { el.style.transition = ''; }, 240);
+            }
+        }
+        el.addEventListener('touchend', end, { passive: true });
+        el.addEventListener('touchcancel', end, { passive: true });
+    });
+})();
+</script>
 </body>
 </html>
