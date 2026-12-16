@@ -13249,8 +13249,15 @@ const tileRefreshing = new Set();
                 row.classList.toggle('fade-l', row.scrollLeft > 4);
                 row.classList.toggle('fade-r', row.scrollLeft < max - 4);
             };
-            if (!row.dataset.fade) { row.dataset.fade = '1'; row.addEventListener('scroll', updateFade, { passive: true }); }
-            updateFade(); requestAnimationFrame(updateFade);
+            if (!row.dataset.fade) {
+                row.dataset.fade = '1';
+                row.addEventListener('scroll', updateFade, { passive: true });
+                // Екран профілю прихований, поки не відкритий: розмір ряду з'являється пізніше — тоді й перераховуємо
+                try { new ResizeObserver(() => row.__fade && row.__fade()).observe(row); } catch (_) {}
+                window.addEventListener('resize', () => row.__fade && row.__fade());
+            }
+            row.__fade = updateFade;
+            updateFade(); requestAnimationFrame(updateFade); setTimeout(updateFade, 120); setTimeout(updateFade, 450);
         }
 
         async function saveStoryCaption(url, text) {
