@@ -2207,7 +2207,8 @@
            і ніколи не торкається сусідніх кіл у сітці. */
                 .home-circle-avatar.no-story { background: transparent !important; box-shadow: none !important; border: 1.5px solid rgba(120,120,128,0.24); box-sizing: border-box; }
         body.dark-theme .home-circle-avatar.no-story { border-color: rgba(255,255,255,0.16); }
-        .home-circle-avatar.no-story .home-circle-media { display: none; }
+        .home-circle-avatar.no-story .home-circle-media { display: block; }
+        .home-circle-avatar.no-story .home-circle-mini-avatar { display: none; } /* аватарка вже у великому колі */
 .home-circle-avatar.is-me { box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
         /* Мінікоп'я аватарки зверху зліва — лишається на місці й не ховається під фото/відео сторі.
            Трохи більша, якщо у людини є активні сторі. */
@@ -3076,6 +3077,14 @@ body.dark-theme #search-results { background: rgba(28,28,30,.96); color: #fff; b
              разом вони утворюють окрему "капсулу", яка ніби вилазить з-під самої іконки Карти.
              Видно це обгортання лише на екрані Карти (клас .map-context на #bottom-nav вмикає його в JS
              при перемиканні екранів) — на інших екранах капсула ховається і лишається сама іконка Карти. -->
+        <button class="nav-btn" id="nav-profile" aria-label="Профіль">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></svg>
+            <span class="nav-dot"></span>
+        </button>
+        <button class="nav-btn" id="nav-messages" aria-label="Повідомлення">
+            <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            <span class="nav-dot"></span>
+        </button>
         <div class="nav-map-cluster">
             <button class="apple-blur-btn map-mini-btn" id="theme-toggle" aria-label="Змінити тему">
                 <!-- Іконка Сонця (Light Mode) -->
@@ -3101,14 +3110,6 @@ body.dark-theme #search-results { background: rgba(28,28,30,.96); color: #fff; b
                 </svg>
             </button>
         </div>
-        <button class="nav-btn" id="nav-messages" aria-label="Повідомлення">
-            <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-            <span class="nav-dot"></span>
-        </button>
-        <button class="nav-btn" id="nav-profile" aria-label="Профіль">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></svg>
-            <span class="nav-dot"></span>
-        </button>
         <button class="nav-btn" id="nav-search" aria-label="Пошук">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-3.8-3.8"></path></svg>
             <span class="nav-dot"></span>
@@ -12480,6 +12481,7 @@ const tileRefreshing = new Set();
                 // Найновіша сторі — відео: під ним показуємо його кадр-превʼю, а не старе фото чи аватарку.
                 if (latestSt && latestSt.type === 'video') { try { const pu = videoPosterUrl(latestSt.url); if (pu) bigCirclePhotoList = [pu]; } catch (_) {} }
                 if (!outline) startHomeCircleStory(mediaWrap, bigCirclePhotoList);
+                else { const profPhoto = (avOf(e) || (e.photos && e.photos.filter(u => !isHeroVideoUrl(u))[0]) || (e.photos && e.photos[0]) || ''); if (profPhoto && !isHeroVideoUrl(profPhoto)) startHomeCircleStory(mediaWrap, [profPhoto]); }
                 try {
                     if (outline) { /* без сторі — без відео у великому колі */ }
                     else if (latestSt) { if (latestSt.type === 'video') attachHomeCircleVideo(mediaWrap, latestSt.url); }
