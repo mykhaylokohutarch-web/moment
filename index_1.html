@@ -14121,7 +14121,7 @@ const tileRefreshing = new Set();
                 if (!inNav) {
                     if (!t.closest('#screen-home, #screen-ig-profile, #app-container, #profile-sidebar.chat-mode')) return false;
                     if (c === 'map') return false;                                       // карту тягнуть пальцем
-                    if (t.closest('input, textarea, select, [contenteditable="true"], video, .leaflet-container, .dm-swipe, #chat-folders-row, #home-filter-menu, .home-search-bar, .hero-stories-row, #hero-stories-row')) return false;
+                    if (t.closest('input, textarea, select, [contenteditable="true"], video, .leaflet-container, .dm-swipe, #chat-folders-row, #home-filter-menu, .home-search-bar, .hero-stories-row, #hero-stories-row, #ig-stories-row')) return false;
                     if (hasXScroll(t)) return false;
                 }
                 cur = c; startInGrid = !inNav && !!t.closest('#home-grid');
@@ -14989,11 +14989,12 @@ body.sheet-hides-nav #bottom-nav { opacity: 0 !important; visibility: hidden !im
 <style id="ig-stories-css">
 #ig-stories[hidden] { display: none; }
 .ig-section-label { margin: 16px 0 0; text-align: center; font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); }
-#ig-stories-row { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x pan-y; }
+#ig-stories-row { display: flex; gap: 14px; padding: 12px 14px 6px; box-sizing: border-box; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; scroll-padding: 0 14px; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; }
+#ig-stories-row::before, #ig-stories-row::after { content: ''; margin: auto; } /* мало сторі — по центру, багато — гортаються */
 #ig-stories-row::-webkit-scrollbar { display: none; }
-.ig-stories-page { flex: 0 0 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 72px)); justify-content: center; gap: 14px; padding: 12px 4px 6px; box-sizing: border-box; scroll-snap-align: start; align-content: start; }
+.ig-stories-page { display: contents; }
 .ig-story-media { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background-size: cover; background-position: center; }
-.ig-story-col { min-width: 0; }
+.ig-story-col { flex: 0 0 72px; width: 72px; min-width: 0; scroll-snap-align: start; }
 .ig-story-cap { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 0; padding: 2px 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; font-size: 13px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 input.ig-story-cap::placeholder { color: var(--text-secondary); opacity: .7; }
 .ig-grid-item.ig-story-new { display: flex; align-items: center; justify-content: center; font-size: 26px; color: var(--text-secondary); }
