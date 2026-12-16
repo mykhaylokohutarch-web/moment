@@ -2282,7 +2282,7 @@
         .ig-top-bar-name { flex: none; min-width: 0; text-align: center; font-size: 16px; font-weight: 700; color: var(--text-color); letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
         #ig-content { flex-grow: 1; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; padding-bottom: 110px; box-sizing: border-box; }
 
-        .ig-hero { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: calc(66px + env(safe-area-inset-top, 0px)) 16px 8px; background: var(--bg-color); }
+        .ig-hero { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: calc(58px + env(safe-area-inset-top, 0px)) 16px 8px; background: var(--bg-color); }
         .ig-avatar { position: relative; width: 80px; height: 80px; border-radius: 50%; background-size: cover; background-position: center; background-color: #2c2c2e; box-shadow: 0 4px 14px rgba(0,0,0,0.16); cursor: pointer; transition: transform 0.15s ease; flex-shrink: 0; border: 2.5px solid transparent; box-sizing: border-box; }
         .ig-avatar.has-story { border-color: transparent; } /* без окремої синьої рамки — лише кільце сторі (.story-ring) */
         .ig-avatar:active { transform: scale(0.96); }
@@ -2309,7 +2309,7 @@
         #ig-act-like.liked svg { fill: #ff3b30; stroke: #ff3b30; }
         #ig-act-like.pulse svg { animation: igLikePop 0.32s ease; }
         @keyframes igLikePop { 0% { transform: scale(1); } 50% { transform: scale(1.35); } 100% { transform: scale(1); } }
-        .ig-side-btn { top: calc(66px + 80px - 36px + env(safe-area-inset-top, 0px)); } /* нижні краї кнопок = нижній край аватарки */
+        .ig-side-btn { top: calc(58px + 80px - 36px + env(safe-area-inset-top, 0px)); } /* нижні краї кнопок = нижній край аватарки */
         #ig-act-follow { left: calc(50% - 112px); right: auto; }
         #ig-act-write { right: calc(50% - 112px); }
         #ig-act-share { right: 60px; }
@@ -13244,6 +13244,13 @@ const tileRefreshing = new Set();
                 cell.parentNode.appendChild(cap);
             });
             row.scrollLeft = keep;
+            const updateFade = () => {
+                const max = row.scrollWidth - row.clientWidth;
+                row.classList.toggle('fade-l', row.scrollLeft > 4);
+                row.classList.toggle('fade-r', row.scrollLeft < max - 4);
+            };
+            if (!row.dataset.fade) { row.dataset.fade = '1'; row.addEventListener('scroll', updateFade, { passive: true }); }
+            updateFade(); requestAnimationFrame(updateFade);
         }
 
         async function saveStoryCaption(url, text) {
@@ -13255,6 +13262,10 @@ const tileRefreshing = new Set();
             catch (err) { alert('Не вдалося зберегти підпис. Перевірте інтернет-з’єднання і спробуйте ще раз.'); }
         }
 
+        (function () {
+            const bio = document.getElementById('ig-bio-text');
+            if (bio) bio.addEventListener('click', () => bio.classList.toggle('expanded'));
+        })();
         function openIgProfile(item, isMine) {
             // Об'єкти закладів у масиві `places` самі не мають type: 'place' (його додає лише збірка кіл Головної).
             // Після оновлення сторінки профіль відновлюється саме з такого «сирого» об'єкта — і кнопки «Отримати купон» та «На карті»
@@ -13303,6 +13314,7 @@ const tileRefreshing = new Set();
             if (isMine && isAdmin()) { const bd = document.createElement('span'); bd.textContent = 'адмін'; bd.style.cssText = 'margin-left:6px;padding:1px 6px;border-radius:8px;font-size:10px;font-weight:600;vertical-align:middle;background:rgba(92,179,218,.18);color:var(--accent-main,#5cb3da)'; document.getElementById('ig-top-name').appendChild(bd); }
             const isPlace = item.type === 'place';
             document.getElementById('ig-bio-text').innerText = isPlace ? (item.text1 || item.status || '') : (item.about || item.status || '');
+            document.getElementById('ig-bio-text').classList.remove('expanded');
             if (isPlace) document.getElementById('ig-bio-handle').innerText = item.status || handle;
             document.getElementById('ig-meta-people').style.display = isPlace ? 'none' : '';
             ['ig-act-fav', 'ig-act-saved'].forEach(id => { const b = document.getElementById(id); if (b) b.style.display = (isMine && !isPlace) ? 'flex' : 'none'; });
@@ -14982,10 +14994,15 @@ body.sheet-hides-nav #bottom-nav { opacity: 0 !important; visibility: hidden !im
 </style>
 <style id="ig-stories-css">
 #ig-stories[hidden] { display: none; }
+#ig-bio-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; cursor: pointer; word-break: break-word; -webkit-tap-highlight-color: transparent; }
+#ig-bio-text.expanded { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
 .ig-section-label { margin: 16px 0 0; text-align: center; font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); }
 #ig-stories-row { display: flex; gap: 14px; width: 304px; max-width: 100%; margin: 0 auto; padding: 8px 0 4px; box-sizing: border-box; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding: 0; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; }
 #ig-stories-row { justify-content: safe center; } /* мало сторі — по центру, 5+ — гортаються */
 #ig-stories-row::-webkit-scrollbar { display: none; }
+#ig-stories-row.fade-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent); }
+#ig-stories-row.fade-l { -webkit-mask-image: linear-gradient(to right, transparent, #000 34px); mask-image: linear-gradient(to right, transparent, #000 34px); }
+#ig-stories-row.fade-l.fade-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 34px, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(to right, transparent, #000 34px, #000 calc(100% - 34px), transparent); }
 .ig-stories-page { display: contents; }
 .ig-story-media { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background-size: cover; background-position: center; }
 .ig-story-col { flex: 0 0 92px; width: 92px; min-width: 0; scroll-snap-align: start; }
