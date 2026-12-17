@@ -3951,6 +3951,11 @@ html.v2-bigtext #chat-messages li,html.v2-bigtext .settings-row,html.v2-bigtext 
 #call-ui .cu-name,#call-ui .cu-st,#call-ui #call-local{z-index:4}#call-ui .cu-btns{z-index:5}#call-ui .cu-badges{z-index:6}
 #call-ui.grp .cu-name{padding:0 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #call-ui.grp #call-local{width:84px;height:116px}
+#call-ui #call-flip{display:none;position:absolute;z-index:5;right:18px;top:calc(env(safe-area-inset-top,0px) + 178px);width:34px;height:34px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#call-ui.video:not(.incoming) #call-flip{display:flex}
+#call-ui.grp #call-flip{top:calc(env(safe-area-inset-top,0px) + 154px);right:14px}
+#call-ui .cu-btns [data-a=flip]{display:none!important}
+#call-ui.video .cu-btns [data-a=spk]{display:none!important}
 #call-ui #call-grid{display:none;position:absolute;inset:0;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 78px) 10px 230px;gap:8px;grid-template-columns:1fr;grid-auto-rows:1fr;z-index:1}
 #call-ui.grp:not(.video) #call-grid{padding-bottom:140px}
 #call-ui.grp #call-grid{display:grid}#call-ui #call-grid[data-n="3"],#call-ui #call-grid[data-n="4"]{grid-template-columns:1fr 1fr}
@@ -7551,13 +7556,15 @@ const tileRefreshing = new Set();
         function v2PlayRemote(s){const v=document.getElementById('call-remote'),a=document.getElementById('call-audio');if(!s||!v||!a)return;
             if(v.srcObject!==s)v.srcObject=s;if(a.srcObject!==s)a.srcObject=s;
             const go=()=>{v.play&&v.play().catch(()=>{});return a.play?a.play():Promise.resolve();};
-            go().then(()=>{v2NeedTap=false;}).catch(()=>{v2NeedTap=true;const e=document.getElementById('call-ui'),st=e&&e.querySelector('.cu-st');if(st)st.textContent='Торкніться екрана, щоб чути співрозмовника';
-                const h=()=>{e.removeEventListener('click',h);go().then(()=>{v2NeedTap=false;}).catch(()=>{});};e.addEventListener('click',h);});}
+            go().then(()=>{v2NeedTap=false;if(v2C&&v2C.spk!==undefined)v2Route(v2C,v2C.spk);}).catch(()=>{v2NeedTap=true;const e=document.getElementById('call-ui'),st=e&&e.querySelector('.cu-st');if(st)st.textContent='Торкніться екрана, щоб чути співрозмовника';
+                const h=()=>{e.removeEventListener('click',h);go().then(()=>{v2NeedTap=false;if(v2C&&v2C.spk!==undefined)v2Route(v2C,v2C.spk,true);}).catch(()=>{});};e.addEventListener('click',h);});}
         let v2C=null,v2RingT=0,v2RingAc=null;
         const v2On=(r,cb)=>{onValue(r,cb);return()=>off(r);}, v2OnChild=(r,cb)=>{onChildAdded(r,cb);return()=>off(r);};
         function v2CallBtns(){const ok=!currentChatIsGroup&&currentChatOtherId&&/^dms\//.test(v2Path||'');const r=document.querySelector('#chat-thread-wrap .chat-input-row');if(r)r.classList.toggle('no-call',!ok);}
         function v2CallEl(){let e=document.getElementById('call-ui');if(!e){e=document.createElement('div');e.id='call-ui';
             e.innerHTML='<video id="call-remote" autoplay playsinline muted></video><audio id="call-audio" autoplay playsinline></audio><div class="cu-ava"></div><div class="cu-name"></div><div class="cu-st"></div><video id="call-local" autoplay playsinline muted></video><div class="cu-btns"><button data-a="mute" aria-label="Мікрофон" data-l="Мікрофон">'+v2Svg('mic',24)+'</button><button data-a="spk" aria-label="Звук" data-l="Слухавка">'+v2Svg('phone',22)+'</button><button data-a="cam" aria-label="Камера" data-l="Камера">'+v2Svg('video',24)+'</button><button data-a="flip" aria-label="Перевернути камеру" data-l="Перевернути">'+v2Svg('flip',24)+'</button><button data-a="shot" aria-label="Знімок екрана" data-l="Знімок">'+v2Svg('shot',24)+'</button><button data-a="rec" aria-label="Запис дзвінка" data-l="Запис">'+v2Svg('rec',26)+'</button><button data-a="add" aria-label="Додати учасника" data-l="Додати">'+v2Svg('userplus',24)+'</button><button data-a="end" aria-label="Завершити"><span style="display:inline-flex;transform:rotate(135deg)">'+v2Svg('phone',24)+'</span></button><button data-a="ok" aria-label="Відповісти">'+v2Svg('phone',24)+'</button></div>';
+            const fb=document.createElement('button');fb.type='button';fb.id='call-flip';fb.setAttribute('aria-label','Перевернути камеру');fb.innerHTML=v2Svg('flip',18);
+            fb.addEventListener('click',ev=>{ev.stopPropagation();v2CallAct('flip');});e.appendChild(fb);
             document.body.appendChild(e);e.querySelector('.cu-btns').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)v2CallAct(b.dataset.a);});}return e;}
         function v2Ring(on){clearInterval(v2RingT);if(!on)return;const ring=()=>{try{const ac=v2RingAc=v2RingAc||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();
             // Мелодія дзвінка: дві короткі трелі з м'яким затуханням.
@@ -7579,7 +7586,7 @@ const tileRefreshing = new Set();
             v2WakeLock=wl;wl.addEventListener('release',()=>{if(v2WakeLock===wl)v2WakeLock=null;});}catch(_){v2WakeLock=null;}}
         function v2WakeOff(){try{if(v2WakeLock)v2WakeLock.release();}catch(_){}v2WakeLock=null;}
         document.addEventListener('visibilitychange',()=>{if(v2C&&document.visibilityState==='visible')v2WakeOn();});
-        function v2CallConnected(C){if(C.connected)return;C.connected=true;try{v2CallEl().classList.add('conn');}catch(_){}clearTimeout(C.timeout);v2Ring(false);C.t0=Date.now();
+        function v2CallConnected(C){if(C.connected)return;C.connected=true;try{v2CallEl().classList.add('conn');}catch(_){}try{if(C.spk!==undefined)v2Route(C,C.spk,true);}catch(_){}clearTimeout(C.timeout);v2Ring(false);C.t0=Date.now();
             C.timer=setInterval(()=>{const st=document.querySelector('#call-ui .cu-st');if(st)st.textContent=v2Fmt((Date.now()-C.t0)/1000)+(v2NeedTap?' · торкніться, щоб чути':'');},1000);}
         async function v2CallMedia(video,C,retry){
             if(!window.RTCPeerConnection){v2Perm('unsupported',video,null);return null;}
@@ -7670,7 +7677,7 @@ const tileRefreshing = new Set();
             const C=v2C;if(!C)return;
             if(a==='ok')v2CallAccept();
             else if(a==='end')v2CallEnd(true,C.role==='callee'&&!C.pc?'declined':'ended');
-            else if(a==='spk'){v2Route(C,!C.spk);}
+            else if(a==='spk'){v2Route(C,!C.spk,true);}
             else if(a==='flip'){v2Flip(C);}
             else if(a==='shot'){v2Shot(C);}
             else if(a==='rec'){C.rec?v2CallRecStop(C):v2CallRecStart(C);}
@@ -7685,17 +7692,19 @@ const tileRefreshing = new Set();
         // Голосові дзвінки стартують у звичайному режимі, відеодзвінки — з динаміком. Перемикається кнопкою на екрані дзвінка.
         function v2RouteUi(C){const b=document.querySelector('#call-ui [data-a=spk]');if(!b)return;
             b.classList.toggle('on',!!C.spk);b.innerHTML=v2Svg(C.spk?'speaker':'phone',C.spk?24:22);b.dataset.l=C.spk?'Динамік':'Слухавка';b.setAttribute('aria-pressed',String(!!C.spk));}
-        function v2Route(C,speaker){
+        function v2Route(C,speaker,nudge){
             C.spk=!!speaker;v2RouteUi(C);
             // iPhone (Safari з Audio Session API): «play-and-record» — звук у слухавку, «auto» — стандартний вихід (динамік)
             try{if(navigator.audioSession)navigator.audioSession.type=C.spk?'auto':'play-and-record';}catch(_){}
-            // Android / Chrome: вибираємо пристрій виводу за назвою (для всіх аудіо-елементів дзвінка, зокрема плиток групи)
             const as=Array.prototype.slice.call(document.querySelectorAll('#call-ui audio'));
+            // Safari застосовує новий тип сесії лише до аудіо, яке (пере)запускається після зміни — тому «штовхаємо» відтворення
+            if(nudge&&navigator.audioSession)as.forEach(a=>{try{if(a.srcObject&&!a.paused){a.pause();const p=a.play();if(p&&p.catch)p.catch(()=>{});}}catch(_){}});
+            // Android / Chrome: вибираємо пристрій виводу за назвою (для всіх аудіо-елементів дзвінка, зокрема плиток групи)
             if(as.length&&as[0].setSinkId&&navigator.mediaDevices&&navigator.mediaDevices.enumerateDevices){
                 navigator.mediaDevices.enumerateDevices().then(ds=>{
                     const outs=ds.filter(d=>d.kind==='audiooutput');
-                    const re=C.spk?/speaker|loud|гучномов|динамік|громк/i:/earpiece|receiver|handset|слухавк|телефон/i;
-                    const m=outs.find(d=>re.test(d.label));
+                    const reSpk=/speaker|loud|гучномов|динамік|громк/i,reEar=/earpiece|receiver|handset|слухавк|телефон/i;
+                    const m=C.spk?outs.find(d=>reSpk.test(d.label)):(outs.find(d=>reEar.test(d.label)&&!reSpk.test(d.label))||outs.find(d=>d.deviceId!=='default'&&d.deviceId!=='communications'&&!reSpk.test(d.label)&&/bluetooth|headset|headphone|навушник|wired|usb/i.test(d.label)));
                     as.forEach(a=>{try{a.setSinkId(m?m.deviceId:'').catch(()=>{});}catch(_){}});
                 }).catch(()=>{});
             }
