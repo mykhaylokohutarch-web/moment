@@ -9072,11 +9072,16 @@ const tileRefreshing = new Set();
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') updateStoryRings(); });
 
         // Раз на хвилину прибираємо прострочені сторі й оновлюємо екрани.
+        let lastOthersLive = null;
         setInterval(() => {
             try {
                 const live = liveStories(myProfile && myProfile.stories).length;
                 if (window.__lastLiveStories === undefined) window.__lastLiveStories = live;
-                if (live !== window.__lastLiveStories) {
+                // Чужі сторі теж закінчуються — тоді людина має зникнути з головної.
+                const others = buildDirectoryEntries().filter(e => e.noStory).map(e => e.id).sort().join();
+                const othersChanged = lastOthersLive !== null && others !== lastOthersLive;
+                lastOthersLive = others;
+                if (live !== window.__lastLiveStories || othersChanged) {
                     window.__lastLiveStories = live;
                     if (currentActiveItem && currentActiveItem.id === myId) { currentActiveItem.stories = myProfile.stories; renderHeroStoriesRow(currentActiveItem); }
                     if (typeof renderHomeGrid === 'function' && document.getElementById('home-grid-inner')) {
@@ -12492,6 +12497,8 @@ const tileRefreshing = new Set();
             if (currentHomeFilter === 'fav') entries = entries.filter(e => e.isFav);
             else if (currentHomeFilter === 'friends') entries = entries.filter(e => e.isFriend);
             else if (currentHomeFilter === 'places') entries = entries.filter(e => e.type === 'place');
+            // На головній (без фільтра й пошуку) людей без активного сторі не показуємо.
+            else if (!q) entries = entries.filter(e => !e.noStory);
             // Власне коло не залежить від фільтрів "Улюблені/Друзі/Заклади" — воно завжди перше, як своя історія.
             if (meEntry) entries.unshift(meEntry);
             if (!entries.length) {
