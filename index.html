@@ -29,17 +29,15 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=2">
     <title>Moment</title>
-    <!-- Telegram Mini Apps SDK — потрібен, щоб можна було вимкнути системний
-         "свайп вниз закриває застосунок" і не конфліктувати з власними жестами. -->
     
     <script>
     // ---- Вібровідгук: затиснення (довгий тап) на кнопках, іконках, рядках, фото тощо ----
-    // У Telegram Mini App використовуємо HapticFeedback (працює і на iPhone), інакше — navigator.vibrate (Android).
+    // Вібровідгук: navigator.vibrate (Android) або системний «клік» перемикача (iPhone).
     (function () {
         var nativeVibrate = (navigator.vibrate ? navigator.vibrate.bind(navigator) : null);
         var lastHaptic = 0;
-        function tgHaptic() { var w = window.Telegram && window.Telegram.WebApp; return (w && w.HapticFeedback) || null; }
-        window.tgHaptic = tgHaptic;
+        function nativeHaptic() { return null; }
+        window.nativeHaptic = nativeHaptic;
         // iPhone Safari (iOS 17.4+): navigator.vibrate там немає, але перемикач <input type="checkbox" switch>
         // дає системний тактильний «клік» при перемиканні. Запускаємо його програмно через клік по <label>.
         var iosSwitch = null;
@@ -60,7 +58,7 @@
             } catch (e) { return false; }
         }
         function impact(style) {
-            var h = tgHaptic();
+            var h = nativeHaptic();
             if (h && h.impactOccurred) { try { h.impactOccurred(style || 'medium'); return true; } catch (e) {} }
             if (nativeVibrate) { try { nativeVibrate(15); return true; } catch (e) {} }
             return iosHaptic();
@@ -85,9 +83,9 @@
             new MutationObserver(sync).observe(wrap, { attributes: true, attributeFilter: ['style'] });
             sync();
         });
-        // Усі існуючі виклики navigator.vibrate(...) у застосунку тепер теж працюють на iPhone через Telegram
+        // Усі існуючі виклики navigator.vibrate(...) у застосунку тепер теж працюють на iPhone
         navigator.vibrate = function (pattern) {
-            var h = tgHaptic();
+            var h = nativeHaptic();
             if (h && h.impactOccurred) {
                 var now = Date.now(); if (now - lastHaptic < 120) return true; lastHaptic = now;
                 try { h.impactOccurred('medium'); if (Array.isArray(pattern) && pattern.length > 2) setTimeout(function () { try { h.impactOccurred('medium'); } catch (e) {} }, 75); } catch (e) {}
@@ -119,44 +117,6 @@
         }, { passive: true, capture: true });
         ['touchend', 'touchcancel'].forEach(function (ev) { document.addEventListener(ev, cancel, { passive: true, capture: true }); });
     })();
-    </script>
-    <script>
-        // Одразу вимикаємо вертикальні свайпи Telegram (це і був той жест, що згортав/закривав
-        // застосунок під час звичайного гортання чи свайпів усередині UI) та розгортаємо на весь екран.
-        (function () {
-            try {
-                const tg = window.Telegram && window.Telegram.WebApp;
-                if (!tg) return;
-                tg.ready();
-                tg.expand();
-                if (typeof tg.disableVerticalSwipes === 'function') tg.disableVerticalSwipes();
-                if (typeof tg.enableClosingConfirmation === 'function') tg.enableClosingConfirmation();
-            } catch (err) { /* не в Telegram — просто працюємо як звичайний сайт */ }
-        })();
-    </script>
-    <script>
-        // Шапка/фон Telegram підлаштовуються під колір застосунку (світла/темна тема), щоб зверху не було системного тонування-градієнта.
-        (function () {
-            var tg = window.Telegram && window.Telegram.WebApp;
-            if (!tg) return;
-            function hex(c) {
-                var m = String(c).match(/\d+(\.\d+)?/g); if (!m || m.length < 3) return null;
-                return '#' + [0, 1, 2].map(function (i) { return ('0' + Math.round(+m[i]).toString(16)).slice(-2); }).join('');
-            }
-            function apply() {
-                try {
-                    var c = hex(getComputedStyle(document.body).backgroundColor); if (!c) return;
-                    if (tg.setHeaderColor) tg.setHeaderColor(c);
-                    if (tg.setBackgroundColor) tg.setBackgroundColor(c);
-                    if (tg.setBottomBarColor) tg.setBottomBarColor(c);
-                } catch (e) {}
-            }
-            function start() {
-                apply();
-                try { new MutationObserver(function () { setTimeout(apply, 60); }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
-            }
-            if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
-        })();
     </script>
     <script>
     // ---- Оновлення свайпом вниз із утриманням (pull-to-refresh) на будь-якій сторінці ----
@@ -343,8 +303,6 @@
             window.addEventListener('pageshow', setAppHeight);
             document.addEventListener('visibilitychange', function () { if (!document.hidden) setAppHeight(); });
             if (window.visualViewport) { window.visualViewport.addEventListener('resize', setAppHeight); }
-            // Telegram повідомляє про зміну розміру вікна власною подією
-            try { var _tg = window.Telegram && window.Telegram.WebApp; if (_tg && _tg.onEvent) { _tg.onEvent('viewportChanged', setAppHeight); } } catch (e) {}
         })();
 
         // Чат + клавіатура на iOS: iOS не зменшує сторінку, а лише зсуває «видиму область» (visualViewport).
@@ -3221,6 +3179,7 @@ body.dark-theme #search-results { background: rgba(28,28,30,.96); color: #fff; b
                 <div class="settings-card">
                     <button class="settings-row" id="settings-biz-row"><span class="settings-row-label"><span class="settings-icon c-green">🏪</span>Мій заклад</span><svg class="settings-chevron" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"></path></svg></button>
                     <button class="settings-row" id="settings-admin-row" style="display:none"><span class="settings-row-label"><span class="settings-icon c-blue">🛠</span>Адмін-панель</span><svg class="settings-chevron" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"></path></svg></button>
+                    <button class="settings-row" id="settings-myid-row"><span class="settings-row-label"><span class="settings-icon c-blue">🆔</span>Мій ID</span><svg class="settings-chevron" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"></path></svg></button>
                 </div>
             </div>
             <div class="settings-section">
@@ -3377,7 +3336,6 @@ body.dark-theme #search-results { background: rgba(28,28,30,.96); color: #fff; b
                 <div class="settings-section-title">Розробники</div>
                 <div class="settings-card about-card">
                     <div class="about-item"><span class="about-item-title">Розробка та підтримка</span><span class="about-item-text">Команда проєкту «Moment».</span></div>
-                    <button class="about-item" id="about-contact-btn"><span><span class="about-item-title">Написати розробникам</span><span class="about-item-text">Питання, ідеї, скарги, запит на видалення даних — напишіть нам у чаті тут, у застосунку.</span></span><svg class="settings-chevron" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"></path></svg></button>
                 </div>
             </div>
 
@@ -3389,7 +3347,6 @@ body.dark-theme #search-results { background: rgba(28,28,30,.96); color: #fff; b
                     <div class="about-item"><span class="about-item-title">Пошук і маршрути</span><span class="about-item-text">Пошук адрес — Nominatim (OpenStreetMap). Пішохідні маршрути — routing.openstreetmap.de на даних OpenStreetMap.</span></div>
                     <div class="about-item"><span class="about-item-title">Бібліотеки карти</span><span class="about-item-text">Leaflet (BSD-2), leaflet-rotate, Leaflet.markercluster (MIT) — відкрите програмне забезпечення.</span></div>
                     <div class="about-item"><span class="about-item-title">Профілі, друзі, повідомлення</span><span class="about-item-text">Створюються користувачами й зберігаються в Firebase Realtime Database (Google, регіон europe-west1).</span></div>
-                    <div class="about-item"><span class="about-item-title">Ім’я, @username і фото з Telegram</span><span class="about-item-text">Підтягуються автоматично під час входу через Telegram Mini App.</span></div>
                     <div class="about-item"><span class="about-item-title">Фото та відео</span><span class="about-item-text">Файли, які ви додаєте, зберігаються на хостингу Cloudinary.</span></div>
                     <div class="about-item"><span class="about-item-title">Демонстраційні профілі й заклади</span><span class="about-item-text">Частина карток на карті — ілюстративні приклади. Їхні фото — заглушки з Unsplash і Lorem Picsum, а не реальні люди чи заклади.</span></div>
                     <div class="about-item"><span class="about-item-title">QR-коди та шрифти</span><span class="about-item-text">QR-коди для додавання друзів створює api.qrserver.com. Шрифт Yellowtail — Google Fonts.</span></div>
@@ -3401,7 +3358,6 @@ body.dark-theme #search-results { background: rgba(28,28,30,.96); color: #fff; b
                 <div class="settings-card"><div class="about-item about-policy">
                     <h4>Які дані ми обробляємо</h4>
                     <ul>
-                        <li>З Telegram: ваш ідентифікатор, ім’я, @username і фото профілю.</li>
                         <li>Те, що ви додаєте самі: фото, відео, сторіс, статус, опис, інтереси.</li>
                         <li>Місце на карті — лише якщо ви самі вказали «Моє місце на карті», дозволили доступ до геолокації або надіслали локацію в чаті.</li>
                         <li>Повідомлення, групи та список друзів.</li>
@@ -3412,9 +3368,9 @@ body.dark-theme #search-results { background: rgba(28,28,30,.96); color: #fff; b
                     <h4>Хто це бачить</h4>
                     <p>Профіль, фото, сторіс і мітка на карті доступні іншим користувачам застосунку. Повідомлення бачать учасники відповідної переписки.</p>
                     <h4>Сторонні сервіси</h4>
-                    <p>Під час роботи ваш пристрій звертається до OpenStreetMap (карта, пошук, маршрути), Firebase, Cloudinary, Telegram і сервісу QR-кодів. Вони отримують технічні дані запиту, зокрема IP-адресу та область карти, яку ви дивитесь, і мають власні політики конфіденційності.</p>
+                    <p>Під час роботи ваш пристрій звертається до OpenStreetMap (карта, пошук, маршрути), Firebase, Cloudinary і сервісу QR-кодів. Вони отримують технічні дані запиту, зокрема IP-адресу та область карти, яку ви дивитесь, і мають власні політики конфіденційності.</p>
                     <h4>Ваші права</h4>
-                    <p>Ви можете змінити чи видалити свої фото та інформацію в профілі. Щоб повністю видалити акаунт і пов’язані дані, напишіть розробникам через кнопку вище.</p>
+                    <p>Ви можете змінити чи видалити свої фото та інформацію в профілі. Щоб повністю видалити акаунт і пов’язані дані, зверніться до адміністрації застосунку.</p>
                     <h4>Правила користування</h4>
                     <p>Не публікуйте чужі особисті дані без згоди, незаконний, образливий чи спам-контент. Адміністрація може видалити профіль чи матеріал, що порушує правила.</p>
                     <h4>Застереження</h4>
@@ -4147,9 +4103,8 @@ body.dark-theme .app-notif{background:rgba(44,44,46,.84);color:#f5f5f7;border-co
 
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
-        // Вхід у Firebase через підписані дані Telegram: сервер перевіряє підпис і видає токен з реальним ID.
         const fns = getFunctions(app, 'europe-west1');
-        // Вхід без Telegram: анонімний акаунт Firebase (окремий для кожного браузера).
+        // Вхід: акаунт Firebase (Google / телефон); uid стає ID користувача.
         const webUid = await new Promise((resolve) => {
             const auth = getAuth(app);
             const timer = setTimeout(() => resolve(null), 8000);
@@ -4170,9 +4125,9 @@ body.dark-theme .app-notif{background:rgba(44,44,46,.84);color:#f5f5f7;border-co
         const CLOUDINARY_UPLOAD_PRESET = 'lviv_app_uploads';
         // Клієнтський запобіжник на розмір файлу — 100 МБ (ліміт безкоштовного плану Cloudinary
         // на один файл). Якщо перейдете на платний план з вищим лімітом, підніміть це число.
-        const TELEGRAM_MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+        const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
 
-        function telegramIsConfigured() {
+        function uploadIsConfigured() {
             return true; // Cloudinary налаштований вище (cloud name + unsigned upload preset).
         }
 
@@ -4234,16 +4189,16 @@ body.dark-theme .app-notif{background:rgba(44,44,46,.84);color:#f5f5f7;border-co
 
         // Cloudinary сам повертає посилання на завантажений файл — окремого кроку "дізнатись URL"
         // (як раніше з Telegram getFile) більше не потрібно.
-        function resolveTelegramFileUrl(url, kind) {
+        function resolveUploadedFileUrl(url, kind) {
             return Promise.resolve(url);
         }
 
         // Універсальне завантаження файлу (фото/відео/будь-який файл) у Cloudinary —
         // повертає постійне посилання на нього. Прогрес завантаження оновлює оверлей,
         // показаний викликачем заздалегідь.
-        function uploadMediaToTelegram(blob, filename, kind) {
+        function uploadMedia(blob, filename, kind) {
             return new Promise((resolve, reject) => {
-                if (blob && blob.size > TELEGRAM_MAX_VIDEO_BYTES) { reject(new Error('file-too-large')); return; }
+                if (blob && blob.size > MAX_UPLOAD_BYTES) { reject(new Error('file-too-large')); return; }
                 acquireUploadWakeLock();
                 const resourceType = (kind === 'video' || kind === 'audio') ? 'video' : (kind === 'file' ? 'raw' : 'image');
                 const formData = new FormData();
@@ -4258,7 +4213,7 @@ body.dark-theme .app-notif{background:rgba(44,44,46,.84);color:#f5f5f7;border-co
                         try {
                             const data = JSON.parse(xhr.responseText);
                             if (kind === 'video') { try { const d = playableVideoUrl(data.secure_url); if (d && d !== data.secure_url) { const wv = document.createElement('video'); wv.preload = 'metadata'; wv.muted = true; wv.src = d; setTimeout(() => { try { wv.removeAttribute('src'); wv.load(); } catch (_) {} }, 30000); } } catch (_) {} }
-                            resolveTelegramFileUrl(data.secure_url, kind).then(resolve).catch(reject);
+                            resolveUploadedFileUrl(data.secure_url, kind).then(resolve).catch(reject);
                         } catch (err) { reject(err); }
                     } else {
                         reject(new Error('cloudinary-upload-failed-' + xhr.status));
@@ -4270,17 +4225,17 @@ body.dark-theme .app-notif{background:rgba(44,44,46,.84);color:#f5f5f7;border-co
         }
 
         // Файл (документ): та сама механіка завантаження, що й фото/відео.
-        function uploadFileToTelegram(file) {
-            return uploadMediaToTelegram(file, file.name || 'file', 'file');
+        function uploadFile(file) {
+            return uploadMedia(file, file.name || 'file', 'file');
         }
 
-        // Відео: тонка обгортка над uploadMediaToTelegram — лишена для сумісності викликів нижче.
-        function uploadVideoToTelegram(file) {
-            return uploadMediaToTelegram(file, file.name || 'video.mp4', 'video');
+        // Відео: тонка обгортка над uploadMedia — лишена для сумісності викликів нижче.
+        function uploadVideo(file) {
+            return uploadMedia(file, file.name || 'video.mp4', 'video');
         }
         // Фото: та сама обгортка, для викликів, що вже мають готовий Blob.
-        function uploadPhotoToTelegram(blob, filename) {
-            return uploadMediaToTelegram(blob, filename || 'photo.jpg', 'photo');
+        function uploadPhoto(blob, filename) {
+            return uploadMedia(blob, filename || 'photo.jpg', 'photo');
         }
 
         // ---- Улюблене: справжній стан (не декоративний), зберігається на пристрої ----
@@ -5904,7 +5859,7 @@ const tileRefreshing = new Set();
             document.getElementById('nav-bottom-sub').innerText = 'Навігацію завершено';
             if (navPuck && navData) navPlacePuck(navData.to);
             try { if (navigator.vibrate) navigator.vibrate([60, 80, 60]); } catch (e) {}
-            try { const h = tgHaptic(); if (h && h.notificationOccurred) h.notificationOccurred('success'); } catch (e) {}
+            try { const h = nativeHaptic(); if (h && h.notificationOccurred) h.notificationOccurred('success'); } catch (e) {}
             navSpeak('Ви прибули');
             setTimeout(() => { if (navActive && navArrived) navStop(); }, 5000);
         }
@@ -7292,7 +7247,7 @@ const tileRefreshing = new Set();
             for(let i=0;i<n;i++){const a=Math.floor(i*p.length/n),b=Math.max(a+1,Math.floor((i+1)*p.length/n));let m=0;for(let j=a;j<b&&j<p.length;j++)m=Math.max(m,p[j]);wave.push(Math.min(100,Math.round(m*140)));}
             const blob=new Blob(R.chunks,{type:R.mt||'audio/webm'});
             showUploadOverlay('Надсилання голосового…');
-            try{const url=await uploadMediaToTelegram(blob,'voice.'+(/mp4/.test(R.mt)?'m4a':'webm'),'audio');hideUploadOverlay();
+            try{const url=await uploadMedia(blob,'voice.'+(/mp4/.test(R.mt)?'m4a':'webm'),'audio');hideUploadOverlay();
                 if(currentChatPath===R.path)sendAttachmentMessage({type:'voice',url,dur:Math.round(dur),wave},'🎤 Голосове');}
             catch(err){hideUploadOverlay();alert(mediaUploadErrorMessage(err));}
         }
@@ -7534,16 +7489,13 @@ const tileRefreshing = new Set();
         async function v2Ice(){if(!V2TURN_URL)return V2ICE;if(v2IceCache&&Date.now()-v2IceAt<3600000)return v2IceCache;
             try{const r=await fetch(V2TURN_URL);const a=await r.json();if(Array.isArray(a)&&a.length){v2IceCache={iceServers:[V2ICE.iceServers[0],...a]};v2IceAt=Date.now();return v2IceCache;}}catch(_){}return V2ICE;}
         // ---- доступ до мікрофона/камери: системний запит + підказка, як увімкнути, якщо заборонено ----
-        function v2Platform(){const tg=window.Telegram&&window.Telegram.WebApp,u=navigator.userAgent||'';
+        function v2Platform(){const u=navigator.userAgent||'';
             const os=(/iP(hone|ad|od)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))?'ios':/Android/.test(u)?'android':/Mac/.test(u)?'mac':/Win/.test(u)?'win':'other';
-            return {tg:!!(tg&&tg.initData),os,pwa:!!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))};}
+            return {os,pwa:!!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))};}
         function v2PermSteps(video){const P=v2Platform(),W=video?'«Мікрофон» і «Камера»':'«Мікрофон»',w=video?'мікрофона й камери':'мікрофона';
-            if(P.os==='ios'&&(P.tg||P.pwa))return ['Відкрийте «Параметри» на iPhone',P.tg?'Прокрутіть униз до «Telegram»':'Прокрутіть до «Safari»',`Увімкніть ${W}`,'Поверніться сюди й натисніть «Спробувати ще раз»'];
+            if(P.os==='ios'&&P.pwa)return ['Відкрийте «Параметри» на iPhone','Прокрутіть до «Safari»',`Увімкніть ${W}`,'Поверніться сюди й натисніть «Спробувати ще раз»'];
             if(P.os==='ios')return ['Торкніться «аА» ліворуч від адреси сайту','Виберіть «Параметри вебсайту»',`Для ${w} виберіть «Дозволити»`,'Натисніть «Спробувати ще раз»'];
-            if(P.os==='android'&&P.tg)return ['Відкрийте «Налаштування» телефона','«Застосунки» → «Telegram» → «Дозволи»',`Дозвольте ${W}`,'Поверніться сюди й натисніть «Спробувати ще раз»'];
             if(P.os==='android')return ['Торкніться значка ліворуч від адреси сайту','Відкрийте «Дозволи»',`Увімкніть ${W}`,'Натисніть «Спробувати ще раз»'];
-            if(P.tg&&P.os==='mac')return ['Системні параметри → «Приватність і безпека»',`Відкрийте ${W} і увімкніть Telegram`,'Перезапустіть Telegram'];
-            if(P.tg&&P.os==='win')return ['Параметри Windows → «Конфіденційність і безпека»',`Відкрийте ${W} і дозвольте доступ класичним застосункам`,'Перезапустіть Telegram'];
             return ['Натисніть значок замка або налаштувань ліворуч від адреси сайту',`Для ${w} виберіть «Дозволити»`,'Натисніть «Спробувати ще раз»'];}
         function v2Perm(kind,video,retry,code){let e=document.getElementById('perm-sheet');
             if(!e){e=document.createElement('div');e.id='perm-sheet';
@@ -7555,12 +7507,12 @@ const tileRefreshing = new Set();
                 nodevice:[video?'Не знайдено мікрофон або камеру':'Не знайдено мікрофон','Підключіть пристрій або перевірте, чи він увімкнений.',[]],
                 busy:[(video?'Камера чи мікрофон':'Мікрофон')+' зайняті','Їх використовує інший застосунок. Завершіть інший дзвінок або запис і спробуйте ще раз.',[]],
                 insecure:['Потрібне захищене з’єднання','Браузер дає доступ до '+w+' лише на сторінках з https://. Відкрийте застосунок за https-адресою.',[]],
-                unsupported:['Дзвінки тут не підтримуються','Цей застосунок або браузер не дає доступу до '+w+'. Оновіть Telegram або відкрийте посилання в Safari чи Chrome.',[]]}[kind]||[];
+                unsupported:['Дзвінки тут не підтримуються','Цей застосунок або браузер не дає доступу до '+w+'. Оновіть браузер або відкрийте посилання в Safari чи Chrome.',[]]}[kind]||[];
             e.querySelector('h3').textContent=T[0];e.querySelector('.ps-code').textContent=code?'Код: '+code:'';e.querySelector('.ps-txt').textContent=T[1];
             const ol=e.querySelector('.ps-steps');ol.innerHTML='';(T[2]||[]).forEach(t=>{const li=document.createElement('li');li.textContent=t;ol.appendChild(li);});
             const rb=e.querySelector('[data-p=retry]');rb.style.display=retry&&kind!=='unsupported'&&kind!=='insecure'?'':'none';e._retry=retry||null;
             e.classList.add('show');setTimeout(()=>{(rb.style.display==='none'?e.querySelector('[data-p=close]'):rb).focus();},50);
-            try{window.tgHaptic&&tgHaptic()&&tgHaptic().notificationOccurred('error');}catch(_){}}
+            try{window.nativeHaptic&&nativeHaptic()&&nativeHaptic().notificationOccurred('error');}catch(_){}}
         // Викликає системне вікно «Дозволити доступ…»; якщо заборонено — показує, де це ввімкнути.
         async function v2GetMedia(cons,video,retry){
             if(!window.isSecureContext&&location.hostname!=='localhost'){v2Perm('insecure',video,retry);return null;}
@@ -8322,7 +8274,7 @@ const tileRefreshing = new Set();
                 for (let i = 0; i < files.length; i++) {
                     showUploadOverlay(files.length > 1 ? `Завантаження фото ${i + 1} з ${files.length}…` : 'Завантаження фото…');
                     const blob = await prepareChatPhoto(files[i]);
-                    const url = await uploadPhotoToTelegram(blob, (files[i].name || 'photo').replace(/\.[^.]+$/, '') + '.jpg');
+                    const url = await uploadPhoto(blob, (files[i].name || 'photo').replace(/\.[^.]+$/, '') + '.jpg');
                     if (currentChatPath !== pathAtStart) break;
                     sendAttachmentMessage({ type: 'image', url }, '📷 Фото');
                 }
@@ -8339,11 +8291,11 @@ const tileRefreshing = new Set();
         document.getElementById('chat-attach-file-btn').addEventListener('click', () => { closeChatAttachSheet(); document.getElementById('chat-attach-file-input').click(); });
         document.getElementById('chat-attach-file-input').addEventListener('change', async (e) => {
             const file = e.target.files[0]; if (!file) return; e.target.value = '';
-            if (file.size > TELEGRAM_MAX_VIDEO_BYTES) { alert('Файл занадто великий (максимум 100 МБ).'); return; }
-            if (!telegramIsConfigured()) { alert(mediaUploadErrorMessage(new Error('telegram-not-configured'))); return; }
+            if (file.size > MAX_UPLOAD_BYTES) { alert('Файл занадто великий (максимум 100 МБ).'); return; }
+            if (!uploadIsConfigured()) { alert(mediaUploadErrorMessage(new Error('upload-not-configured'))); return; }
             showUploadOverlay('Завантаження файлу…');
             try {
-                const url = await uploadFileToTelegram(file);
+                const url = await uploadFile(file);
                 hideUploadOverlay();
                 sendAttachmentMessage({ type: 'file', url, fileName: file.name, fileSize: file.size }, `📎 ${file.name}`);
             } catch (err) { hideUploadOverlay(); alert(mediaUploadErrorMessage(err)); }
@@ -8381,12 +8333,7 @@ const tileRefreshing = new Set();
         document.getElementById('qr-close-btn').addEventListener('click', window.closeQr);
 
         // ==================== Моя персональна сторінка ====================
-        // Реєстрація через Telegram: якщо застосунок відкрито в Telegram, одразу беремо
-        // стабільний ідентифікатор, ім'я та фото людини з Telegram — без окремої форми реєстрації.
-        const tgUser = null; // застосунок працює без Telegram
-
-        // Стабільний ідентифікатор людини, прив'язаний до реального Telegram-акаунту —
-        // той самий на будь-якому пристрої, де людина відкриє застосунок.
+        // Стабільний ідентифікатор людини: uid акаунта Firebase (Google / телефон) — той самий на будь-якому пристрої.
         let myId = webUid || localStorage.getItem('chat_my_id') || ('web_' + Math.random().toString(36).slice(2, 12));
         localStorage.setItem('chat_my_id', myId);
         // Посилання на момент (m-<власник>-<ключ>): відкриваємо його одразу, навіть без реєстрації.
@@ -8395,12 +8342,9 @@ const tileRefreshing = new Set();
         })();
 
         // ===== Push на заблокований екран / коли людина не в додатку =====
-        // Клієнт лише: (1) просить у Telegram дозвіл, щоб бот міг писати людині,
-        // (2) зберігає налаштування pushPrefs, (3) веде presence (онлайн/офлайн).
-        // Саму відправку робить Cloud Function (functions/index.js) через Telegram-бота.
+        // Клієнт лише: зберігає налаштування pushPrefs і веде presence (онлайн/офлайн).
         (function setupPush() {
             try {
-                const tg = window.Telegram && window.Telegram.WebApp;
                 const lsOn = (k) => (localStorage.getItem(k) ?? '1') === '1';
                 const prefsRef = ref(db, `pushPrefs/${myId}`);
                 const presRef = ref(db, `presence/${myId}`);
@@ -8413,17 +8357,6 @@ const tileRefreshing = new Set();
                         muted: (window.__mutedForServer ? window.__mutedForServer() : {}),
                         ts: Date.now()
                     }, extra || {})).catch(() => {});
-                }
-
-                function askWriteAccess() {
-                    if (!tg || typeof tg.requestWriteAccess !== 'function') return;
-                    try {
-                        tg.requestWriteAccess((allowed) => {
-                            localStorage.setItem('push_can_write', allowed ? '1' : '0');
-                            localStorage.setItem('push_asked', '1');
-                            syncPrefs();
-                        });
-                    } catch (_) {}
                 }
 
                 // Presence: онлайн лише поки застосунок видимий; heartbeat кожні 30 с
@@ -8443,16 +8376,12 @@ const tileRefreshing = new Set();
                 if (!document.hidden) goOnline();
 
                 syncPrefs();
-                // Перший запуск: через кілька секунд просимо дозвіл на сповіщення від бота
-                if (localStorage.getItem('push_asked') !== '1') setTimeout(askWriteAccess, 4000);
-
                 // Перемикачі «Сповіщення» / «Звук» у налаштуваннях
                 const bind = (rowId, isNotif) => {
                     const row = document.getElementById(rowId);
                     if (!row) return;
                     row.addEventListener('click', () => setTimeout(() => {
                         syncPrefs();
-                        if (isNotif && lsOn('settings_notifications') && localStorage.getItem('push_can_write') !== '1') askWriteAccess();
                     }, 0));
                 };
                 bind('settings-notif-row', true);
@@ -8460,19 +8389,8 @@ const tileRefreshing = new Set();
             } catch (e) { console.error('push setup', e); }
         })();
 
-        // Чи редагувала людина колись профіль сама вручну (ім'я/фото) — лише тоді її
-        // редагування має пріоритет над даними з Telegram. Поки цього прапорця нема,
-        // ім'я й фото щоразу автоматично підтягуються з Telegram.
+        // Чи редагувала людина колись профіль сама вручну (ім'я/фото).
         const hasManualProfileEdit = localStorage.getItem('chat_profile_edited') === '1';
-        let tgPhotoUrl = null;
-        if (tgUser) {
-            if (!hasManualProfileEdit) {
-                const tgFullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ').trim();
-                if (tgFullName) { myName = tgFullName; localStorage.setItem('chat_username', myName); }
-                if (tgUser.photo_url) tgPhotoUrl = tgUser.photo_url;
-            }
-            if (tgUser.username) localStorage.setItem('chat_tg_username', tgUser.username);
-        }
 
         // Детермінований невеликий зсув координат від моєї точки на карті (щоб мітки не накладались одна на одну)
         function hashOffset(str) {
@@ -8485,7 +8403,7 @@ const tileRefreshing = new Set();
         const removedStoryUrls = new Set();
         let myProfile = {
             name: myName, status: "Ще не заповнено", about: "", interests: "",
-            photos: tgPhotoUrl ? [tgPhotoUrl] : [], stories: [],
+            photos: [], stories: [],
             avatar: (function () { try { return localStorage.getItem('chat_my_avatar') || ''; } catch (_) { return ''; } })()
         };
         // Аватарка — окреме поле профілю (не частина photos), тож вона не потрапляє ні у велике коло сторі, ні в галерею фото/відео.
@@ -9035,7 +8953,7 @@ const tileRefreshing = new Set();
                         while (hq && blob && blob.size > 9.5 * 1024 * 1024 && q > 0.7) { q -= 0.06; blob = await encode(q); }
                         if (!blob) { reject(new Error('canvas-blob-failed')); return; }
                         showUploadOverlay('Завантаження фото…');
-                        uploadPhotoToTelegram(blob, 'photo.jpg')
+                        uploadPhoto(blob, 'photo.jpg')
                             .then((url) => { hideUploadOverlay(); resolve(url); })
                             .catch((err) => { hideUploadOverlay(); reject(err); });
                     })();
@@ -9343,12 +9261,12 @@ const tileRefreshing = new Set();
         function checkVideoDurationAndLoad(file, cb) {
             // Перевірку розміру робимо одразу, а не всередині loadedmetadata — раніше, якщо метадані
             // не приходили (типово для Safari/iOS, коли відео-елемент не в DOM), нічого не відбувалось.
-            if (file.size > TELEGRAM_MAX_VIDEO_BYTES) {
+            if (file.size > MAX_UPLOAD_BYTES) {
                 alert('Файл занадто великий (максимум 100 МБ). Оберіть коротше відео або нижчу якість зйомки.');
                 return;
             }
-            if (!telegramIsConfigured()) {
-                alert(mediaUploadErrorMessage(new Error('telegram-not-configured')));
+            if (!uploadIsConfigured()) {
+                alert(mediaUploadErrorMessage(new Error('upload-not-configured')));
                 return;
             }
 
@@ -9372,11 +9290,11 @@ const tileRefreshing = new Set();
                 settled = true;
                 cleanup();
                 showUploadOverlay('Завантаження відео…');
-                uploadVideoToTelegram(file)
+                uploadVideo(file)
                     .then((fileUrl) => { hideUploadOverlay(); cb(fileUrl); })
                     .catch((err) => {
                         hideUploadOverlay();
-                        console.error('Telegram upload error', err);
+                        console.error('Upload error', err);
                         alert(mediaUploadErrorMessage(err));
                     });
             };
@@ -9712,7 +9630,7 @@ const tileRefreshing = new Set();
                     }
                     const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', hq ? 0.95 : 0.92));
                     if (!blob) throw new Error('canvas-blob-failed');
-                    return uploadPhotoToTelegram(blob, 'photo.jpg');
+                    return uploadPhoto(blob, 'photo.jpg');
                 },
                 destroy() {
                     stage.removeEventListener('pointerdown', down); stage.removeEventListener('pointermove', move);
@@ -10657,11 +10575,7 @@ const tileRefreshing = new Set();
             trash: '<svg viewBox="0 0 24 24"><path d="M3 6h18"></path><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"></path><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>'
         };
         async function saveMediaToDevice(url) {
-            const tg = window.Telegram && window.Telegram.WebApp;
             const name = 'moment-' + Date.now() + (isHeroVideoUrl(url) ? '.mp4' : '.jpg');
-            if (tg && typeof tg.downloadFile === 'function' && tg.isVersionAtLeast && tg.isVersionAtLeast('8.0')) {
-                try { tg.downloadFile({ url, file_name: name }); return; } catch (_) {}
-            }
             try {
                 const r = await fetch(url); const blob = await r.blob();
                 const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
@@ -12059,10 +11973,9 @@ const tileRefreshing = new Set();
         // ВАЖЛИВО: встав СЮДИ свій власний ID (див. інструкцію в чаті, як його дізнатись) —
         // без збігу myId з цим значенням адмін-панель не відкриється в принципі, навіть якщо
         // хтось знайде і повторить секретний жест.
-        const ADMIN_DEV_ID = 'tg_476664286';
         let adminTapCount = 0, adminTapTimer = null;
 
-        // Адмін-вхід без Telegram: пароль. У коді лише SHA-256 хеш із сіллю; панель відкривається на час сесії (після перезавантаження — знову пароль).
+        // Адмін-вхід паролем. У коді лише SHA-256 хеш із сіллю; панель відкривається на час сесії (після перезавантаження — знову пароль).
         // Клієнтська перевірка — це зручність, а не захист: справжній захист даних — це правила Firebase.
         const ADMIN_PASS_SALT = '748e01f6728c5c7f';
         const ADMIN_PASS_HASH = '3c68f71675bb1c6e8e06ee95b465b5edb3f560371c9ef5571b29b6da5e7b1789';
@@ -12201,7 +12114,7 @@ const tileRefreshing = new Set();
         // ---- Wizard реєстрації: welcome → ім'я → фото → про себе → сторіс → місце на карті ----
         // Кроки з іменем і фото пропускаємо для Telegram-користувачів — ці дані вже
         // автоматично підтягнуті з Telegram, вводити їх вручну не потрібно.
-        const obStepOrder = (tgUser && !hasManualProfileEdit) ? ['welcome', 'bio', 'story'] : ['welcome', 'name', 'photo', 'bio', 'story'];
+        const obStepOrder = ['welcome', 'name', 'photo', 'bio', 'story'];
         let obIndex = 0;
         let obPhotoDataUrl = null;
         let obStoryData = null;
@@ -12574,7 +12487,7 @@ const tileRefreshing = new Set();
                     myProfile = {
                         name: hasManualProfileEdit ? p.name : (myName || p.name),
                         status: p.status !== undefined ? p.status : myCachedProfile().status, about: p.about !== undefined ? p.about : myCachedProfile().about, interests: p.interests !== undefined ? p.interests : myCachedProfile().interests,
-                        photos: hasManualProfileEdit ? (p.photos || myCachedProfile().photos || []) : [tgPhotoUrl || (p.photos && p.photos[0]) || null, ...restPhotos].filter(Boolean),
+                        photos: hasManualProfileEdit ? (p.photos || myCachedProfile().photos || []) : [(p.photos && p.photos[0]) || null, ...restPhotos].filter(Boolean),
                         stories: allStories(p.stories),
                         photoCaptions: p.photoCaptions || {},
                         avatar: p.avatar || (function () { try { return localStorage.getItem('chat_my_avatar') || ''; } catch (_) { return ''; } })()
@@ -13972,9 +13885,7 @@ const tileRefreshing = new Set();
             if (target === 'home') layoutHomeGrid();
         }
 
-        // ==================== Запрошення друзів (рефералка через Telegram) ====================
-        // ВАЖЛИВО: підставте сюди юзернейм свого бота (той, що показує ваш Mini App), без @.
-        const TELEGRAM_BOT_USERNAME = 'misha_architect';
+        // ==================== Запрошення друзів (реферальне посилання) ====================
 
         function referralLink() {
             return `${location.origin}${location.pathname}?start=ref_${myId}`;
@@ -13983,11 +13894,7 @@ const tileRefreshing = new Set();
         function shareReferralLink() {
             const link = referralLink();
             const text = `Приєднуйся до мене у Львові — ${myProfile.name || myName} запрошує тебе 👋`;
-            const tg = window.Telegram && window.Telegram.WebApp;
-            if (tg && typeof tg.openTelegramLink === 'function') {
-                // Відкриває рідний вибір чату/групи Telegram, куди переслати запрошення.
-                tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`);
-            } else if (navigator.share) {
+            if (navigator.share) {
                 navigator.share({ title: 'Запрошення', text, url: link }).catch(() => {});
             } else {
                 navigator.clipboard?.writeText(link);
@@ -14118,8 +14025,14 @@ const tileRefreshing = new Set();
             const stM = document.getElementById('settings-modal'); stM.style.opacity = ''; stM.style.display = 'flex';
         }
         // ==================== Адмін і заклади ====================
-        // Адмін визначається існуючим ADMIN_DEV_ID (вище в коді): поки він не прописаний — ніхто не адмін.
-        function isAdmin() { return (ADMIN_DEV_ID !== 'ВСТАВ_СЮДИ_СВІЙ_ID' && myId === ADMIN_DEV_ID) || window.__adminUnlocked === true; }
+        // Адмін визначається поштою Google-акаунта (ADMIN_EMAIL нижче).
+        // Адмін — підтверджений Google-акаунт з цією поштою (Telegram-ID більше не дає прав) або вхід за паролем у цій сесії.
+        const ADMIN_EMAIL = 'kohutsound@gmail.com';
+        function isAdmin() {
+            let ok = false;
+            try { const u = getAuth(app).currentUser; ok = !!(u && u.email && u.emailVerified !== false && u.email.toLowerCase() === ADMIN_EMAIL); } catch (_) {}
+            return ok || window.__adminUnlocked === true;
+        }
         function bizEl(t, st, x) { const e = document.createElement(t); if (st) e.style.cssText = st; if (x != null) e.textContent = x; return e; }
         function bizOverlay(build) {
             const old = document.getElementById('biz-overlay'); if (old) old.remove();
@@ -14138,10 +14051,9 @@ const tileRefreshing = new Set();
             const msg = bizEl('p', 'min-height:22px;font-weight:600', '');
             const inp = bizEl('input', 'width:100%;box-sizing:border-box;margin:0 0 8px;padding:11px;border-radius:12px;border:1px solid rgba(128,128,128,.3);font-size:16px;background:transparent;color:inherit'); inp.placeholder = 'Код купона, напр. 123456';
             const bs = 'width:100%;padding:12px;margin-bottom:8px;border:0;border-radius:14px;font-weight:700;background:var(--accent-main,#5cb3da);color:#fff';
-            const sc = bizEl('button', bs, '📷 Сканувати QR'), go = bizEl('button', bs, 'Погасити за кодом');
-            sc.onclick = () => { const w = window.Telegram && window.Telegram.WebApp; if (w && w.showScanQrPopup) w.showScanQrPopup({ text: 'Наведіть на QR клієнта' }, t => { redeemCoupon(t, pid, x => msg.textContent = x); return true; }); else msg.textContent = 'Сканер недоступний — введіть код вручну'; };
+            const go = bizEl('button', bs, 'Погасити за кодом');
             go.onclick = () => redeemCoupon(inp.value, pid, x => msg.textContent = x);
-            [sc, inp, go, msg].forEach(e => c.appendChild(e));
+            [inp, go, msg].forEach(e => c.appendChild(e));
         }
         const bizOnMap = {};
         onValue(ref(db, 'bizApplications'), snap => {
@@ -14294,6 +14206,7 @@ const tileRefreshing = new Set();
                 document.getElementById('settings-admin-row').style.display = isAdmin() ? '' : 'none';
         document.getElementById('settings-biz-row').addEventListener('click', () => { closeSettingsModal(); openMyBiz(); });
         document.getElementById('settings-admin-row').addEventListener('click', () => { closeSettingsModal(); openBizAdmin(); });
+        document.getElementById('settings-myid-row').addEventListener('click', () => { try { navigator.clipboard.writeText(myId); } catch (_) {} try { prompt('Ваш ID (скопійовано). Надішліть його розробнику:', myId); } catch (_) {} });
 
         // Для адміна над списком чатів: «Заявки закладів» (з лічильником нових) і окремо «Бухгалтерія».
         (function adminInbox() {
@@ -14808,21 +14721,10 @@ const tileRefreshing = new Set();
                 hideTimer = setTimeout(() => { page.style.display = 'none'; page.style.transition = ''; page.style.transform = ''; }, 400);
             }
             function openExternal(url) {
-                const tg = window.Telegram && window.Telegram.WebApp;
-                if (url.startsWith('https://t.me/') && tg && typeof tg.openTelegramLink === 'function') tg.openTelegramLink(url);
-                else if (tg && typeof tg.openLink === 'function') tg.openLink(url);
-                else window.open(url, '_blank');
+                window.open(url, '_blank');
             }
             document.getElementById('settings-about-row').addEventListener('click', openAbout);
             document.getElementById('about-back-btn')?.addEventListener('click', closeAbout);
-            document.getElementById('about-contact-btn').addEventListener('click', () => {
-                // Листування з розробниками — просто в застосунку, без Telegram: відкриваємо звичайний особистий чат.
-                closeAbout();
-                try { openChatsList(); } catch (e) {}
-                if (myId === ADMIN_DEV_ID) return; // розробник сам собі не пише — лишаємо список діалогів
-                const dev = (typeof firebaseProfilesCache !== 'undefined' && firebaseProfilesCache && firebaseProfilesCache[ADMIN_DEV_ID]) || {};
-                openDmThread(ADMIN_DEV_ID, dev.name || 'Розробники Moment', avOf(dev) || DEFAULT_AVATAR);
-            });
             // Свайп вправо — сторінка їде за пальцем і закривається (як "назад" в iOS).
             let sx = 0, sy = 0, drag = false, tracking = false, samples = [];
             page.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; tracking = true; drag = false; samples = [{ t: Date.now(), v: sx }]; }, { passive: true });
