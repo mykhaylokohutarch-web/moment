@@ -6989,7 +6989,7 @@ const tileRefreshing = new Set();
                 li.classList.add('msg-circle');
                 const video = document.createElement('video'); setVideoSrc(video, msg.url); video.playsInline = true; video.muted = true; video.preload = 'metadata';
                 const play = document.createElement('span'); play.className = 'msg-circle-play'; play.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
-                const open = () => { markMediaOpened(msg.url); openStoryViewer([{ type: 'video', url: msg.url, ts: msg.timestamp || Date.now() }], 0, 'Відео', { showTime: false, autoAdvance: false }); };
+                const open = () => { markMediaOpened(msg.url); openStoryViewer([{ type: 'video', url: msg.url, ts: msg.timestamp || Date.now() }], 0, 'Відео', { showTime: false, autoAdvance: false, sound: true }); };
                 video.addEventListener('click', open); play.addEventListener('click', open);
                 wrap.appendChild(video); wrap.appendChild(play); li.appendChild(wrap);
             } else if (type === 'file') {
@@ -7242,16 +7242,18 @@ const tileRefreshing = new Set();
         }
         async function v2CircleStart(stillDown){
             if(v2Circle||!currentChatPath||!window.MediaRecorder)return;
-            const st=await v2GetMedia({audio:true,video:{facingMode:'user',width:{ideal:480},height:{ideal:480}}},false,()=>{});if(!st)return;
+            try{if(navigator.audioSession)navigator.audioSession.type='play-and-record';}catch(_){}v2RingClose();
+            const st=await v2GetMedia({audio:{echoCancellation:true,noiseSuppression:true},video:{facingMode:'user',width:{ideal:480},height:{ideal:480}}},false,()=>{});if(!st)return;
             const mt=['video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
             const ov=document.createElement('div');ov.id='circle-rec';
             ov.innerHTML='<video autoplay muted playsinline></video><p>Відпустіть, щоб надіслати. Вліво — скасувати</p><div><button type="button" data-c="x">Скасувати</button><button type="button" data-c="ok">Надіслати</button></div>';
-            document.body.appendChild(ov);ov.querySelector('video').srcObject=st;
+            document.body.appendChild(ov);const pv=ov.querySelector('video');pv.muted=true;pv.defaultMuted=true;pv.setAttribute('muted','');pv.setAttribute('playsinline','');pv.srcObject=st;
+            const pvPlay=()=>{try{const q=pv.play();if(q&&q.catch)q.catch(()=>{});}catch(_){}};pvPlay();pv.addEventListener('loadedmetadata',pvPlay,{once:true});[80,250,600,1200].forEach(ms=>setTimeout(()=>{if(pv.isConnected&&pv.paused)pvPlay();},ms));
             ov.addEventListener('click',e=>{const b=e.target.closest('button');if(b)v2CircleStop(b.dataset.c==='x');});
-            const mr=new MediaRecorder(st,mt?{mimeType:mt,videoBitsPerSecond:1000000}:{}),chunks=[];
+            const mr=new MediaRecorder(st,mt?{mimeType:mt,videoBitsPerSecond:1000000,audioBitsPerSecond:96000}:{audioBitsPerSecond:96000}),chunks=[];
             const C={mr,st,ov,path:currentChatPath,t0:Date.now(),cancel:false};
             mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
-            mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());ov.remove();
+            mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());ov.remove();try{if(navigator.audioSession)navigator.audioSession.type='auto';}catch(_){}
                 if(C.cancel||Date.now()-C.t0<900||!chunks.length||currentChatPath!==C.path)return;
                 const type=(mt||'video/webm').split(';')[0];
                 const file=new File(chunks,'circle.'+(type==='video/mp4'?'mp4':'webm'),{type});
@@ -10123,7 +10125,7 @@ const tileRefreshing = new Set();
 
         // ---- Повноекранний перегляд сторіс ----
         let storyViewerList = [], storyViewerIdx = 0, storyViewerTimer = null;
-        let storyViewerShowTime = true, storyViewerAutoAdvance = true, storyViewerEntry = null, storyViewerSourceType = null;
+        let storyViewerSound = false, storyViewerShowTime = true, storyViewerAutoAdvance = true, storyViewerEntry = null, storyViewerSourceType = null;
         const STORY_PHOTO_MS = 5000;
 
         let storyViewerPeople = null;
@@ -10298,6 +10300,7 @@ const tileRefreshing = new Set();
         function openStoryViewer(list, startIdx, name, opts, entry, sourceType) {
             opts = opts || {};
             storyViewerShowTime = opts.showTime !== false;
+            storyViewerSound = !!opts.sound;
             storyViewerAutoAdvance = opts.autoAdvance !== false;
             storyViewerList = list; storyViewerIdx = startIdx;
             storyViewerEntry = entry || null;
@@ -10500,8 +10503,8 @@ const tileRefreshing = new Set();
                     storyViewerTimer = setTimeout(() => storyAdvance(1), STORY_PHOTO_MS);
                 } else if (bars[idx]) { bars[idx].style.width = '100%'; }
             } else {
-                const warmV = takeWarmVideo(s.url); const v = warmV || document.createElement('video'); v.muted = true; v.defaultMuted = true; v.autoplay = true; v.playsInline = true; v.controls = false; v.disablePictureInPicture = true; v.setAttribute('controlsList', 'nodownload noplaybackrate noremoteplayback'); if (!warmV) setVideoSrc(v, s.url, true);
-                v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+                const warmV = takeWarmVideo(s.url); const v = warmV || document.createElement('video'); v.muted = !storyViewerSound; v.defaultMuted = !storyViewerSound; v.autoplay = true; v.playsInline = true; v.controls = false; v.disablePictureInPicture = true; v.setAttribute('controlsList', 'nodownload noplaybackrate noremoteplayback'); if (!warmV) setVideoSrc(v, s.url, true);
+                if (storyViewerSound) v.removeAttribute('muted'); else v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
                 applyStoryVideoFrame(v, s.frame);
                 media.appendChild(v);
                 if (s.frame && Number(s.frame.vg) > 0) {
@@ -10526,9 +10529,9 @@ const tileRefreshing = new Set();
                 v.onloadedmetadata = startBar;
                 if (v.readyState >= 1) startBar();
                 if (loopIt) { let lastT = 0; v.addEventListener('timeupdate', () => { if (v.currentTime + 0.4 < lastT) startBar(); lastT = v.currentTime; }); }
-                { const pr0 = v.play(); if (pr0 && pr0.catch) pr0.catch(() => {}); }
+                { const pr0 = v.play(); if (pr0 && pr0.catch) pr0.catch(() => { if (storyViewerSound) { try { v.muted = true; const q = v.play(); if (q && q.catch) q.catch(() => {}); } catch (_) {} } }); }
                 // Додаткові спроби запуску одразу після гортання (відео могло бути «прогріте» й стояти на паузі).
-                const svKick = () => { if (v.isConnected && v.paused && !v.ended && !document.hidden) { try { v.muted = true; } catch (_) {} const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } };
+                const svKick = () => { if (v.isConnected && v.paused && !v.ended && !document.hidden) { try { v.muted = !storyViewerSound || v.muted; } catch (_) {} const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } };
                 [0, 120, 350, 800].forEach(ms => setTimeout(svKick, ms));
                 v.addEventListener('canplay', svKick);
                 // Сторожок: якщо за кілька секунд відео так і не пішло (видно лише картинку) — перезапускаємо, а потім підміняємо запасним кліпом.
@@ -10547,7 +10550,7 @@ const tileRefreshing = new Set();
                             const idm = /\/videos\/(\d+)\//.exec(s.url || ''); const sid = SAFE[(idm ? +idm[1] : 0) % SAFE.length];
                             v.src = `https://assets.mixkit.co/videos/${sid}/${sid}-720.mp4`;
                         }
-                        try { v.muted = true; v.defaultMuted = true; if (v.readyState < 2 || tries >= 1) v.load(); } catch (_) {}
+                        try { v.muted = !storyViewerSound; v.defaultMuted = !storyViewerSound; if (v.readyState < 2 || tries >= 1) v.load(); } catch (_) {}
                         const pr = v.play(); if (pr && pr.catch) pr.catch(() => {});
                         if (tries < 4) svWatchdog(tries + 1);
                     }, tries === 0 ? 1500 : 2000);
