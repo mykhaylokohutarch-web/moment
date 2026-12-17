@@ -10495,7 +10495,7 @@ const tileRefreshing = new Set();
             document.getElementById('sv-reply-bar').style.display = (storyViewerEntry && storyViewerEntry.id && storyViewerEntry.id !== myId && !(sMeta && sMeta.noReply)) ? 'flex' : 'none';
             document.getElementById('sv-reply-input').value = '';
             if (storyViewerShowTime) document.getElementById('story-viewer-time').innerText = formatStoryTime(s.ts);
-            document.getElementById('story-viewer-caption').innerText = captionFor(storyViewerEntry, s.url) || ((storyViewerEntry && (storyViewerEntry.about || storyViewerEntry.status)) || '');
+            document.getElementById('story-viewer-caption').innerText = captionFor(storyViewerEntry, s.url) || '';
             if (s.type === 'photo') {
                 const img = document.createElement('img'); img.src = s.url; media.appendChild(img);
                 if (storyViewerAutoAdvance) {
@@ -10830,7 +10830,7 @@ const tileRefreshing = new Set();
             const menu = document.getElementById('story-viewer-menu');
             const vis = (id) => document.getElementById(id).style.display !== 'none';
             const likeBtn = document.getElementById('story-viewer-like-btn'), saveBtn = document.getElementById('story-viewer-save-btn');
-            const cap = captionFor(storyViewerEntry, cur.url) || ((storyViewerEntry && storyViewerEntry.status) || '');
+            const cap = captionFor(storyViewerEntry, cur.url) || '';
             const rows = [];
             if (vis('story-viewer-like-btn')) { const on = likeBtn.classList.contains('liked'); rows.push({ icon: SV_ICONS.heart, label: on ? 'Прибрати з улюблених' : 'Додати в улюблені', on, fn: () => likeBtn.click() }); }
             if (vis('story-viewer-save-btn')) { const on = saveBtn.classList.contains('saved'); rows.push({ icon: SV_ICONS.bookmark, label: on ? 'Прибрати зі збережених' : 'Зберегти', on, fn: () => saveBtn.click() }); }
@@ -11032,7 +11032,7 @@ const tileRefreshing = new Set();
                 ghost.appendChild(m);
                 // Текст, іконки справа й аватарка сусідньої людини — одразу на «грані», разом зі сторі
                 const c = nb.cand;
-                const cap = captionFor(c, first.url) || c.about || c.status || '';
+                const cap = captionFor(c, first.url) || '';
                 if (cap) { const capEl = document.createElement('div'); capEl.className = 'sv-ghost-caption'; capEl.innerText = cap; ghost.appendChild(capEl); }
                 const pillSrc = document.getElementById('story-viewer-pill');
                 if (pillSrc && !document.getElementById('story-viewer').classList.contains('sv-dots-mode')) {
