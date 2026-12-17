@@ -3737,7 +3737,7 @@ body.dark-theme #search-results { background: rgba(28,28,30,.96); color: #fff; b
                         <button type="button" class="so-chip" data-v="friends">👥 Лише друзі</button>
                     </div>
                     <label class="so-switch"><span>Відповіді й реакції<small>Інші зможуть відповісти на сторі</small></span><input type="checkbox" id="so-replies" checked></label>
-                    <label class="so-switch"><span>Зберегти в «Актуальне»<small>Після завершення сторі лишиться на вашій сторінці</small></span><input type="checkbox" id="so-keep"></label>
+                    <label class="so-switch" style="display:none"><span>Зберегти в «Актуальне»<small>Після завершення сторі лишиться на вашій сторінці</small></span><input type="checkbox" id="so-keep"></label>
                 </div>
             </div>
         </div>
@@ -6543,7 +6543,7 @@ const tileRefreshing = new Set();
             }
             const photoCount = (item.photos || []).length;
             if (photoCount > 1) chips.push(`<span>${photoCount} фото</span>`);
-            const storyCount = isPerson && item.stories ? item.stories.length : 0;
+            const storyCount = isPerson && item.stories ? liveStories(item.stories).length : 0;
             if (storyCount) chips.push(`<span>${storyCount} сторіс</span>`);
             if (myFavorites.has(item.id)) chips.push('<span class="mc-fav">♥</span>');
             document.getElementById('map-card-chips').innerHTML = chips.join('');
@@ -7305,7 +7305,7 @@ const tileRefreshing = new Set();
             let it = people.find(x => x.id === id) || places.find(x => x.id === id);
             if (it) return it;
             const pp = firebaseProfilesCache && firebaseProfilesCache[id];
-            if (pp) return { id, type: 'person', name: pp.name || m.name, coords: pp.coords, photos: (pp.photos && pp.photos.length) ? pp.photos : [DEFAULT_AVATAR], avatar: pp.avatar || '', status: pp.status || '', about: pp.about || '', interests: pp.interests || '', stories: liveStories(pp.stories).filter(x => storyAllowedFor(x, id)) };
+            if (pp) return { id, type: 'person', name: pp.name || m.name, coords: pp.coords, photos: (pp.photos && pp.photos.length) ? pp.photos : [DEFAULT_AVATAR], avatar: pp.avatar || '', status: pp.status || '', about: pp.about || '', interests: pp.interests || '', stories: allStories(pp.stories).filter(x => storyAllowedFor(x, id)) };
             return { id, type: 'person', name: m.name, photos: [m.photo || DEFAULT_AVATAR], avatar: m.photo || '' };
         }
         function chatInfoGoTo(key) {
@@ -8093,7 +8093,7 @@ const tileRefreshing = new Set();
             if (prevAvatar !== myProfile.avatar) { try { refreshIgProfileIfOpen(); } catch (_) {} }
         }
         function cacheMyProfileLocally() {
-            const base = { name: myProfile.name, status: myProfile.status, about: myProfile.about, interests: myProfile.interests, avatar: myProfile.avatar || '', stories: (myProfile.stories || []).filter(x => !x.exp || x.exp > Date.now()) };
+            const base = { name: myProfile.name, status: myProfile.status, about: myProfile.about, interests: myProfile.interests, avatar: myProfile.avatar || '', stories: allStories(myProfile.stories) };
             try { localStorage.setItem('chat_my_profile_cache', JSON.stringify(Object.assign({}, base, { photos: myProfile.photos || [], photoCaptions: myProfile.photoCaptions || {} }))); }
             catch (_) { try { localStorage.setItem('chat_my_profile_cache', JSON.stringify(base)); } catch (__) {} }
         }
@@ -8104,7 +8104,7 @@ const tileRefreshing = new Set();
             if (typeof c.interests === 'string') myProfile.interests = c.interests;
             if (c.photos && c.photos.length) myProfile.photos = c.photos;
             if (c.photoCaptions) myProfile.photoCaptions = c.photoCaptions;
-            if (c.stories) myProfile.stories = c.stories.filter(x => !x.exp || x.exp > Date.now());
+            if (c.stories) myProfile.stories = allStories(c.stories);
             if (!myProfile.avatar && c.avatar) myProfile.avatar = c.avatar;
         })();
         let profileMarkers = {};
@@ -8912,13 +8912,13 @@ const tileRefreshing = new Set();
             if (!ownProfileLoaded) {
                 const remote = (await get(ref(db, `profiles/${myId}/stories`))).val();
                 const have = new Set((myProfile.stories || []).map(x => x.url));
-                const missing = liveStories(Object.values(remote || {})).filter(x => !have.has(x.url) && !removedStoryUrls.has(x.url));
-                myProfile.stories = [...missing, ...(myProfile.stories || [])].sort((a, b) => (a.ts || 0) - (b.ts || 0)).slice(-10);
+                const missing = allStories(remote).filter(x => !have.has(x.url) && !removedStoryUrls.has(x.url));
+                myProfile.stories = [...missing, ...(myProfile.stories || [])].sort((a, b) => (a.ts || 0) - (b.ts || 0)).slice(-30);
                 cacheMyProfileLocally();
             }
             return set(ref(db, `profiles/${myId}`), {
                 name: myProfile.name, status: myProfile.status, about: myProfile.about,
-                interests: myProfile.interests, photos: myProfile.photos || [], avatar: myProfile.avatar || '', stories: liveStories(myProfile.stories), coords: v2PubCoords(),
+                interests: myProfile.interests, photos: myProfile.photos || [], avatar: myProfile.avatar || '', stories: allStories(myProfile.stories), coords: v2PubCoords(),
                 photoCaptions: myProfile.photoCaptions || {},
                 social: (() => { try { const u = getAuth(app).currentUser; return !!(u && !u.isAnonymous); } catch (_) { return false; } })()
             });
@@ -8928,7 +8928,7 @@ const tileRefreshing = new Set();
             const photos = (myProfile.photos && myProfile.photos.length) ? myProfile.photos : [DEFAULT_AVATAR];
             return { id: myId, type: 'person', name: myProfile.name || myName, coords: myCoords, photos: photos,
                       status: myProfile.status || "Ще не заповнено", about: myProfile.about || "Розкажіть про себе — у Налаштуваннях → Редагувати профіль",
-                      interests: myProfile.interests || "Додайте свої інтереси", stories: liveStories(myProfile.stories), avatar: myProfile.avatar || '' };
+                      interests: myProfile.interests || "Додайте свої інтереси", stories: allStories(myProfile.stories), avatar: myProfile.avatar || '' };
         }
 
         // ---- Сторіс і фото/відео профілю: додавання, збереження, рендер мініатюр ----
@@ -9016,6 +9016,8 @@ const tileRefreshing = new Set();
         }));
         syncStoryDurChips();
         function liveStories(list) { const now = Date.now(); return (list || []).filter(s => !s.exp || s.exp > now); }
+        // Усі сторі профілю, зокрема з завершеним терміном: у ряді на сторінці вони лишаються назавжди (як «Актуальне»)
+        function allStories(list) { const a = Array.isArray(list) ? list : Object.values(list || {}); return a.filter(s => s && s.url); }
         // Найновіша активна сторі людини (за часом публікації) — саме її має показувати коло на Головній.
         function latestLiveStory(e) {
             const l = liveStories(e && e.stories).filter(st => st && st.url && (st.type === 'photo' || st.type === 'video'));
@@ -9072,24 +9074,21 @@ const tileRefreshing = new Set();
         // Раз на хвилину прибираємо прострочені сторі й оновлюємо екрани.
         setInterval(() => {
             try {
-                const before = (myProfile && myProfile.stories) ? myProfile.stories.length : 0;
-                if (before) {
-                    const arch = archiveExpiredStories();
-                    const live = liveStories(myProfile.stories);
-                    if (live.length !== before || arch) {
-                        myProfile.stories = live;
-                        if (currentActiveItem && currentActiveItem.id === myId) { currentActiveItem.stories = live; renderHeroStoriesRow(currentActiveItem); }
-                        if (typeof renderHomeGrid === 'function' && document.getElementById('home-grid-inner')) {
-                            const si = document.getElementById('people-search-input'); renderHomeGrid(si ? si.value : '');
-                        }
-                        refreshIgProfileIfOpen();
-                        saveMyProfileToFirebase().catch(() => {});
+                const live = liveStories(myProfile && myProfile.stories).length;
+                if (window.__lastLiveStories === undefined) window.__lastLiveStories = live;
+                if (live !== window.__lastLiveStories) {
+                    window.__lastLiveStories = live;
+                    if (currentActiveItem && currentActiveItem.id === myId) { currentActiveItem.stories = myProfile.stories; renderHeroStoriesRow(currentActiveItem); }
+                    if (typeof renderHomeGrid === 'function' && document.getElementById('home-grid-inner')) {
+                        const si = document.getElementById('people-search-input'); renderHomeGrid(si ? si.value : '');
                     }
+                    refreshIgProfileIfOpen();
                 }
             } catch (e) {}
         }, 60000);
 
         function archiveExpiredStories() {
+            return 0; // сторі з завершеним терміном лишаються в ряді на сторінці, у фото їх копіювати не треба
             const now = Date.now(); let n = 0;
             ((myProfile && myProfile.stories) || []).forEach(st => {
                 if (st.keep && st.exp && st.exp <= now) {
@@ -9584,9 +9583,9 @@ const tileRefreshing = new Set();
             if (frame) entry.frame = frame;
             if (circle) entry.circle = circle;
             if (opts) { if (opts.text) { entry.text = opts.text; if (opts.textStyle) entry.textStyle = opts.textStyle; } if (opts.stickers && opts.stickers.length) entry.stickers = opts.stickers; if (opts.music && opts.music.u) entry.music = opts.music; if (opts.vis === 'friends') entry.vis = 'friends'; if (opts.noReply) entry.noReply = true; if (opts.keep) entry.keep = true; }
-            myProfile.stories = liveStories(myProfile.stories);
+            myProfile.stories = allStories(myProfile.stories);
             myProfile.stories.push(entry);
-            if (myProfile.stories.length > 10) myProfile.stories = myProfile.stories.slice(-10);
+            if (myProfile.stories.length > 30) myProfile.stories = myProfile.stories.slice(-30);
             if (currentActiveItem && currentActiveItem.id === myId) { currentActiveItem.stories = myProfile.stories; renderHeroStoriesRow(currentActiveItem); }
             // Одразу оновлюємо власне коло на Головній, щоб нова сторі почала програватись там же.
             if (typeof renderHomeGrid === 'function' && document.getElementById('home-grid-inner')) {
@@ -12078,14 +12077,14 @@ const tileRefreshing = new Set();
                     myProfile = {
                         name: hasManualProfileEdit ? (p.name || myName) : (myName || p.name),
                         status: p.status !== undefined ? p.status : myCachedProfile().status, about: p.about !== undefined ? p.about : myCachedProfile().about, interests: p.interests !== undefined ? p.interests : myCachedProfile().interests,
-                        photos: p.photos || myCachedProfile().photos || [], stories: liveStories(p.stories), photoCaptions: p.photoCaptions || {},
+                        photos: p.photos || myCachedProfile().photos || [], stories: allStories(p.stories), photoCaptions: p.photoCaptions || {},
                         avatar: p.avatar || (function () { try { return localStorage.getItem('chat_my_avatar') || ''; } catch (_) { return ''; } })()
                     };
                     afterMyProfileRestored(_pa);
                 }
                 if (!p || !p.coords) { if (id !== myId && profileMarkers[id]) { layerGroups.friends.removeLayer(profileMarkers[id]); delete profileMarkers[id]; } return; }
                 const photos = (p.photos && p.photos.length) ? p.photos : [DEFAULT_AVATAR];
-                const personObj = { id: id, avatar: p.avatar || '', type: 'person', name: p.name || 'Гість', coords: p.coords, photos: photos, status: p.status || '', about: p.about || '', interests: p.interests || '', stories: liveStories(p.stories).filter(x => storyAllowedFor(x, id)) };
+                const personObj = { id: id, avatar: p.avatar || '', type: 'person', name: p.name || 'Гість', coords: p.coords, photos: photos, status: p.status || '', about: p.about || '', interests: p.interests || '', stories: allStories(p.stories).filter(x => storyAllowedFor(x, id)) };
 
                 const _av = p.avatar || (id === myId && (function () { try { return localStorage.getItem('chat_my_avatar'); } catch (_) { return ''; } })()) || photos[0];
                 const _sig = JSON.stringify(p.coords) + '|' + _av;
@@ -12129,7 +12128,7 @@ const tileRefreshing = new Set();
                         name: hasManualProfileEdit ? p.name : (myName || p.name),
                         status: p.status !== undefined ? p.status : myCachedProfile().status, about: p.about !== undefined ? p.about : myCachedProfile().about, interests: p.interests !== undefined ? p.interests : myCachedProfile().interests,
                         photos: hasManualProfileEdit ? (p.photos || myCachedProfile().photos || []) : [tgPhotoUrl || (p.photos && p.photos[0]) || null, ...restPhotos].filter(Boolean),
-                        stories: liveStories(p.stories),
+                        stories: allStories(p.stories),
                         photoCaptions: p.photoCaptions || {},
                         avatar: p.avatar || (function () { try { return localStorage.getItem('chat_my_avatar') || ''; } catch (_) { return ''; } })()
                     };
@@ -12930,7 +12929,7 @@ const tileRefreshing = new Set();
                     if (out.has(id) || id === myId) return;
                     const pp = cache[id]; if (!pp || !pp.name) return;
                     out.set(id, { id, type: 'person', name: pp.name, coords: pp.coords, photos: (pp.photos && pp.photos.length) ? pp.photos : [DEFAULT_AVATAR], avatar: pp.avatar || '',
-                        status: pp.status || '', about: pp.about || '', interests: pp.interests || '', stories: liveStories(pp.stories).filter(x => storyAllowedFor(x, id)) });
+                        status: pp.status || '', about: pp.about || '', interests: pp.interests || '', stories: allStories(pp.stories).filter(x => storyAllowedFor(x, id)) });
                 });
                 out.delete(myId);
                 return [...out.values()];
@@ -13076,7 +13075,7 @@ const tileRefreshing = new Set();
                     const pp = (firebaseProfilesCache && firebaseProfilesCache[id]) || igPeopleFetched[id];
                     if (!pp) return null;
                     return { id: id, type: 'person', name: pp.name || 'Гість', coords: pp.coords, photos: (pp.photos && pp.photos.length) ? pp.photos : [DEFAULT_AVATAR], avatar: pp.avatar || '',
-                             status: pp.status || '', about: pp.about || '', interests: pp.interests || '', stories: liveStories(pp.stories).filter(x => storyAllowedFor(x, id)) };
+                             status: pp.status || '', about: pp.about || '', interests: pp.interests || '', stories: allStories(pp.stories).filter(x => storyAllowedFor(x, id)) };
                 };
                 const rows = snap[tab].map(id => ({ id, pr: personFor(id) }))
                     .filter(r => !query || (((r.pr && r.pr.name) || 'Користувач').toLowerCase().includes(query) || slugHandle((r.pr && r.pr.name) || '').toLowerCase().includes(query)));
@@ -13210,7 +13209,7 @@ const tileRefreshing = new Set();
         // Ряд сторі: по 3 на сторінці, гортається вбік
         function renderIgStories(item, isMine) {
             const box = document.getElementById('ig-stories'), row = document.getElementById('ig-stories-row');
-            const stories = [...liveStories(item.stories)].sort((a, b) => (b.ts || 0) - (a.ts || 0));
+            const stories = [...allStories(item.stories)].sort((a, b) => (b.ts || 0) - (a.ts || 0));
             const keep = box.dataset.owner === String(item.id) ? row.scrollLeft : 0;
             box.dataset.owner = String(item.id);
             row.innerHTML = '';
@@ -14485,7 +14484,7 @@ const tileRefreshing = new Set();
                 const p = firebaseProfilesCache && firebaseProfilesCache[id];
                 if (p) {
                     const photos = (p.photos && p.photos.length) ? p.photos : [DEFAULT_AVATAR];
-                    return { id: id, type: 'person', name: p.name || 'Гість', coords: p.coords, photos: photos, avatar: p.avatar || '', status: p.status || '', about: p.about || '', interests: p.interests || '', stories: liveStories(p.stories).filter(x => storyAllowedFor(x, id)) };
+                    return { id: id, type: 'person', name: p.name || 'Гість', coords: p.coords, photos: photos, avatar: p.avatar || '', status: p.status || '', about: p.about || '', interests: p.interests || '', stories: allStories(p.stories).filter(x => storyAllowedFor(x, id)) };
                 }
                 return null;
             }
