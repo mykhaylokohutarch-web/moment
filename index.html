@@ -15041,6 +15041,11 @@ body.sheet-hides-nav #bottom-nav { opacity: 0 !important; visibility: hidden !im
 input.ig-story-cap::placeholder { color: var(--text-secondary); opacity: .7; }
 .ig-grid-item.ig-story-new { display: flex; align-items: center; justify-content: center; font-size: 26px; color: var(--text-secondary); }
 .ig-section-line { display: none; }
+/* Крайні кола сторі — по одній лінії з крайніми великими колами галереї (відступ 4px, проміжок 16px) */
+#ig-stories { width: 100%; }
+#ig-stories-row { gap: 16px; padding-left: 4px; padding-right: 4px; scroll-padding: 0 4px; }
+#ig-stories .ig-story-col { flex-basis: calc((100% - 48px) / 4); width: calc((100% - 48px) / 4); }
+#ig-stories::before, #ig-stories::after { width: 4px; }
 </style>
 <style id="ig-avatar-ring">
 /* Без сторі навколо аватарки профілю немає синьої обводки */
