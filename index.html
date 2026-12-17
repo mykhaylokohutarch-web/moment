@@ -12521,7 +12521,7 @@ const tileRefreshing = new Set();
                 const mediaWrap = document.createElement('div'); mediaWrap.className = 'home-circle-media';
                 avatar.appendChild(mediaWrap);
                 // Без сторі на головній (без фільтра): велике коло — контур, лишається лише маленька аватарка.
-                const outline = !!e.isMe || !!e.noStory; // без сторі велике коло порожнє: аватарка лише в малому колі
+                const outline = !!e.noStory; // без сторі велике коло порожнє; своє коло є лише зі сторі, тож показує її
                 if (outline) avatar.classList.add('no-story');
                 let storyPhotoList = [];
                 if (e.isMe) {
@@ -12575,8 +12575,7 @@ const tileRefreshing = new Set();
                     ev.stopPropagation();
                     openIgProfile(e, false);
                 });
-                // Кільце-таймер сторі — навколо ВЕЛИКОГО кола (всередині його меж, щоб не торкатись сусідніх кіл).
-                if (liveStories(e.stories).length) { avatar.classList.add('has-story'); applyStoryRing(avatar, liveStories(e.stories), 3.5); }
+                // Синього кільця на колах Головної немає: сторі видно у великому колі, аватарку — в малому.
                 avatar.appendChild(mini);
                 if (e.isMe) {
                     // Кнопка "+" знизу справа — додати нове фото/відео в сторі, не заходячи в профіль.
