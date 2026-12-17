@@ -7696,7 +7696,7 @@ const tileRefreshing = new Set();
             const C=v2C;if(!C)return;
             if(a==='ok')v2CallAccept();
             else if(a==='end')v2CallEnd(true,C.role==='callee'&&!C.pc?'declined':'ended');
-            else if(a==='spk'){v2Route(C,!C.spk,true);}
+            else if(a==='spk'){v2Route(C,!C.spk,true);v2Toast(C,(navigator.audioSession||HTMLMediaElement.prototype.setSinkId)?(C.spk?'Звук: динамік':'Звук: слухавка'):'Цей браузер не вміє перемикати звук на слухавку');}
             else if(a==='flip'){v2Flip(C);}
             else if(a==='shot'){v2Shot(C);}
             else if(a==='rec'){C.rec?v2CallRecStop(C):v2CallRecStart(C);}
