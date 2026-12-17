@@ -15012,11 +15012,11 @@ body.sheet-hides-nav #bottom-nav { opacity: 0 !important; visibility: hidden !im
 #ig-bio-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; cursor: pointer; word-break: break-word; -webkit-tap-highlight-color: transparent; }
 #ig-bio-text.expanded { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
 .ig-section-label { margin: 16px 0 0; text-align: center; font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); }
-#ig-stories-row { display: flex; gap: 14px; width: 100%; padding: 6px 0 2px; box-sizing: border-box; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding: 0; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; }
+#ig-stories-row { display: flex; gap: 14px; width: 100%; padding: 6px 36px 2px; box-sizing: border-box; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding: 0 36px; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; }
 #ig-stories-row { justify-content: safe center; } /* мало сторі — по центру, 5+ — гортаються */
 #ig-stories-row::-webkit-scrollbar { display: none; }
-#ig-stories { position: relative; width: 304px; max-width: 100%; margin: 0 auto; }
-#ig-stories::before, #ig-stories::after { content: ''; position: absolute; top: 0; bottom: 0; width: 44px; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .2s ease; }
+#ig-stories { position: relative; width: 376px; max-width: 100%; margin: 0 auto; }
+#ig-stories::before, #ig-stories::after { content: ''; position: absolute; top: 0; bottom: 0; width: 36px; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .2s ease; }
 #ig-stories::before { left: 0; background: linear-gradient(to right, var(--bg-color) 8%, transparent); }
 #ig-stories::after { right: 0; background: linear-gradient(to left, var(--bg-color) 8%, transparent); }
 #ig-stories.fade-l::before, #ig-stories.fade-r::after { opacity: 1; }
