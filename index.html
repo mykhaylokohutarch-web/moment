@@ -15017,8 +15017,8 @@ body.sheet-hides-nav #bottom-nav { opacity: 0 !important; visibility: hidden !im
 #ig-stories-row::-webkit-scrollbar { display: none; }
 #ig-stories { position: relative; width: 376px; max-width: 100%; margin: 0 auto; }
 #ig-stories::before, #ig-stories::after { content: ''; position: absolute; top: 0; bottom: 0; width: 36px; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .2s ease; }
-#ig-stories::before { left: 0; background: linear-gradient(to right, var(--bg-color) 8%, transparent); }
-#ig-stories::after { right: 0; background: linear-gradient(to left, var(--bg-color) 8%, transparent); }
+#ig-stories::before { left: 0; background: var(--bg-color); }
+#ig-stories::after { right: 0; background: var(--bg-color); }
 #ig-stories.fade-l::before, #ig-stories.fade-r::after { opacity: 1; }
 .ig-stories-page { display: contents; }
 .ig-story-media { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background-size: cover; background-position: center; }
