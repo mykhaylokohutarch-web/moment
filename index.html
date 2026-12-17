@@ -12391,8 +12391,8 @@ const tileRefreshing = new Set();
         // Відео створюється ліниво (src ставиться лише коли коло опиняється в зоні видимості),
         // лишається прозорим, доки не почне реально грати (тож жодної «застряглої» іконки play),
         // а коли коло виїжджає з екрана — ставиться на паузу. Одночасно грає не більше HOME_VIDEO_MAX_PLAYING.
-        const HOME_VIDEO_MAX_PLAYING = 4;   // як у TikTok: грають лише кола, найближчі до центру екрана (більше — не тягнуть декодери телефону)
-        const HOME_VIDEO_MAX_LOADED = 10;    // + кілька сусідніх «прогріті» наперед, щоб старт був миттєвим
+        const HOME_VIDEO_MAX_PLAYING = 9;   // як у TikTok: грають лише кола, найближчі до центру екрана (більше — не тягнуть декодери телефону)
+        const HOME_VIDEO_MAX_LOADED = 14;    // + кілька сусідніх «прогріті» наперед, щоб старт був миттєвим
         const homeVisibleVideos = new Set();
         const homeLoadedVideos = new Set();
         let homeVideoIO = null;
@@ -12578,9 +12578,9 @@ const tileRefreshing = new Set();
                 if (!outline) startHomeCircleStory(mediaWrap, bigCirclePhotoList);
                 else { const profPhoto = (avOf(e) || (e.photos && e.photos.filter(u => !isHeroVideoUrl(u))[0]) || (e.photos && e.photos[0]) || ''); if (profPhoto && !isHeroVideoUrl(profPhoto)) startHomeCircleStory(mediaWrap, [profPhoto]); }
                 try {
-                    if (outline) { /* без сторі — без відео у великому колі */ }
-                    else if (latestSt) { if (latestSt.type === 'video') attachHomeCircleVideo(mediaWrap, latestSt.url); }
-                    else { const hsl = buildHomeStoryList(e); if (hsl[0] && hsl[0].type === 'video') attachHomeCircleVideo(mediaWrap, hsl[0].url); }
+                    const liveVideo = latestSt ? (latestSt.type === 'video' ? latestSt.url : '')
+                        : ((buildHomeStoryList(e).find(x => x.type === 'video') || {}).url || (e.photos || []).find(isHeroVideoUrl));
+                    if (liveVideo) attachHomeCircleVideo(mediaWrap, liveVideo);
                 } catch (_) {}
                 // Тап по самому колу (фото) — відкриває сторі на весь екран.
                 // Важливо: беремо ПОВНИЙ e.photos (з відео), а не storyPhotoList — той список
