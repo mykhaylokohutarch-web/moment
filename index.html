@@ -24,7 +24,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Moment">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Moment%22%2C%22short_name%22%3A%22Moment%22%2C%22start_url%22%3A%22https%3A//moment-ua.netlify.app/%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22background_color%22%3A%22%23f5f5f7%22%2C%22theme_color%22%3A%22%23f5f5f7%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A//moment-ua.netlify.app/icon-512.png%3Fv%3D2%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image/png%22%7D%5D%7D">
+    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Moment%22%2C%22short_name%22%3A%22Moment%22%2C%22start_url%22%3A%22https%3A//moment-ua.netlify.app/%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22any%22%2C%22background_color%22%3A%22%23f5f5f7%22%2C%22theme_color%22%3A%22%23f5f5f7%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A//moment-ua.netlify.app/icon-512.png%3Fv%3D2%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image/png%22%7D%5D%7D">
     <script>(function(){try{var l=document.querySelector('link[rel="manifest"]');var j=decodeURIComponent(l.href.split(',')[1]).split('https://moment-ua.netlify.app').join(location.origin);l.href='data:application/manifest+json,'+encodeURIComponent(j);}catch(e){}})();</script>
     <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=2">
@@ -3956,6 +3956,18 @@ html.v2-bigtext #chat-messages li,html.v2-bigtext .settings-row,html.v2-bigtext 
 #call-ui.grp #call-flip{top:calc(env(safe-area-inset-top,0px) + 154px);right:14px}
 #call-ui .cu-btns [data-a=flip]{display:none!important}
 #call-ui.video .cu-btns [data-a=spk]{display:none!important}
+@media (orientation:landscape) and (max-height:620px){
+#call-ui .cu-name{top:calc(env(safe-area-inset-top,0px) + 8px);font-size:17px}
+#call-ui .cu-st{top:calc(env(safe-area-inset-top,0px) + 34px);font-size:13px}
+#call-ui .cu-ava{width:84px;height:84px;margin-left:-42px;top:calc(env(safe-area-inset-top,0px) + 64px)}
+#call-ui #call-local,#call-ui.grp #call-local{top:calc(env(safe-area-inset-top,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 12px);width:120px;height:90px}
+#call-ui #call-flip,#call-ui.grp #call-flip{top:calc(env(safe-area-inset-top,0px) + 62px);right:calc(env(safe-area-inset-right,0px) + 18px)}
+#call-ui .cu-btns,#call-ui.show:not(.incoming) .cu-btns,#call-ui.show.video:not(.incoming) .cu-btns{bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;flex-wrap:nowrap!important;max-width:none!important;gap:12px!important}
+#call-ui .cu-btns button,#call-ui.show:not(.incoming) .cu-btns button{width:48px!important;height:48px!important}
+#call-ui.show .cu-btns button[data-l]::after{display:none}
+#call-ui #call-grid{padding:calc(env(safe-area-inset-top,0px) + 56px) 10px 72px!important}
+#call-ui.grp #call-grid[data-n="3"],#call-ui.grp #call-grid[data-n="4"]{grid-template-columns:repeat(2,1fr)}
+}
 #call-ui #call-grid{display:none;position:absolute;inset:0;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 78px) 10px 230px;gap:8px;grid-template-columns:1fr;grid-auto-rows:1fr;z-index:1}
 #call-ui.grp:not(.video) #call-grid{padding-bottom:140px}
 #call-ui.grp #call-grid{display:grid}#call-ui #call-grid[data-n="3"],#call-ui #call-grid[data-n="4"]{grid-template-columns:1fr 1fr}
@@ -4020,7 +4032,7 @@ body.dark-theme .app-notif{background:rgba(44,44,46,.84);color:#f5f5f7;border-co
 </style>
 <script id="app-notif-script">
 (function () {
-    var stack, toastEl, toastT, audioCtx;
+    var stack, toastEl, toastT, audioCtx, dingT;
     function lsOn(key) { try { return (localStorage.getItem(key) == null ? '1' : localStorage.getItem(key)) === '1'; } catch (e) { return true; } }
     function ensureStack() {
         if (stack && document.body.contains(stack)) return stack;
@@ -4040,6 +4052,7 @@ body.dark-theme .app-notif{background:rgba(44,44,46,.84);color:#f5f5f7;border-co
                 g.gain.exponentialRampToValueAtTime(0.0001, t + n[1] + 0.35);
                 o.connect(g); g.connect(audioCtx.destination); o.start(t + n[1]); o.stop(t + n[1] + 0.4);
             });
+            clearTimeout(dingT); dingT = setTimeout(function () { try { var c = audioCtx; audioCtx = null; c && c.close && c.close(); } catch (e) {} }, 1200);
         } catch (e) {}
     }
     // Спливаюче повідомлення зверху, як push у застосунках. opts: {title, text, photo, onClick, duration, silent}
@@ -7558,6 +7571,11 @@ const tileRefreshing = new Set();
             const go=()=>{v.play&&v.play().catch(()=>{});return a.play?a.play():Promise.resolve();};
             go().then(()=>{v2NeedTap=false;if(v2C&&v2C.spk!==undefined)v2Route(v2C,v2C.spk);}).catch(()=>{v2NeedTap=true;const e=document.getElementById('call-ui'),st=e&&e.querySelector('.cu-st');if(st)st.textContent='Торкніться екрана, щоб чути співрозмовника';
                 const h=()=>{e.removeEventListener('click',h);go().then(()=>{v2NeedTap=false;if(v2C&&v2C.spk!==undefined)v2Route(v2C,v2C.spk,true);}).catch(()=>{});};e.addEventListener('click',h);});}
+        // Орієнтація: застосунок тримається у портреті, а в відеодзвінку екран вільно повертається (відео на весь екран).
+        function v2Orient(video){try{const o=screen.orientation;if(!o)return;
+            if(video){if(o.unlock)o.unlock();}
+            else if(o.lock)o.lock('portrait').catch(()=>{});}catch(_){}}
+        v2Orient(false);
         let v2C=null,v2RingT=0,v2RingAc=null;
         const v2On=(r,cb)=>{onValue(r,cb);return()=>off(r);}, v2OnChild=(r,cb)=>{onChildAdded(r,cb);return()=>off(r);};
         function v2CallBtns(){const ok=!currentChatIsGroup&&currentChatOtherId&&/^dms\//.test(v2Path||'');const r=document.querySelector('#chat-thread-wrap .chat-input-row');if(r)r.classList.toggle('no-call',!ok);}
@@ -7566,12 +7584,13 @@ const tileRefreshing = new Set();
             const fb=document.createElement('button');fb.type='button';fb.id='call-flip';fb.setAttribute('aria-label','Перевернути камеру');fb.innerHTML=v2Svg('flip',18);
             fb.addEventListener('click',ev=>{ev.stopPropagation();v2CallAct('flip');});e.appendChild(fb);
             document.body.appendChild(e);e.querySelector('.cu-btns').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)v2CallAct(b.dataset.a);});}return e;}
-        function v2Ring(on){clearInterval(v2RingT);if(!on)return;const ring=()=>{try{const ac=v2RingAc=v2RingAc||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();
+        function v2RingClose(){try{if(v2RingAc){const a=v2RingAc;v2RingAc=null;a.close&&a.close().catch(()=>{});}}catch(_){v2RingAc=null;}}
+        function v2Ring(on){clearInterval(v2RingT);if(!on){v2RingClose();return;}const ring=()=>{try{const ac=v2RingAc=v2RingAc||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();
             // Мелодія дзвінка: дві короткі трелі з м'яким затуханням.
             [0,.16,.32,.48,.9,1.06,1.22,1.38].forEach((t,i)=>{const o=ac.createOscillator(),g=ac.createGain(),at=ac.currentTime+t;o.type='sine';o.frequency.value=i%2?1175:932;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.3,at+.02);g.gain.exponentialRampToValueAtTime(.0001,at+.15);o.connect(g);g.connect(ac.destination);o.start(at);o.stop(at+.16);});
             }catch(_){}if(navigator.vibrate)navigator.vibrate([300,200,300]);};ring();v2RingT=setInterval(ring,2600);}
         // iPhone дозволяє звук лише після дотику, тому вмикаємо аудіо з першим торканням.
-        ['touchend','click'].forEach(ev=>document.addEventListener(ev,()=>{try{v2RingAc=v2RingAc||new (window.AudioContext||window.webkitAudioContext)();if(v2RingAc.state!=='running')v2RingAc.resume();}catch(_){}},{passive:true,capture:true}));
+        ['touchend','click'].forEach(ev=>document.addEventListener(ev,()=>{try{if(v2C)return;v2RingAc=v2RingAc||new (window.AudioContext||window.webkitAudioContext)();if(v2RingAc.state!=='running')v2RingAc.resume();}catch(_){}},{passive:true,capture:true}));
         function v2CallUi(st,incoming){const C=v2C,e=v2CallEl();e.className=(incoming?'incoming ':'')+(C&&C.video?'video ':'')+(C&&C.grp?'grp ':'')+(C&&C.connected?'conn ':'')+'show';
             e.querySelector('.cu-name').textContent=C?(C.grp?v2GrpName(C):(C.peerName||'Гість')):'';e.querySelector('.cu-st').textContent=st;
             e.querySelector('.cu-ava').style.backgroundImage=C&&C.peerPhoto?`url('${String(C.peerPhoto).replace(/'/g,'%27')}')`:'';
@@ -7592,7 +7611,7 @@ const tileRefreshing = new Set();
             if(!window.RTCPeerConnection){v2Perm('unsupported',video,null);return null;}
             const st=await v2GetMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:video?{facingMode:'user',width:{ideal:640},height:{ideal:480}}:false},video,retry);
             if(!st)return null;if(v2C&&v2C!==C){st.getTracks().forEach(t=>t.stop());return null;}
-            C.local=st;v2WakeOn();v2CallEl();v2CallBtnsReset();v2Route(C,!!video);C.subs=C.subs||[];C.facing='user';v2CallSyncWire(C);if(C.join){v2C=C;v2MeshWire(C);return C;}C.pc=new RTCPeerConnection(await v2Ice());C.local.getTracks().forEach(t=>C.pc.addTrack(t,C.local));
+            C.local=st;v2Orient(!!video);v2WakeOn();v2RingClose();v2CallEl();v2CallBtnsReset();v2Route(C,!!video,true);C.subs=C.subs||[];C.facing='user';v2CallSyncWire(C);if(C.join){v2C=C;v2MeshWire(C);return C;}C.pc=new RTCPeerConnection(await v2Ice());C.local.getTracks().forEach(t=>C.pc.addTrack(t,C.local));
             C.pc.ontrack=e=>{const rs=e.streams&&e.streams[0]?e.streams[0]:new MediaStream([e.track]);C.remote=rs;if(C.grp)v2TileSet(C,C.peer,rs);else v2PlayRemote(rs);v2RecAdd(C,rs);};
             C.pc.onconnectionstatechange=()=>{const x=C.pc.connectionState;
                 if(x==='connected'){clearTimeout(C.reT);v2CallConnected(C);}
@@ -7653,7 +7672,7 @@ const tileRefreshing = new Set();
         }
         function v2CallEnd(notify,reason){
             try{if(navigator.audioSession)navigator.audioSession.type='auto';}catch(_){}
-            const C=v2C;if(!C)return;try{if(C.rec)v2CallRecStop(C);}catch(_){}v2C=null;v2WakeOff();v2Ring(false);clearTimeout(C.timeout);clearTimeout(C.reT);clearInterval(C.timer);
+            const C=v2C;if(!C)return;try{if(C.rec)v2CallRecStop(C);}catch(_){}v2C=null;v2Orient(false);v2WakeOff();v2Ring(false);clearTimeout(C.timeout);clearTimeout(C.reT);clearInterval(C.timer);
             (C.subs||[]).forEach(f=>{try{f();}catch(_){}});try{C.pc&&C.pc.close();}catch(_){}
             Object.keys(C.links||{}).forEach(u=>{const L=C.links[u];clearTimeout(L.t);(L.subs||[]).forEach(f=>{try{f();}catch(_){}});try{L.pc.close();}catch(_){}});
             Object.keys(C.inv||{}).forEach(u=>clearTimeout(C.inv[u].t));
