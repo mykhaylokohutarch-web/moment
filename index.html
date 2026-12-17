@@ -12499,10 +12499,11 @@ const tileRefreshing = new Set();
             else if (currentHomeFilter === 'places') entries = entries.filter(e => e.type === 'place');
             // На головній (без фільтра й пошуку) людей без активного сторі не показуємо.
             else if (!q) entries = entries.filter(e => !e.noStory);
-            // Власне коло не залежить від фільтрів "Улюблені/Друзі/Заклади" — воно завжди перше, як своя історія.
-            if (meEntry) entries.unshift(meEntry);
+            // Власне коло не залежить від фільтрів "Улюблені/Друзі/Заклади", але показується лише з активним сторі — тоді воно перше.
+            const showMe = !!(meEntry && liveStories(meEntry.stories).length);
+            if (showMe) entries.unshift(meEntry);
             if (!entries.length) {
-                const empty = document.createElement('p'); empty.className = 'dm-empty'; empty.innerText = 'Нічого не знайдено';
+                const empty = document.createElement('p'); empty.className = 'dm-empty'; empty.innerText = q ? 'Нічого не знайдено' : 'Поки нікого немає';
                 box.appendChild(empty);
                 // Якщо йде активний пошук (є текст) і за ним нічого не знайдено — дозволяємо
                 // сховати смужку пошуку тапом по екрану (див. обробник touchstart нижче).
@@ -12610,7 +12611,7 @@ const tileRefreshing = new Set();
             });
             // Діагональ: перший ряд — три інші кола (ліве зверху, центральне під назвою, праве нижче),
             // а власне коло «Ви» стає на початок другого ряду зліва, під верхнім лівим колом.
-            if (box.children.length >= 4 && meEntry) {
+            if (box.children.length >= 4 && showMe) {
                 const meEl = box.children[0];
                 box.insertBefore(meEl, box.children[3]);
             }
