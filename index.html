@@ -12396,7 +12396,29 @@ const tileRefreshing = new Set();
         const homeVisibleVideos = new Set();
         const homeLoadedVideos = new Set();
         let homeVideoIO = null;
-        function homePlay(v) { try { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (_) {} }
+        function homePlay(v) {
+            try {
+                const pr = v.play();
+                // якщо телефон не дозволяє звук — граємо без нього, аби відео не стояло
+                if (pr && pr.catch) pr.catch(() => { if (!v.muted) { v.muted = true; v.play().catch(() => {}); } });
+            } catch (_) {}
+        }
+        // Звук власного кола: телефон дозволяє його лише після дотику до екрана
+        let homeSoundAllowed = false;
+        function homeSoundTarget() {
+            const v = Array.from(homeVisibleVideos).find(x => x._isMine && x.isConnected);
+            if (!v || document.hidden || svOpen()) return null;
+            const r = v._wrap.getBoundingClientRect();
+            const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return (top && v._wrap.parentNode.contains(top)) ? v : null;   // коло нічим не перекрите
+        }
+        function syncHomeSound() {
+            const on = homeSoundAllowed ? homeSoundTarget() : null;
+            homeVisibleVideos.forEach(v => { if (v._isMine) v.muted = v !== on; });
+            if (on && on.paused) homePlay(on);
+        }
+        ['touchend', 'click'].forEach(evt => document.addEventListener(evt, () => { homeSoundAllowed = true; setTimeout(syncHomeSound, 0); syncHomeSound(); }, { passive: true }));
+        setInterval(syncHomeSound, 500);
         function homeEnsureSrc(v) {
             if (v._srcSet) { homeLoadedVideos.delete(v); homeLoadedVideos.add(v); return; }
             v._srcSet = true;
@@ -12424,7 +12446,8 @@ const tileRefreshing = new Set();
             const rr = root ? root.getBoundingClientRect() : { top: 0, bottom: window.innerHeight, left: 0, right: window.innerWidth };
             const cy = (rr.top + rr.bottom) / 2, cx = (rr.left + rr.right) / 2;
             const dist = (v) => { const r = (v._wrap || v.parentNode).getBoundingClientRect(); return Math.hypot((r.left + r.width / 2) - cx, ((r.top + r.height / 2) - cy) * 1.0); };
-            const list = Array.from(homeVisibleVideos).filter(v => v.isConnected && v.parentNode).sort((a, b) => dist(a) - dist(b));
+            // власне відео завжди серед тих, що грають
+            const list = Array.from(homeVisibleVideos).filter(v => v.isConnected && v.parentNode).sort((a, b) => (b._isMine - a._isMine) || (dist(a) - dist(b)));
             list.forEach((v, i) => {
                 if (i < HOME_VIDEO_MAX_PLAYING) { homeEnsureSrc(v); if (v.paused) homePlay(v); }
                 else {
@@ -12454,7 +12477,7 @@ const tileRefreshing = new Set();
             if (!url || !('IntersectionObserver' in window)) return;
             const v = document.createElement('video');
             v.className = 'home-circle-video-layer';
-            v._homeUrl = url; v._srcSet = false;
+            v._homeUrl = url; v._srcSet = false; v._isMine = !!wrap.closest('.is-me'); v.autoplay = true; v.preload = 'auto';
             v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.controls = false;
             v.disablePictureInPicture = true;
             v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
@@ -12578,7 +12601,8 @@ const tileRefreshing = new Set();
                 if (!outline) startHomeCircleStory(mediaWrap, bigCirclePhotoList);
                 else { const profPhoto = (avOf(e) || (e.photos && e.photos.filter(u => !isHeroVideoUrl(u))[0]) || (e.photos && e.photos[0]) || ''); if (profPhoto && !isHeroVideoUrl(profPhoto)) startHomeCircleStory(mediaWrap, [profPhoto]); }
                 try {
-                    const liveVideo = latestSt ? (latestSt.type === 'video' ? latestSt.url : '')
+                    const myVideo = e.isMe ? [...liveStories(e.stories)].sort((a, b) => (b.ts || 0) - (a.ts || 0)).find(x => x.type === 'video') : null;
+                    const liveVideo = myVideo ? myVideo.url : latestSt ? (latestSt.type === 'video' ? latestSt.url : '')
                         : ((buildHomeStoryList(e).find(x => x.type === 'video') || {}).url || (e.photos || []).find(isHeroVideoUrl));
                     if (liveVideo) attachHomeCircleVideo(mediaWrap, liveVideo);
                 } catch (_) {}
