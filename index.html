@@ -2282,7 +2282,7 @@
         .ig-top-bar-name { flex: none; min-width: 0; text-align: center; font-size: 16px; font-weight: 700; color: var(--text-color); letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
         #ig-content { flex-grow: 1; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; padding-bottom: 110px; box-sizing: border-box; }
 
-        .ig-hero { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: calc(58px + env(safe-area-inset-top, 0px)) 16px 8px; background: var(--bg-color); }
+        .ig-hero { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: calc(50px + env(safe-area-inset-top, 0px)) 16px 4px; background: var(--bg-color); }
         .ig-avatar { position: relative; width: 80px; height: 80px; border-radius: 50%; background-size: cover; background-position: center; background-color: #2c2c2e; box-shadow: 0 4px 14px rgba(0,0,0,0.16); cursor: pointer; transition: transform 0.15s ease; flex-shrink: 0; border: 2.5px solid transparent; box-sizing: border-box; }
         .ig-avatar.has-story { border-color: transparent; } /* без окремої синьої рамки — лише кільце сторі (.story-ring) */
         .ig-avatar:active { transform: scale(0.96); }
@@ -2309,7 +2309,7 @@
         #ig-act-like.liked svg { fill: #ff3b30; stroke: #ff3b30; }
         #ig-act-like.pulse svg { animation: igLikePop 0.32s ease; }
         @keyframes igLikePop { 0% { transform: scale(1); } 50% { transform: scale(1.35); } 100% { transform: scale(1); } }
-        .ig-side-btn { top: calc(58px + 80px - 36px + env(safe-area-inset-top, 0px)); } /* нижні краї кнопок = нижній край аватарки */
+        .ig-side-btn { top: calc(50px + 80px - 36px + env(safe-area-inset-top, 0px)); } /* нижні краї кнопок = нижній край аватарки */
         #ig-act-follow { left: calc(50% - 112px); right: auto; }
         #ig-act-write { right: calc(50% - 112px); }
         #ig-act-share { right: 60px; }
@@ -2359,7 +2359,7 @@
            щоб сусідні кільця-сторіс не злипались одне з одним. Трішки відступу зверху, щоб сітка
            не тулилась впритул до тексту біо над нею. */
         /* Проста сітка 3 в ряд без шахівки; кола максимально великі: без бокових полів, проміжок лише 2px. */
-        .ig-gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; padding: 0 4px; margin-top: 14px; }
+        .ig-gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 0 4px; margin-top: 8px; }
         .ig-grid-item:active { filter: brightness(0.92); }
         .ig-grid-item { width: 100%; aspect-ratio: 1 / 1; border-radius: 50%; background-size: cover; background-position: center; background-color: #e5e5ea; box-shadow: 0 2px 10px rgba(0,0,0,0.12); cursor: pointer; position: relative; }
                 .ig-grid-item.ig-grid-ghost { background: transparent !important; box-shadow: none !important; border: 1.5px solid rgba(120,120,128,0.22); box-sizing: border-box; cursor: default; pointer-events: none; }
@@ -15012,7 +15012,7 @@ body.sheet-hides-nav #bottom-nav { opacity: 0 !important; visibility: hidden !im
 #ig-bio-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; cursor: pointer; word-break: break-word; -webkit-tap-highlight-color: transparent; }
 #ig-bio-text.expanded { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
 .ig-section-label { margin: 16px 0 0; text-align: center; font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); }
-#ig-stories-row { display: flex; gap: 14px; width: 100%; padding: 8px 0 4px; box-sizing: border-box; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding: 0; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; }
+#ig-stories-row { display: flex; gap: 14px; width: 100%; padding: 6px 0 2px; box-sizing: border-box; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding: 0; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; }
 #ig-stories-row { justify-content: safe center; } /* мало сторі — по центру, 5+ — гортаються */
 #ig-stories-row::-webkit-scrollbar { display: none; }
 #ig-stories { position: relative; width: 304px; max-width: 100%; margin: 0 auto; }
