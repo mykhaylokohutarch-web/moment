@@ -8704,6 +8704,7 @@ const tileRefreshing = new Set();
         // Друзі (QR/NFC) — взаємні, тому рахуються і як підписники, і як підписки.
         let myFollowing = new Set(); let myFollowers = new Set();
         function refreshMyIgStats() {
+            try { updateNavBadges(); } catch (_) {}
             try {
                 if (igCurrentIsMine) { const f = new Set([...myFriends, ...myFollowers]), g = new Set([...myFriends, ...myFollowing]); f.delete(myId); g.delete(myId); setIgStats(f.size, g.size); setIgLists(f, g); }
             } catch (e) {}
@@ -11811,11 +11812,54 @@ const tileRefreshing = new Set();
             else if (currentActiveItem && currentActiveItem.id === myId) { showDmList(); }
         }
 
-        let __prevConvos = null;
+                // ---- Позначки на іконках нижньої панелі (як в Instagram): нові повідомлення і нові підписники ----
+        const NB_READ_KEY = () => 'nb_read_' + myId, NB_FOLLOW_KEY = () => 'nb_seenf_' + myId;
+        const nbLoad = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (_) { return d; } };
+        const nbSave = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+        function nbThreadOpenId() {
+            const w = document.getElementById('chat-thread-wrap');
+            if (!w || w.style.display !== 'flex' || !currentChatPath || document.hidden) return null;
+            return currentGroupId || currentChatOtherId || null;
+        }
+        function updateNavBadges() {
+            try {
+                const read = nbLoad(NB_READ_KEY(), {}); let readChanged = false;
+                const open = nbThreadOpenId();
+                let unread = 0;
+                Object.keys(myConvos || {}).forEach(id => {
+                    const c = myConvos[id]; if (!c || !c.lastMsg || c.lastMine || isBlocked(id)) return;
+                    const ts = c.ts || 0;
+                    if (open && (open === id || open === c.groupId)) { if ((read[id] || 0) < ts) { read[id] = ts; readChanged = true; } return; }
+                    if (ts > (read[id] || 0) && !isChatMuted(id)) unread++;
+                });
+                if (readChanged) nbSave(NB_READ_KEY(), read);
+                // Підписники: при першому запуску поточних не рахуємо, лише наступних
+                const nowF = [...new Set([...myFollowers, ...myFriends])].filter(id => id !== myId && !isBlocked(id));
+                let seen = nbLoad(NB_FOLLOW_KEY(), null);
+                const onMyProfile = document.getElementById('screen-ig-profile').classList.contains('active-screen') && igCurrentIsMine;
+                const loaded = myFollowers.size + myFriends.size > 0 || ownProfileLoaded;
+                if (seen === null && loaded) { seen = nowF; nbSave(NB_FOLLOW_KEY(), seen); }
+                if (onMyProfile && seen !== null && nowF.some(id => !seen.includes(id))) { seen = nowF; nbSave(NB_FOLLOW_KEY(), seen); }
+                const fresh = seen === null ? 0 : nowF.filter(id => !seen.includes(id)).length;
+                setNavBadge('nav-messages', unread); setNavBadge('nav-profile', fresh);
+            } catch (_) {}
+        }
+        function setNavBadge(btnId, n) {
+            const btn = document.getElementById(btnId); if (!btn) return;
+            let b = btn.querySelector('.nav-badge');
+            if (!b) { b = document.createElement('span'); b.className = 'nav-badge'; btn.appendChild(b); }
+            b.textContent = n > 9 ? '9+' : String(n); b.classList.toggle('on', n > 0);
+            const label = btn.dataset.label || (btn.dataset.label = btn.getAttribute('aria-label') || '');
+            btn.setAttribute('aria-label', n > 0 ? label + ', нових: ' + n : label);
+        }
+        setInterval(updateNavBadges, 1000);
+        document.addEventListener('visibilitychange', updateNavBadges);
+        document.getElementById('nav-messages').addEventListener('click', () => setTimeout(updateNavBadges, 50));
+let __prevConvos = null;
         onValue(ref(db, `userConvos/${myId}`), (snap) => {
             const next = snap.val() || {};
             const prev = __prevConvos;
-            myConvos = next; renderDmList();
+            myConvos = next; renderDmList(); updateNavBadges();
             __prevConvos = {}; Object.keys(next).forEach(k => { __prevConvos[k] = next[k].ts || 0; });
             if (prev === null) return; // перше завантаження — стару історію не показуємо
             // Нове повідомлення в архівованому чаті повертає його зі архіву (якщо чат не «без сповіщень»)
@@ -15313,6 +15357,10 @@ body.dark-theme #chat-info-sheet .cis-tab.active { background: rgba(255,255,255,
 #chat-act-sheet .cas-row .cas-t { flex: 1; min-width: 0; }
 #chat-act-sheet .cas-row .cas-sub { font-size: 13px; font-weight: 400; color: var(--sh-sub, rgba(60,60,67,.6)); }
 #chat-act-sheet .cas-cancel { display: block; width: 100%; margin: 4px 0 0; padding: 14px 0 12px; border: 0; background: transparent linear-gradient(var(--cas-hair), var(--cas-hair)) no-repeat center top / calc(100% - 24px) 0.5px; font: inherit; font-size: 15px; font-weight: 500; color: var(--sh-sub, rgba(60,60,67,.6)); cursor: pointer; border-radius: 0 0 22px 22px; }
+.nav-btn { position: relative; }
+.nav-btn .nav-badge { position: absolute; top: -5px; left: calc(50% + 4px); min-width: 21px; height: 21px; padding: 0 3px; box-sizing: border-box; border-radius: 11px; background: #ff3040; color: #fff; font-size: 11px; font-weight: 700; line-height: 17px; text-align: center; border: 2px solid #fff; display: none; pointer-events: none; }
+.nav-btn .nav-badge.on { display: block; }
+body.dark-theme .nav-btn .nav-badge { border-color: #1c1c1e; }
 </style>
 <style id="media-sheets-minimal">
 /* Мінімалістичні шторки «додати фото / відео» (історія, профіль, вибір, вкладення в чаті) */
