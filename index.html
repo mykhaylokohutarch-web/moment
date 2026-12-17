@@ -8529,29 +8529,99 @@ const tileRefreshing = new Set();
             add.innerHTML = '<div class="acc-av acc-plus"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div><div class="acc-txt"><div class="acc-name">Додати акаунт</div><div class="acc-sub">Увійти в інший або створити новий</div></div>';
             add.addEventListener('click', () => accSwitchTo('acc' + Date.now().toString(36), true));
             card.appendChild(add);
+            const bl = document.createElement('button'); bl.type = 'button'; bl.className = 'acc-row acc-add';
+            bl.innerHTML = '<div class="acc-txt"><div class="acc-name">Заблоковані</div><div class="acc-sub">' + (myBlocks.size ? 'Користувачів: ' + myBlocks.size : 'Поки нікого') + '</div></div>';
+            bl.addEventListener('click', () => { closeAccountSheet(); setTimeout(openBlockedList, 120); });
+            card.appendChild(bl);
             list.appendChild(card);
             m.style.transition = ''; m.style.opacity = ''; m.style.display = 'flex';
         }
         // Довге натискання на свою аватарку на своїй сторінці
         let accLpTimer = 0, accLpFired = false, accLpBound = false, accAvatarIsMe = false;
+                const REPORT_REASONS = ['Спам або реклама', 'Образи чи погрози', 'Фейковий профіль', 'Неприйнятний вміст', 'Інше'];
+        async function unfriendPerson(id) {
+            await remove(ref(db, `following/${myId}/${id}`)); await remove(ref(db, `followers/${id}/${myId}`));
+            await remove(ref(db, `friends/${myId}/${id}`)); await remove(ref(db, `friends/${id}/${myId}`));
+        }
+        async function blockPerson(p) {
+            await set(ref(db, `blocks/${myId}/${p.id}`), true); await set(ref(db, `blockedBy/${p.id}/${myId}`), true);
+            try { await unfriendPerson(p.id); } catch (_) {}
+            if (profileMarkers[p.id]) { layerGroups.friends.removeLayer(profileMarkers[p.id]); delete profileMarkers[p.id]; }
+            showToast('Заблоковано: ' + (p.name || 'користувача'));
+        }
+        async function unblockPerson(id) {
+            await remove(ref(db, `blocks/${myId}/${id}`)); await remove(ref(db, `blockedBy/${id}/${myId}`));
+            showToast('Розблоковано');
+        }
+        async function setHiddenFrom(id, what, on) {
+            const cur = Object.assign({}, myHidden[id] || {}); if (on) cur[what] = true; else delete cur[what];
+            const empty = !Object.keys(cur).length;
+            await (empty ? remove(ref(db, `hidden/${myId}/${id}`)) : set(ref(db, `hidden/${myId}/${id}`), cur));
+            await (empty ? remove(ref(db, `hiddenFrom/${id}/${myId}`)) : set(ref(db, `hiddenFrom/${id}/${myId}`), cur));
+        }
+        async function reportPerson(p, reason) {
+            try { await push(ref(db, 'reports'), { from: myId, about: p.id, name: p.name || '', reason, ts: Date.now() }); showToast('Скаргу надіслано'); }
+            catch (_) { showToast('Не вдалося надіслати скаргу. Спробуйте ще раз.', true); }
+        }
+        function openPersonMenu(p) {
+            if (!p || p.type === 'place' || !p.id || p.id === myId) return;
+            const name = p.name || 'Гість', h = myHidden[p.id] || {};
+            const rows = [];
+            if (isFollowingId(p.id)) rows.push({ label: 'Видалити з друзів', onClick: () => unfriendPerson(p.id).then(() => showToast('Видалено з друзів')).catch(() => showToast('Не вдалося. Спробуйте ще раз.', true)) });
+            rows.push({ label: 'Приховати від нього…', sub: [h.stories && 'сторі', h.loc && 'геолокація'].filter(Boolean).join(', '), onClick: () => openHideMenu(p) });
+            rows.push({ label: 'Поскаржитись', onClick: () => openChatSheet('Причина скарги', REPORT_REASONS.map(r => ({ label: r, onClick: () => reportPerson(p, r) }))) });
+            rows.push({ label: 'Заблокувати', danger: true, onClick: () => openChatSheet('Заблокувати ' + name + '?', [{ label: 'Заблокувати', sub: 'Ви не бачитимете одне одного і не зможете писати', danger: true, onClick: () => blockPerson(p).catch(() => showToast('Не вдалося. Спробуйте ще раз.', true)) }]) });
+            openChatSheet(name, rows);
+        }
+        function openHideMenu(p) {
+            const h = myHidden[p.id] || {}, save = (w) => setHiddenFrom(p.id, w, !h[w]).catch(() => showToast('Не вдалося. Спробуйте ще раз.', true));
+            openChatSheet('Приховати від ' + (p.name || 'нього'), [
+                { label: h.stories ? 'Показувати мої сторі' : 'Приховати мої сторі', onClick: () => save('stories') },
+                { label: h.loc ? 'Показувати моє місце на карті' : 'Приховати моє місце на карті', onClick: () => save('loc') }
+            ]);
+        }
+        function openBlockedList() {
+            const ids = [...myBlocks];
+            if (!ids.length) { showToast('Заблокованих немає'); return; }
+            openChatSheet('Заблоковані — торкніться, щоб розблокувати', ids.map(id => ({ label: ((firebaseProfilesCache[id] || {}).name) || 'Гість', onClick: () => unblockPerson(id) })));
+        }
+        // Довге натискання на аватарку людини відкриває меню дій; наступний клік приглушуємо
+        function bindPersonMenu(el, getPerson) {
+            if (!el || el._pmBound) return; el._pmBound = true;
+            let timer = 0, fired = false, sx = 0, sy = 0;
+            const cancel = () => { clearTimeout(timer); timer = 0; };
+            el.addEventListener('click', (e) => { if (fired) { e.stopImmediatePropagation(); e.preventDefault(); fired = false; } }, true);
+            el.addEventListener('pointerdown', (e) => {
+                sx = e.clientX; sy = e.clientY; cancel(); fired = false;
+                timer = setTimeout(() => {
+                    timer = 0; const p = getPerson(); if (!p || p.type === 'place' || p.id === myId) return;
+                    fired = true; setTimeout(() => { fired = false; }, 700);
+                    try { navigator.vibrate && navigator.vibrate(18); } catch (_) {}
+                    openPersonMenu(p);
+                }, 550);
+            });
+            el.addEventListener('pointermove', (e) => { if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel(); });
+            ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => el.addEventListener(ev, cancel));
+            el.addEventListener('contextmenu', (e) => e.preventDefault());
+        }
         function accBindAvatarLongPress(isMe) {
             accAvatarIsMe = !!isMe;
             const el = document.getElementById('ig-avatar');
             if (!el || accLpBound) return; accLpBound = true;
             let sx = 0, sy = 0;
             const cancel = () => { clearTimeout(accLpTimer); accLpTimer = 0; };
-            el.addEventListener('pointerdown', (e) => {
-                if (!accAvatarIsMe) return;
-                sx = e.clientX; sy = e.clientY; cancel();
+            el.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; cancel();
                 accLpTimer = setTimeout(() => {
-                    accLpTimer = 0; accLpFired = true; setTimeout(() => { accLpFired = false; }, 700);
+                    accLpTimer = 0;
+                if (!accAvatarIsMe) { if (igCurrentItem && igCurrentItem.type !== 'place') { accLpFired = true; setTimeout(() => { accLpFired = false; }, 700); try { navigator.vibrate && navigator.vibrate(18); } catch (_) {} openPersonMenu(igCurrentItem); } return; }
+                accLpFired = true; setTimeout(() => { accLpFired = false; }, 700);
                     try { navigator.vibrate && navigator.vibrate(18); } catch (_) {}
                     openAccountSheet();
                 }, 550);
             });
             el.addEventListener('pointermove', (e) => { if (accLpTimer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel(); });
             ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => el.addEventListener(ev, cancel));
-            el.addEventListener('contextmenu', (e) => { if (accAvatarIsMe) e.preventDefault(); });
+            el.addEventListener('contextmenu', (e) => e.preventDefault());
         }
         // Якщо на екрані реєстрації (щойно додали акаунт) — даємо дорогу назад до вже доданих акаунтів
         function accUpdateBackLink() {
@@ -8657,6 +8727,19 @@ const tileRefreshing = new Set();
             refreshMyIgStats();
         });
         function isFollowingId(id) { return myFriends.has(id) || myFollowing.has(id); }
+        // Блокування та приховування: у базі лежать пари вузлів, щоб обидва боки знали про рішення
+        let myBlocks = new Set(), blockedByIds = new Set(), myHidden = {}, hiddenFromMe = {};
+        const isBlocked = (id) => !!id && (myBlocks.has(id) || blockedByIds.has(id));
+        const hiddenOf = (ownerId, what) => !!(hiddenFromMe[ownerId] && hiddenFromMe[ownerId][what]);
+        function refreshAfterPrivacy() {
+            try { if (lastProfilesSnap) handleProfilesSnap(lastProfilesSnap); } catch (_) {}
+            try { refreshHomeAfterRelations(); } catch (_) {}
+            try { renderDmList(); } catch (_) {}
+        }
+        onValue(ref(db, `blocks/${myId}`), (sn) => { myBlocks = new Set(Object.keys(sn.val() || {})); refreshAfterPrivacy(); });
+        onValue(ref(db, `blockedBy/${myId}`), (sn) => { blockedByIds = new Set(Object.keys(sn.val() || {})); refreshAfterPrivacy(); });
+        onValue(ref(db, `hidden/${myId}`), (sn) => { myHidden = sn.val() || {}; });
+        onValue(ref(db, `hiddenFrom/${myId}`), (sn) => { hiddenFromMe = sn.val() || {}; refreshAfterPrivacy(); });
         function addMutualFriend(otherId) {
             if (!otherId || otherId === myId) return;
             set(ref(db, `friends/${myId}/${otherId}`), true);
@@ -9566,6 +9649,7 @@ const tileRefreshing = new Set();
         }
         // «Лише друзі»: бачить власник, його друзі та ті, на кого він підписаний (тобто хто є в його друзях/підписках на мене).
         function storyAllowedFor(st, ownerId) {
+            if (ownerId !== myId && (isBlocked(ownerId) || hiddenOf(ownerId, 'stories'))) return false;
             return !st || st.vis !== 'friends' || ownerId === myId || myFriends.has(ownerId) || myFollowers.has(ownerId);
         }
         // Стилі тексту на сторі: шрифт, колір, фон і положення (у відсотках від екрана).
@@ -11573,7 +11657,7 @@ const tileRefreshing = new Set();
                 box.appendChild(savedRow);
             }
 
-            let entries = Object.keys(myConvos).map(id => ({ id, ...myConvos[id] })).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+            let entries = Object.keys(myConvos).map(id => ({ id, ...myConvos[id] })).filter(c => !isBlocked(c.id)).sort((a, b) => (b.ts || 0) - (a.ts || 0));
             if (folder) entries = entries.filter(c => folder.chatIds.includes(c.id));
             entries = entries.filter(c => activeFolderId === 'archive' ? chatArchived.has(c.id) : !chatArchived.has(c.id));
             if (chatsQ) entries = entries.filter(c => String(c.name || '').toLowerCase().includes(chatsQ) || String(c.lastMsg || '').toLowerCase().includes(chatsQ));
@@ -11675,6 +11759,7 @@ const tileRefreshing = new Set();
         }
 
         function openDmThread(otherId, otherName, otherPhoto) {
+            if (isBlocked(otherId)) { showToast('Цей користувач недоступний', true); return; }
             chatTabOrigin = 'chatsList';
             document.getElementById('dm-list').style.display = 'none';
             document.getElementById('chat-folders-row').classList.remove('visible');
@@ -12558,13 +12643,14 @@ const tileRefreshing = new Set();
         // Той самий знімок одразу кешується для стрічки "Головна" (раніше це були дві окремі підписки
         // на один і той самий шлях — карта й список могли на мить розсинхронізуватись).
         let firebaseProfilesCache = {};
-        onValue(ref(db, 'profiles'), (snap) => {
+        let lastProfilesSnap = null;
+        const handleProfilesSnap = (snap) => {
             const data = snap.val() || {};
             firebaseProfilesCache = data;
             ownProfileLoaded = true;
             Object.keys(data).forEach(id => {
-                const p = data[id];
-                if (id === myId && p && !p.coords) {
+                            let p = data[id];
+            if (id === myId && p && !p.coords) {
                     // Власний профіль відновлюємо з бази навіть без координат (наприклад, коли людину приховано на карті) —
                     // інакше після оновлення сторінки зникають аватарка й фото.
                     const _pa = myProfile.avatar;
@@ -12576,6 +12662,7 @@ const tileRefreshing = new Set();
                     };
                     afterMyProfileRestored(_pa);
                 }
+                if (id !== myId && p && (isBlocked(id) || hiddenOf(id, 'loc'))) p = Object.assign({}, p, { coords: null });
                 if (!p || !p.coords) { if (id !== myId && profileMarkers[id]) { layerGroups.friends.removeLayer(profileMarkers[id]); delete profileMarkers[id]; } return; }
                 const photos = (p.photos && p.photos.length) ? p.photos : [DEFAULT_AVATAR];
                 const personObj = { id: id, avatar: p.avatar || '', type: 'person', name: p.name || 'Гість', coords: p.coords, photos: photos, status: p.status || '', about: p.about || '', interests: p.interests || '', stories: allStories(p.stories).filter(x => storyAllowedFor(x, id)) };
@@ -12631,7 +12718,8 @@ const tileRefreshing = new Set();
                     renderHomeGrid(document.getElementById('people-search-input').value);
                 }
             }, 300);
-        });
+        };
+        onValue(ref(db, 'profiles'), (snap) => { lastProfilesSnap = snap; handleProfilesSnap(snap); });
 
         // ==================== Багатоекранний режим: Головна (список людей) + сторінка людини у стилі прикладу ====================
         // Карта більше не головний екран — вона один із екранів (відкривається через нижню навігацію),
@@ -12754,9 +12842,9 @@ const tileRefreshing = new Set();
         function buildDirectoryEntries() {
             const entries = people.map(p => ({ id: p.id, type: 'person', name: p.name, status: p.status, avatar: p.avatar, photos: p.photos, video: p.video, about: p.about, interests: p.interests, coords: p.coords }));
             Object.keys(firebaseProfilesCache).forEach(id => {
-                if (id === myId) return;
-                const p = firebaseProfilesCache[id];
-                if (!p) return;
+                            if (id === myId || isBlocked(id)) return;
+            const p = firebaseProfilesCache[id];
+            if (!p) return;
                 // Людина без активного сторі лишається в усіх вкладках; на головній без фільтра її велике коло — лише ледь помітний контур.
                 const hasLiveStory = liveStories(p.stories).some(st => st && st.url && storyAllowedFor(st, id));
                 entries.push({
@@ -13066,9 +13154,8 @@ const tileRefreshing = new Set();
                 // Тап по самому колу (фото) — відкриває сторі на весь екран.
                 // Важливо: беремо ПОВНИЙ e.photos (з відео), а не storyPhotoList — той список
                 // спеціально відфільтрований від відео лише для фонового кросфейду в самому колі.
-                avatar.addEventListener('click', (ev) => {
-                    ev.stopPropagation();
-                    if (outline) { openIgProfile(e, !!e.isMe); return; }
+                bindPersonMenu(avatar, () => e.isMe ? null : e);
+            avatar.addEventListener('click', (ev) => { ev.stopPropagation(); if (outline) { openIgProfile(e, !!e.isMe); return; }
                     const list = buildHomeStoryList(e);
                     if (!list.length) return;
                     const ls = latestLiveStory(e);
@@ -13080,7 +13167,8 @@ const tileRefreshing = new Set();
                 // Тап саме по ній — окремо від кола — веде на сторінку профілю/закладу.
                 const mini = document.createElement('div'); mini.className = 'home-circle-mini-avatar';
                 mini.style.backgroundImage = `url('${thumbUrl(avOf(e), 100)}')`;
-                mini.addEventListener('click', (ev) => {
+                bindPersonMenu(mini, () => e.isMe ? null : e);
+            mini.addEventListener('click', (ev) => {
                     ev.stopPropagation();
                     openIgProfile(e, false);
                 });
@@ -13802,7 +13890,8 @@ const tileRefreshing = new Set();
             const bio = document.getElementById('ig-bio-text');
             if (bio) bio.addEventListener('click', () => bio.classList.toggle('expanded'));
         })();
-        function openIgProfile(item, isMine) {
+                function openIgProfile(item, isMine) {
+            if (!isMine && item && isBlocked(item.id)) { showToast('Цей користувач недоступний', true); return; }
             // Об'єкти закладів у масиві `places` самі не мають type: 'place' (його додає лише збірка кіл Головної).
             // Після оновлення сторінки профіль відновлюється саме з такого «сирого» об'єкта — і кнопки «Отримати купон» та «На карті»
             // ховались. Тому тут завжди виставляємо type: 'place' для закладів, звідки б не відкривався профіль.
@@ -15551,6 +15640,7 @@ input.ig-story-cap::placeholder { color: var(--text-secondary); opacity: .7; }
 #ig-stories-row { gap: 16px; padding-left: 4px; padding-right: 4px; scroll-padding: 0 4px; }
 #ig-stories .ig-story-col { flex-basis: calc((100% - 48px) / 4); width: calc((100% - 48px) / 4); }
 #ig-stories::before, #ig-stories::after { width: 4px; }
+.home-circle-avatar, .home-circle-mini-avatar, #ig-avatar { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 </style>
 <style id="ig-avatar-ring">
 /* Без сторі навколо аватарки профілю немає синьої обводки */
