@@ -63,7 +63,7 @@
             if (nativeVibrate) { try { nativeVibrate(15); return true; } catch (e) {} }
             return iosHaptic();
         }
-        // Режим «відкрита переписка»: клас на #chat-container вмикає повноекранне гортання як у Telegram
+        // Режим «відкрита переписка»: клас на #chat-container вмикає повноекранне гортання
         document.addEventListener('DOMContentLoaded', function () {
             var wrap = document.getElementById('chat-thread-wrap'), cont = document.getElementById('chat-container');
             if (!wrap || !cont) return;
@@ -148,7 +148,7 @@
         var sx = 0, sy = 0, dy = 0, holdTimer = null;
 
         // Повне оновлення ДОДАТКА (а не лише поточної сторінки): скидаємо кеш і підтягуємо свіжу версію з сервера,
-        // потім перезавантажуємось. Адреса не змінюється (лишаються параметри й дані Telegram).
+        // потім перезавантажуємось. Адреса не змінюється (лишаються параметри адреси).
         function hardRefresh() {
             // Запам'ятовуємо, що це ручне оновлення: стан (екран, фільтри, шари, тема тощо) відновиться без обмеження за часом.
             try { sessionStorage.setItem('app_ptr_reload', '1'); } catch (e) {}
@@ -293,7 +293,7 @@
             document.addEventListener('focusin', function () { setAppHeight(); setTimeout(function () { setAppHeight(); trackVisualViewport(); }, 120); });
             document.addEventListener('focusout', function () { setTimeout(trackVisualViewport, 350); });
             setAppHeight();
-            // Повторні заміри одразу після старту/оновлення — доки WebKit/Telegram остаточно визначить розмір вікна
+            // Повторні заміри одразу після старту/оновлення — доки WebKit остаточно визначить розмір вікна
             [30, 100, 250, 500, 1000, 2000, 4000].forEach(function (t) { setTimeout(setAppHeight, t); });
             requestAnimationFrame(function () { requestAnimationFrame(setAppHeight); });
             document.addEventListener('DOMContentLoaded', setAppHeight);
@@ -926,7 +926,7 @@
         .pin-cancel-btn { flex: 0 0 46px; background: rgba(255,255,255,0.9); border: none; border-radius: 14px; cursor: pointer; font-weight: 700; color: var(--text-color); font-size: 15px; transition: var(--theme-transition); }
         body.dark-theme .pin-cancel-btn { background: rgba(28,28,30,0.9); color: #ffffff; }
 
-        /* ---- Месенджер: список бесід і саме листування (у стилі Telegram / Apple мінімалізм) ---- */
+        /* ---- Месенджер: список бесід і саме листування (у стилі Apple-мінімалізму) ---- */
         #dm-list { display: none; flex-grow: 1; overflow-y: auto; touch-action: pan-y; }
         .dm-row { display: flex; align-items: center; gap: 12px; padding: 10px 4px; cursor: pointer; border-bottom: 1px solid var(--border-minimal); transition: background-color 0.2s ease; }
         .dm-row:active { background-color: rgba(0,0,0,0.03); }
@@ -998,7 +998,7 @@
         .color-swatch-btn { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
         .color-swatch-btn.selected { border-color: #ffffff; }
 
-        /* ==== Стрічка папок над списком чатів (у стилі Telegram) ==== */
+        /* ==== Стрічка папок над списком чатів ==== */
         #chat-folders-row { display: none; gap: 8px; padding: 0 4px 10px; overflow-x: auto; flex-shrink: 0; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
         #chat-folders-row::-webkit-scrollbar { display: none; }
         #chat-folders-row.visible { display: flex; }
@@ -1275,7 +1275,7 @@
         .chat-input-row input { flex-grow: 1; border: none; background: transparent; font-size: 16px; outline: none; color: var(--text-color); user-select: text; }
         .chat-input-row button { background: var(--accent-main); color: white; border: none; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 
-        /* ==== Переписка як у Telegram: повідомлення гортаються на ВЕСЬ екран, а шапка з іменем і поле вводу —
+        /* ==== Переписка: повідомлення гортаються на ВЕСЬ екран, а шапка з іменем і поле вводу —
            напівпрозорі «скляні» панелі поверх них (повідомлення пропливають під ними), без вузького віконця. ==== */
         #profile-sidebar.chat-mode #chat-container.in-thread { padding: 0; }
         #profile-sidebar.chat-mode #chat-container.in-thread #chat-thread-wrap {
@@ -1290,7 +1290,7 @@
             scrollbar-width: none; box-sizing: border-box;
         }
         #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages::-webkit-scrollbar { display: none; }
-        /* Мало повідомлень — вони притиснуті донизу, як у Telegram */
+        /* Мало повідомлень — вони притиснуті донизу */
         #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages::before { content: ''; margin-top: auto; flex-shrink: 0; }
         #profile-sidebar.chat-mode #chat-container.in-thread #dm-back-row {
             position: absolute; top: 0; left: 0; right: 0; z-index: 3; margin: 0;
@@ -1893,6 +1893,22 @@
         .ep-field > span { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary, #8e8e93); letter-spacing: 0.2px; margin-bottom: 3px; }
         .ep-field input, .ep-field textarea { display: block; width: 100%; box-sizing: border-box; border: none; outline: none; background: transparent; padding: 0; margin: 0; font: inherit; font-size: 16px; line-height: 1.35; color: var(--text-color); resize: none; user-select: text; -webkit-user-select: text; }
         .ep-field input::placeholder, .ep-field textarea::placeholder { color: rgba(120,120,128,0.6); }
+        /* ---- Акаунти ---- */
+        #ig-avatar { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+        #acc-modal { display: none; position: fixed; inset: 0; z-index: 4100; background: rgba(0,0,0,0.4); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); align-items: flex-end; justify-content: center; }
+        body.dark-theme #acc-modal { background: rgba(0,0,0,0.65); }
+        .acc-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 16px; background: none; border: none; text-align: left; color: var(--text-color); font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .acc-row + .acc-row { border-top: 1px solid rgba(120,120,128,0.18); }
+        .acc-row:active { background: rgba(120,120,128,0.12); }
+        .acc-av { flex: none; width: 46px; height: 46px; border-radius: 50%; background: rgba(120,120,128,0.18) center / cover no-repeat; }
+        .acc-txt { flex: 1; min-width: 0; }
+        .acc-name { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .acc-sub { font-size: 13px; color: var(--text-secondary, #8e8e93); margin-top: 1px; }
+        .acc-row.current .acc-sub { color: var(--accent-main); }
+        .acc-check svg { width: 22px; height: 22px; fill: none; stroke: var(--accent-main); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; display: block; }
+        .acc-plus { display: flex; align-items: center; justify-content: center; background: rgba(120,120,128,0.14); }
+        .acc-plus svg { width: 22px; height: 22px; fill: none; stroke: var(--accent-main); stroke-width: 2.2; stroke-linecap: round; }
+        #acc-back-link { position: fixed; z-index: 4050; top: calc(12px + env(safe-area-inset-top, 0px)); left: 12px; background: rgba(255,255,255,0.14); color: #fff; border: none; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 600; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); cursor: pointer; font-family: inherit; }
         .settings-toggle { width: 46px; height: 28px; border-radius: 14px; background: rgba(120,120,128,0.3); position: relative; flex-shrink: 0; transition: background 0.2s ease; }
         .settings-toggle.on { background: var(--accent-main); }
         .settings-toggle-knob { position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.2); transition: transform 0.2s ease; }
@@ -2212,7 +2228,7 @@
         .ig-top-bar {
             position: absolute; top: 0; left: 0; right: 0; z-index: 20;
             display: flex; flex-direction: column;
-            /* Запас під плаваючу кнопку Telegram лишається, але саме ім'я підняте на рядок вище
+            /* Запас під плаваючу кнопку лишається, але саме ім'я підняте на рядок вище
                (menu-рядок із шестернею прибрано звідси — вона тепер над "Додати друга"). */
             padding: calc(14px + env(safe-area-inset-top, 0px)) 0 6px; /* ім'я: на рядок вище за початкове, потім опущено на півряка */
         }
@@ -2220,7 +2236,7 @@
         .ig-top-bar-name-row { text-align: center; padding: 0 16px; }
         /* Три лінії (меню/налаштування) — зверху праворуч на сторінці профілю, замість шестерні. */
         .ig-menu-btn {
-            /* Опущено нижче за плаваючі кнопки Telegram (закрити / «···»), щоб не перекривались. */
+            /* Опущено нижче за плаваючі кнопки (закрити / «···»), щоб не перекривались. */
             position: absolute; top: calc(36px + env(safe-area-inset-top, 0px)); right: 20px;
             width: 36px; height: 36px; border: none; background: transparent; border-radius: 50%;
             display: flex; align-items: center; justify-content: center; cursor: pointer;
@@ -2430,7 +2446,7 @@
     .msg-circle-wrap { position: relative; }
     </style>
     <style>
-    /* Групування повідомлень (як у Telegram): щільні серії від одного автора, імʼя лише над першим */
+    /* Групування повідомлень: щільні серії від одного автора, імʼя лише над першим */
     #chat-messages { gap: 10px; }
     #chat-messages li { padding: 8px 12px; line-height: 1.35; }
     #chat-messages li[data-grp="mid"], #chat-messages li[data-grp="last"] { margin-top: -8px; }
@@ -2452,7 +2468,7 @@
     #dm-list > * { flex-shrink: 0; }
     </style>
 <style id="chat-layout-polish">
-/* Розміщення повідомлень у стилі Telegram / Instagram: більше повітря з боків, акуратні групи */
+/* Розміщення повідомлень у стилі Instagram: більше повітря з боків, акуратні групи */
 #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages {
     padding-left: 18px !important; padding-right: 18px !important; gap: 2px !important;
 }
@@ -2466,7 +2482,7 @@
 #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li { max-width: 76%; padding: 8px 13px; border-radius: 20px; }
 #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-me { margin-left: 24px; }
 #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-other { margin-right: 24px; }
-/* "хвостик" на останньому повідомленні серії, як у Telegram */
+/* "хвостик" на останньому повідомленні серії */
 #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-me[data-grp="last"],
 #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-me[data-grp="single"] { border-bottom-right-radius: 6px; }
 #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-other[data-grp="last"],
@@ -2653,8 +2669,8 @@ function openChatPhoto(url) {
 #call-ui.incoming .cu-btns { left: auto; right: 13px; top: 13px; bottom: auto; gap: 10px; }
 #call-ui.incoming .cu-btns button { width: 50px; height: 50px; }
 </style>
-<style id="tg-chat">
-/* Чат: суцільна шапка, більші бульбашки в стилі Telegram, поле вводу нижче */
+<style id="chat-style">
+/* Чат: суцільна шапка, більші бульбашки, поле вводу нижче */
 /* Без суцільної смуги зверху: переписка йде під шапкою на весь екран, а ім'я лишається читабельним завдяки плавному «розчиненню» фону */
 #profile-sidebar.chat-mode #chat-container.in-thread #dm-back-row { background: linear-gradient(to bottom, rgba(255,255,255,0.88) 0%, rgba(255,255,255,0.55) 55%, rgba(255,255,255,0) 100%); backdrop-filter: none; -webkit-backdrop-filter: none; padding-bottom: 22px; pointer-events: none; }
 body.dark-theme #profile-sidebar.chat-mode #chat-container.in-thread #dm-back-row { background: linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.5) 55%, rgba(0,0,0,0) 100%); }
@@ -3962,7 +3978,7 @@ html.v2-bigtext #chat-messages li,html.v2-bigtext .settings-row,html.v2-bigtext 
 <script id="v2-i18n">
 var V2_EN=(localStorage.getItem('settings_lang_en')==='1');
 (function(){if(!V2_EN)return;document.documentElement.lang='en';
-var D={'Чати':'Chats','Повідомлення':'Message','Фото':'Photo','Відео':'Video','Файл':'File','Локація':'Location','Скасувати':'Cancel','Відповісти':'Reply','Копіювати':'Copy','Переслати':'Forward','Редагувати':'Edit','Видалити в мене':'Delete for me','Видалити у всіх':'Delete for everyone','Сьогодні':'Today','Вчора':'Yesterday','Сповіщення':'Notifications','Звук':'Sound','Нічний режим':'Dark mode','Вигляд':'Appearance','Профіль':'Profile','Додати друга':'Add friend','Поділитись':'Share','Про застосунок':'About','Вийти з профілю':'Log out','Завантаження…':'Uploading…','Переслати до…':'Forward to…','Збережене':'Saved','Гість':'Guest','(змінено)':'(edited)','Опис':'About','Деталі':'Details','Дія':'Action','Показати на карті':'Show on map','Зберігати в галерею':'Save to gallery','Фото й відео на весь екран':'Fullscreen photo & video','Додати вкладення':'Attach','друкує…':'typing…','Пошук у чаті':'Search in chat','Запис…':'Recording…','Приватність і доступність':'Privacy & accessibility','Статус «прочитано»':'Read receipts','Показувати «друкує…»':'Show typing…','Сховати мене на карті':'Hide me on the map','Неточне місце на карті':'Approximate location','Зменшити анімації':'Reduce motion','Більший текст':'Larger text','English (англійська)':'English','Голосове повідомлення':'Voice message','Надіслати':'Send','Закрити':'Close','Дзвінок…':'Calling…','Підключення…':'Connecting…','Завершено':'Ended','Без відповіді':'No answer','Відхилено':'Declined','Зайнято':'Busy','Вхідний дзвінок…':'Incoming call…','Вхідний відеодзвінок…':'Incoming video call…','Дзвінок':'Call','Відеодзвінок':'Video call','🎤 Голосове':'🎤 Voice','Переслане повідомлення':'Forwarded message','↪ Переслане повідомлення':'↪ Forwarded message','Відкрийте застосунок через Telegram':'Open the app in Telegram','Немає доступу до мікрофона. Дозвольте його в налаштуваннях.':'No microphone access. Please allow it in settings.'};
+var D={'Чати':'Chats','Повідомлення':'Message','Фото':'Photo','Відео':'Video','Файл':'File','Локація':'Location','Скасувати':'Cancel','Відповісти':'Reply','Копіювати':'Copy','Переслати':'Forward','Редагувати':'Edit','Видалити в мене':'Delete for me','Видалити у всіх':'Delete for everyone','Сьогодні':'Today','Вчора':'Yesterday','Сповіщення':'Notifications','Звук':'Sound','Нічний режим':'Dark mode','Вигляд':'Appearance','Профіль':'Profile','Додати друга':'Add friend','Поділитись':'Share','Про застосунок':'About','Вийти з профілю':'Log out','Завантаження…':'Uploading…','Переслати до…':'Forward to…','Збережене':'Saved','Гість':'Guest','(змінено)':'(edited)','Опис':'About','Деталі':'Details','Дія':'Action','Показати на карті':'Show on map','Зберігати в галерею':'Save to gallery','Фото й відео на весь екран':'Fullscreen photo & video','Додати вкладення':'Attach','друкує…':'typing…','Пошук у чаті':'Search in chat','Запис…':'Recording…','Приватність і доступність':'Privacy & accessibility','Статус «прочитано»':'Read receipts','Показувати «друкує…»':'Show typing…','Сховати мене на карті':'Hide me on the map','Неточне місце на карті':'Approximate location','Зменшити анімації':'Reduce motion','Більший текст':'Larger text','English (англійська)':'English','Голосове повідомлення':'Voice message','Надіслати':'Send','Закрити':'Close','Дзвінок…':'Calling…','Підключення…':'Connecting…','Завершено':'Ended','Без відповіді':'No answer','Відхилено':'Declined','Зайнято':'Busy','Вхідний дзвінок…':'Incoming call…','Вхідний відеодзвінок…':'Incoming video call…','Дзвінок':'Call','Відеодзвінок':'Video call','🎤 Голосове':'🎤 Voice','Переслане повідомлення':'Forwarded message','↪ Переслане повідомлення':'↪ Forwarded message','Немає доступу до мікрофона. Дозвольте його в налаштуваннях.':'No microphone access. Please allow it in settings.'};
 function tr(s){var k=s.trim(),v=D[k];return v?s.replace(k,v):s}
 function fix(n){if(n.nodeType===3){var t=tr(n.nodeValue);if(t!==n.nodeValue)n.nodeValue=t;return}
 if(n.nodeType!==1||/^(SCRIPT|STYLE)$/.test(n.tagName))return;
@@ -4101,7 +4117,9 @@ body.dark-theme .app-notif{background:rgba(44,44,46,.84);color:#f5f5f7;border-co
             appId: "1:940306109194:web:a4df7fff5350d8142a60f3"
         };
 
-        const app = initializeApp(firebaseConfig);
+        // Кілька акаунтів: кожен має власний екземпляр Firebase (окреме збережене місце входу), тож перемикання не вимагає нового входу.
+        const ACC_SLOT = (function () { try { return localStorage.getItem('chat_active_slot') || 'main'; } catch (_) { return 'main'; } })();
+        const app = ACC_SLOT === 'main' ? initializeApp(firebaseConfig) : initializeApp(firebaseConfig, ACC_SLOT);
         const db = getDatabase(app);
         const fns = getFunctions(app, 'europe-west1');
         // Вхід: акаунт Firebase (Google / телефон); uid стає ID користувача.
@@ -4141,15 +4159,15 @@ body.dark-theme .app-notif{background:rgba(44,44,46,.84);color:#f5f5f7;border-co
 
         // Невеликий оверлей із прогресом — показуємо на час завантаження фото/відео на сервер.
         function ensureUploadOverlay() {
-            let el = document.getElementById('tg-upload-overlay');
+            let el = document.getElementById('upload-overlay');
             if (el) return el;
             el = document.createElement('div');
-            el.id = 'tg-upload-overlay';
+            el.id = 'upload-overlay';
             el.style.cssText = 'display:none; position:fixed; inset:0; z-index:9000; background:rgba(0,0,0,0.55); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); align-items:center; justify-content:center; flex-direction:column; gap:14px;';
             el.innerHTML = `
-                <div style="width:40px; height:40px; border-radius:50%; border:1.5px solid rgba(255,255,255,0.2); border-top-color:#fff; animation: tg-spin 0.8s linear infinite;"></div>
-                <div id="tg-upload-overlay-text" style="color:#fff; font-size:14px; font-weight:600;">Завантаження…</div>
-                <style>@keyframes tg-spin { to { transform: rotate(360deg); } }</style>
+                <div style="width:40px; height:40px; border-radius:50%; border:1.5px solid rgba(255,255,255,0.2); border-top-color:#fff; animation: upload-spin 0.8s linear infinite;"></div>
+                <div id="upload-overlay-text" style="color:#fff; font-size:14px; font-weight:600;">Завантаження…</div>
+                <style>@keyframes upload-spin { to { transform: rotate(360deg); } }</style>
             `;
             document.body.appendChild(el);
             return el;
@@ -4158,15 +4176,15 @@ body.dark-theme .app-notif{background:rgba(44,44,46,.84);color:#f5f5f7;border-co
         function showUploadOverlay(text) {
             uploadOverlayLabel = text || 'Завантаження…';
             const el = ensureUploadOverlay();
-            document.getElementById('tg-upload-overlay-text').innerText = uploadOverlayLabel;
+            document.getElementById('upload-overlay-text').innerText = uploadOverlayLabel;
             el.style.display = 'flex';
         }
         function updateUploadOverlayProgress(fraction) {
-            const t = document.getElementById('tg-upload-overlay-text');
+            const t = document.getElementById('upload-overlay-text');
             if (t) t.innerText = `${uploadOverlayLabel} ${Math.round(fraction * 100)}%`;
         }
         function hideUploadOverlay() {
-            const el = document.getElementById('tg-upload-overlay');
+            const el = document.getElementById('upload-overlay');
             if (el) el.style.display = 'none';
         }
 
@@ -4182,13 +4200,13 @@ body.dark-theme .app-notif{background:rgba(44,44,46,.84);color:#f5f5f7;border-co
             if (uploadWakeLock) { uploadWakeLock.release().catch(() => {}); uploadWakeLock = null; }
         }
         document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible' && document.getElementById('tg-upload-overlay')?.style.display === 'flex') {
+            if (document.visibilityState === 'visible' && document.getElementById('upload-overlay')?.style.display === 'flex') {
                 acquireUploadWakeLock();
             }
         });
 
         // Cloudinary сам повертає посилання на завантажений файл — окремого кроку "дізнатись URL"
-        // (як раніше з Telegram getFile) більше не потрібно.
+        // більше не потрібно.
         function resolveUploadedFileUrl(url, kind) {
             return Promise.resolve(url);
         }
@@ -4492,7 +4510,7 @@ body.dark-theme .app-notif{background:rgba(44,44,46,.84);color:#f5f5f7;border-co
 
         document.getElementById('chat-fab').addEventListener('click', toggleChatsList);
 
-        // Відкриває/закриває поле з чатами (список бесід, як в Telegram) по натисканню на іконку повідомлення
+        // Відкриває/закриває поле з чатами (список бесід) по натисканню на іконку повідомлення
         function toggleChatsList() {
             const sidebar = document.getElementById('profile-sidebar');
             const isOpenChats = sidebar.classList.contains('active') && sidebar.classList.contains('chat-mode');
@@ -4890,7 +4908,7 @@ const tileRefreshing = new Set();
         // а не з getCenter(): під поворотом getCenter() може віддавати застаріле значення й підкладка «пливе» відносно міток.
         function leafletViewCenter() {
             try {
-                // Реальний розмір контейнера (а не кешований Leaflet'ом map.getSize()): у Telegram висота вікна змінюється
+                // Реальний розмір контейнера (а не кешований Leaflet'ом map.getSize()): у вбудованих вікнах висота змінюється
                 // вже після старту, а Leaflet про це дізнається не одразу — звідси сталий зсув між підкладкою й мітками.
                 const el = map.getContainer();
                 return map.containerPointToLatLng([el.clientWidth / 2, el.clientHeight / 2]);
@@ -4960,7 +4978,7 @@ const tileRefreshing = new Set();
                 map.on('moveend zoomend viewreset', () => { if (glSyncRaf) { cancelAnimationFrame(glSyncRaf); glSyncRaf = 0; } syncGlToLeaflet(); });
                 map.on('zoomanim', animateGlZoom);
                 map.on('resize', () => { if (glMap) { glMap.resize(); syncGlToLeaflet(); } });
-                // Контейнер карти міг змінити розмір без події window.resize (Telegram, клавіатура, панелі) —
+                // Контейнер карти міг змінити розмір без події window.resize (клавіатура, панелі) —
                 // тоді Leaflet тримає застарілий розмір, і всі мітки зсуваються відносно підкладки. Вирівнюємо обидва.
                 try {
                     let rzRaf = 0;
@@ -6252,7 +6270,7 @@ const tileRefreshing = new Set();
             new MutationObserver((muts) => muts.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { fix(n); if (n.querySelectorAll) n.querySelectorAll('video').forEach(fix); } }))).observe(document.documentElement, { childList: true, subtree: true });
         })();
         function isHeroVideoUrl(url) { return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url || '') || /res\.cloudinary\.com\/[^/]+\/video\/upload\//i.test(url || ''); }
-        // Відео з iPhone (.mov / HEVC) та деякі інші формати не грають у веб-в'ювері Telegram/Android.
+        // Відео з iPhone (.mov / HEVC) та деякі інші формати не грають у веб-в'ювері Android.
         // Cloudinary вміє віддати те саме відео як H.264 MP4 «на льоту» — просимо саме його.
         function playableVideoUrl(url, w) {
             if (!url || typeof url !== 'string') return url;
@@ -6380,7 +6398,7 @@ const tileRefreshing = new Set();
             v.preload = 'auto';
             const hqFull = !!hq && !(cap && cap <= 720);   // повноекранний перегляд: найвища доступна якість
             const poster = videoPosterUrl(url);
-            // Прозорий poster: Android/Telegram WebView інакше малює власну сіру заставку з іконкою play.
+            // Прозорий poster: Android WebView інакше малює власну сіру заставку з іконкою play.
             v.poster = BLANK_POSTER;
             if (poster) { v.style.backgroundImage = `url('${poster}')`; v.style.backgroundSize = 'cover'; v.style.backgroundPosition = 'center'; }
             const localClip = v._noLocal ? null : demoClipFor(url);
@@ -7072,7 +7090,7 @@ const tileRefreshing = new Set();
             li.addEventListener('dblclick', (e) => { if (e.target.closest('.msg-react')) return; e.preventDefault(); likeIt(); });
             li.addEventListener('click', (e) => { if (fired) { e.stopImmediatePropagation(); e.preventDefault(); fired = false; } }, true);
         }
-        // ---- Групування повідомлень як у Telegram: підряд від одного автора (до 5 хв між ними) ----
+        // ---- Групування повідомлень: підряд від одного автора (до 5 хв між ними) ----
         const GROUP_GAP_MS = 5 * 60 * 1000;
         let regroupQueued = false;
         function chatDayKey(ts) { const d = new Date(ts); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
@@ -7463,7 +7481,7 @@ const tileRefreshing = new Set();
             inp.addEventListener('input',v2TypPing);
             setInterval(()=>row.classList.toggle('has-text',!!inp.value.trim()),250);
             v2InitRecButton();
-            // Замість лупи — аватарка співрозмовника: тап відкриває шторку з пошуком, медіа, файлами, посиланнями (як у Telegram)
+            // Замість лупи — аватарка співрозмовника: тап відкриває шторку з пошуком, медіа, файлами, посиланнями
             const sb=document.createElement('button');sb.id='chat-info-btn';sb.type='button';sb.setAttribute('aria-label','Інформація про чат');
             sb.addEventListener('click',e=>{e.stopPropagation();openChatInfo();});document.getElementById('dm-back-row').appendChild(sb);
             refreshChatInfoBtn();
@@ -8085,7 +8103,7 @@ const tileRefreshing = new Set();
             } catch (_) { alert('Не вдалося переслати повідомлення.'); }
         }
 
-        // Шлях чату для конкретної картки: раніше NPC-картки, магазини й будь-хто без 'tg_' у id
+        // Шлях чату для конкретної картки: раніше NPC-картки, магазини й будь-хто без профілю
         // отримували спільну "стіну" повідомлень (chats/{id}) і НЕ мали currentChatOtherId,
         // через що переписка з ними ніколи не потрапляла в userConvos і не показувалась у діалогах.
         // Тепер усі співрозмовники (реальні профілі, магазини, інші люди) отримують однаковий
@@ -8414,6 +8432,7 @@ const tileRefreshing = new Set();
         function myCachedProfile() { try { return JSON.parse(localStorage.getItem('chat_my_profile_cache') || 'null') || {}; } catch (_) { return {}; } }
         function afterMyProfileRestored(prevAvatar) {
             try { cacheMyProfileLocally(); } catch (_) {}
+            try { accRegistryTouch(); } catch (_) {}
             if (prevAvatar !== myProfile.avatar) { try { refreshIgProfileIfOpen(); } catch (_) {} }
         }
         function cacheMyProfileLocally() {
@@ -8431,6 +8450,123 @@ const tileRefreshing = new Set();
             if (c.stories) myProfile.stories = allStories(c.stories);
             if (!myProfile.avatar && c.avatar) myProfile.avatar = c.avatar;
         })();
+
+        // ---- Кілька акаунтів: список, перемикання, довге натискання на свою аватарку ----
+        // Дані кожного акаунта на пристрої (localStorage) при перемиканні відкладаються в знімок і підставляються назад;
+        // сам вхід (Firebase Auth) зберігається окремо для кожного акаунта, тому повторно входити не треба.
+        const ACC_GLOBAL_RE = /^(acc_|chat_accounts$|chat_active_slot$|settings_|cityTile|theme|app_theme|moment_theme)/i;
+        function accRegistry() { try { return JSON.parse(localStorage.getItem('chat_accounts') || '[]') || []; } catch (_) { return []; } }
+        function accRegistrySave(list) { try { localStorage.setItem('chat_accounts', JSON.stringify(list)); } catch (_) {} }
+        function accRegistryTouch() {
+            try {
+                const list = accRegistry();
+                let e = list.find(x => x.slot === ACC_SLOT);
+                if (!e) { e = { slot: ACC_SLOT }; list.push(e); }
+                e.uid = myId; e.signedIn = !!webUid;
+                e.name = (myProfile && myProfile.name) || myName || '';
+                const av = avOf(myProfile);
+                e.avatar = (av && av.length < 90000) ? av : '';
+                accRegistrySave(list);
+            } catch (_) {}
+        }
+        function accRegistryRemoveCurrent() { accRegistrySave(accRegistry().filter(x => x.slot !== ACC_SLOT)); }
+        function accOthers() { return accRegistry().filter(x => x.slot !== ACC_SLOT && x.signedIn); }
+        function accSnapshotCurrent() {
+            const snap = {};
+            for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!ACC_GLOBAL_RE.test(k)) snap[k] = localStorage.getItem(k); }
+            return snap;
+        }
+        function accSwitchTo(slot, isNew) {
+            accRegistryTouch();
+            const snap = accSnapshotCurrent();
+            try { localStorage.setItem('acc_snap_' + ACC_SLOT, JSON.stringify(snap)); }
+            catch (e) { alert('Не вистачає місця на пристрої, щоб перемкнути акаунт. Очистіть кеш застосунку й спробуйте ще раз.'); return; }
+            Object.keys(snap).forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
+            try { sessionStorage.clear(); } catch (_) {}
+            if (!isNew) {
+                try {
+                    const t = JSON.parse(localStorage.getItem('acc_snap_' + slot) || '{}');
+                    Object.keys(t).forEach(k => { try { localStorage.setItem(k, t[k]); } catch (_) {} });
+                    localStorage.removeItem('acc_snap_' + slot);
+                } catch (_) {}
+            }
+            localStorage.setItem('chat_active_slot', slot);
+            location.reload();
+        }
+        function closeAccountSheet() {
+            const m = document.getElementById('acc-modal'); if (!m || m.style.display !== 'flex') return;
+            m.style.transition = 'opacity .2s ease'; m.style.opacity = '0';
+            setTimeout(() => { m.style.display = 'none'; m.style.opacity = ''; m.style.transition = ''; }, 210);
+        }
+        function openAccountSheet() {
+            accRegistryTouch();
+            let m = document.getElementById('acc-modal');
+            if (!m) {
+                m = document.createElement('div'); m.id = 'acc-modal';
+                m.innerHTML = '<div class="ep-sheet acc-sheet" role="dialog" aria-label="Акаунти"><div class="ep-handle"></div>' +
+                    '<div class="ep-top"><span></span><h3>Акаунти</h3><button type="button" class="ep-link ep-strong" id="acc-close">Готово</button></div>' +
+                    '<div class="ep-scroll" id="acc-list"></div></div>';
+                document.body.appendChild(m);
+                m.addEventListener('click', (e) => { if (e.target === m) closeAccountSheet(); });
+                m.querySelector('#acc-close').addEventListener('click', closeAccountSheet);
+            }
+            const list = m.querySelector('#acc-list'); list.innerHTML = '';
+            const card = document.createElement('div'); card.className = 'ep-card';
+            accRegistry().filter(a => a.signedIn || a.slot === ACC_SLOT).forEach(a => {
+                const cur = a.slot === ACC_SLOT;
+                const row = document.createElement('button'); row.type = 'button'; row.className = 'acc-row' + (cur ? ' current' : '');
+                const av = document.createElement('div'); av.className = 'acc-av';
+                av.style.backgroundImage = `url("${a.avatar || DEFAULT_AVATAR}")`;
+                const nm = document.createElement('div'); nm.className = 'acc-name'; nm.textContent = a.name || 'Акаунт';
+                const sub = document.createElement('div'); sub.className = 'acc-sub'; sub.textContent = cur ? 'Активний' : 'Перемкнути';
+                const txt = document.createElement('div'); txt.className = 'acc-txt'; txt.appendChild(nm); txt.appendChild(sub);
+                row.appendChild(av); row.appendChild(txt);
+                if (cur) { const ck = document.createElement('span'); ck.className = 'acc-check'; ck.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; row.appendChild(ck); }
+                else row.addEventListener('click', () => accSwitchTo(a.slot, false));
+                card.appendChild(row);
+            });
+            const add = document.createElement('button'); add.type = 'button'; add.className = 'acc-row acc-add';
+            add.innerHTML = '<div class="acc-av acc-plus"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div><div class="acc-txt"><div class="acc-name">Додати акаунт</div><div class="acc-sub">Увійти в інший або створити новий</div></div>';
+            add.addEventListener('click', () => accSwitchTo('acc' + Date.now().toString(36), true));
+            card.appendChild(add);
+            list.appendChild(card);
+            m.style.transition = ''; m.style.opacity = ''; m.style.display = 'flex';
+        }
+        // Довге натискання на свою аватарку на своїй сторінці
+        let accLpTimer = 0, accLpFired = false, accLpBound = false, accAvatarIsMe = false;
+        function accBindAvatarLongPress(isMe) {
+            accAvatarIsMe = !!isMe;
+            const el = document.getElementById('ig-avatar');
+            if (!el || accLpBound) return; accLpBound = true;
+            let sx = 0, sy = 0;
+            const cancel = () => { clearTimeout(accLpTimer); accLpTimer = 0; };
+            el.addEventListener('pointerdown', (e) => {
+                if (!accAvatarIsMe) return;
+                sx = e.clientX; sy = e.clientY; cancel();
+                accLpTimer = setTimeout(() => {
+                    accLpTimer = 0; accLpFired = true; setTimeout(() => { accLpFired = false; }, 700);
+                    try { navigator.vibrate && navigator.vibrate(18); } catch (_) {}
+                    openAccountSheet();
+                }, 550);
+            });
+            el.addEventListener('pointermove', (e) => { if (accLpTimer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel(); });
+            ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => el.addEventListener(ev, cancel));
+            el.addEventListener('contextmenu', (e) => { if (accAvatarIsMe) e.preventDefault(); });
+        }
+        // Якщо на екрані реєстрації (щойно додали акаунт) — даємо дорогу назад до вже доданих акаунтів
+        function accUpdateBackLink() {
+            try {
+                const ob = document.getElementById('onboarding-modal');
+                const show = !!(ob && getComputedStyle(ob).display !== 'none' && accOthers().length);
+                let b = document.getElementById('acc-back-link');
+                if (show && !b) {
+                    b = document.createElement('button'); b.id = 'acc-back-link'; b.type = 'button'; b.textContent = '‹ Мої акаунти';
+                    b.addEventListener('click', openAccountSheet); document.body.appendChild(b);
+                } else if (!show && b) b.remove();
+            } catch (_) {}
+        }
+        setTimeout(accRegistryTouch, 2500);
+        setInterval(accUpdateBackLink, 1000);
         let profileMarkers = {};
         let isEditingProfile = false;
         let myConvos = {};
@@ -8478,7 +8614,7 @@ const tileRefreshing = new Set();
             if (u === 0 || u > Date.now()) return true;
             delete chatMuted[id]; saveChatMuted(); return false;
         }
-        // Вібровідгук: у Telegram — нативний HapticFeedback, на Android — navigator.vibrate (див. шим на початку файлу).
+        // Вібровідгук: navigator.vibrate (див. шим на початку файлу).
         function chatHaptic(kind) {
             try {
                 if (!navigator.vibrate) return;
@@ -8527,7 +8663,7 @@ const tileRefreshing = new Set();
             set(ref(db, `friends/${otherId}/${myId}`), true);
         }
 
-        // Стискаємо фото на клієнті, а тоді одразу вивантажуємо на сервер Telegram —
+        // Стискаємо фото на клієнті, а тоді одразу вивантажуємо у хмарне сховище —
         // повертає постійне посилання на файл (замість base64 у Firebase).
 
         // ---- Редактор фото: однаковий квадратний кроп для всіх фото профілю + мінімальні налаштування (як в Інстаграмі) ----
@@ -8943,7 +9079,7 @@ const tileRefreshing = new Set();
                     clampCircle();
                     peLastCircle = (isStory && circleTouched) ? { x: +circle.x.toFixed(3), y: +circle.y.toFixed(3), z: +(1 / circle.s).toFixed(2) } : null;
                     cleanup();
-                    // Кроп готовий локально — тепер вивантажуємо результат на сервер Telegram і
+                    // Кроп готовий локально — тепер вивантажуємо результат у хмарне сховище і
                     // повертаємо вже постійне посилання на нього (замість base64 у Firebase).
                     // Висока якість JPEG; лише якщо файл більший за ліміт хмари на фото (≈10 МБ) — трохи знижуємо.
                     const encode = (q) => new Promise((res) => canvas.toBlob(res, 'image/jpeg', q));
@@ -8962,7 +9098,7 @@ const tileRefreshing = new Set();
         }
 
         // ---- Кадрування відео для сторі: файл НЕ перекодовується (це важко зробити надійно
-        // прямо в браузері, особливо в Telegram WebView на iOS), натомість користувач вручну
+        // прямо в браузері, особливо у веб-в'ювері на iOS), натомість користувач вручну
         // вибирає позицію/зум, і ці координати зберігаються разом зі сторі та застосовуються
         // при кожному показі (object-position + transform) — так завантажене відео будь-яких
         // пропорцій виглядає так само підігнаним під 9:16, як і зняте прямо у форматі сторі.
@@ -9232,6 +9368,7 @@ const tileRefreshing = new Set();
 
         async function saveMyProfileToFirebase() {
             cacheMyProfileLocally();
+            try { accRegistryTouch(); } catch (_) {}
             // Поки профіль з бази не завантажився, не затираємо сторі, які там уже є.
             if (!ownProfileLoaded) {
                 const remote = (await get(ref(db, `profiles/${myId}/stories`))).val();
@@ -9256,7 +9393,7 @@ const tileRefreshing = new Set();
         }
 
         // ---- Сторіс і фото/відео профілю: додавання, збереження, рендер мініатюр ----
-        // Відео (до 1 хв) вивантажується на сервер Telegram, а не кодується у base64 — це і
+        // Відео (до 1 хв) вивантажується у хмарне сховище, а не кодується у base64 — це і
         // економить базу Firebase, і дозволяє зберігати довші/важчі файли.
         function checkVideoDurationAndLoad(file, cb) {
             // Перевірку розміру робимо одразу, а не всередині loadedmetadata — раніше, якщо метадані
@@ -11219,7 +11356,7 @@ const tileRefreshing = new Set();
             renderDmList();
         }
 
-        // ---- Стрічка папок (як у Telegram) над списком чатів ----
+        // ---- Стрічка папок над списком чатів ----
         function renderChatFolders() {
             const row = document.getElementById('chat-folders-row');
             row.innerHTML = '';
@@ -11421,7 +11558,7 @@ const tileRefreshing = new Set();
             }
             const folder = chatFolders.find(f => f.id === activeFolderId);
 
-            // "Збережене" — особисті нотатки собі, як у Telegram: завжди закріплене першим рядком (поза папками)
+            // "Збережене" — особисті нотатки собі: завжди закріплене першим рядком (поза папками)
             const chatsQ = String(window.__chatsQ || '').trim().toLowerCase();
             if (!folder && activeFolderId !== 'archive' && (!chatsQ || 'збережене'.includes(chatsQ))) {
                 const savedRow = document.createElement('div'); savedRow.className = 'dm-row dm-row-saved';
@@ -11960,6 +12097,7 @@ const tileRefreshing = new Set();
             // Акаунт Google/телефон: справді виходимо, щоб можна було увійти знову (в т.ч. з іншого пристрою)
             try { await pushUnregister(); } catch (_) {}
             try { await signOut(getAuth(app)); } catch (_) {}
+            try { accRegistryRemoveCurrent(); } catch (_) {}
             try { sessionStorage.clear(); } catch (_) {}
             localStorage.removeItem('chat_username');
             localStorage.removeItem('chat_my_id');
@@ -12112,8 +12250,6 @@ const tileRefreshing = new Set();
         })();
 
         // ---- Wizard реєстрації: welcome → ім'я → фото → про себе → сторіс → місце на карті ----
-        // Кроки з іменем і фото пропускаємо для Telegram-користувачів — ці дані вже
-        // автоматично підтягнуті з Telegram, вводити їх вручну не потрібно.
         const obStepOrder = ['welcome', 'name', 'photo', 'bio', 'story'];
         let obIndex = 0;
         let obPhotoDataUrl = null;
@@ -12405,9 +12541,7 @@ const tileRefreshing = new Set();
         }
 
         // Показуємо реєстрацію лише тим, хто ще жодного разу не заходив (не завершували її раніше).
-        // Окремий прапорець від chat_username, бо для Telegram-користувачів ім'я тепер
-        // проставляється автоматично ще до цієї перевірки — саме по собі воно більше
-        // не означає "людина вже проходила реєстрацію".
+        // Окремий прапорець від chat_username: саме по собі ім'я не означає, що людина вже проходила реєстрацію.
         // Вхід лише через Google/телефон: без справжнього (не анонімного) акаунта показуємо екран входу.
         const obRealAccount = !!(obAuth.currentUser && !obAuth.currentUser.isAnonymous);
         if (!obRealAccount && !sharedMomentParam) {
@@ -12478,16 +12612,12 @@ const tileRefreshing = new Set();
                 }
 
                 if (id === myId) {
-                    // Ім'я й перше фото — якщо профіль ще не редагували вручну, завжди беремо
-                    // свіжі дані з Telegram (а не те, що колись давно збереглось у базі),
-                    // навіть якщо в базі вже є запис. Решту полів (статус/про себе/інтереси/сторі)
-                    // все одно тягнемо з бази — це не з Telegram.
-                    const restPhotos = (p.photos || []).slice(1);
+                    // Власний профіль відновлюємо з бази (з локальною копією як запасним варіантом).
                     const _pa2 = myProfile.avatar;
                     myProfile = {
                         name: hasManualProfileEdit ? p.name : (myName || p.name),
                         status: p.status !== undefined ? p.status : myCachedProfile().status, about: p.about !== undefined ? p.about : myCachedProfile().about, interests: p.interests !== undefined ? p.interests : myCachedProfile().interests,
-                        photos: hasManualProfileEdit ? (p.photos || myCachedProfile().photos || []) : [(p.photos && p.photos[0]) || null, ...restPhotos].filter(Boolean),
+                        photos: (p.photos || myCachedProfile().photos || []).filter(Boolean),
                         stories: allStories(p.stories),
                         photoCaptions: p.photoCaptions || {},
                         avatar: p.avatar || (function () { try { return localStorage.getItem('chat_my_avatar') || ''; } catch (_) { return ''; } })()
@@ -13698,7 +13828,8 @@ const tileRefreshing = new Set();
             document.getElementById('ig-avatar').style.backgroundImage = `url('${avOf(item) || DEFAULT_AVATAR}')`;
             document.getElementById('ig-avatar').classList.toggle('has-story', item.id !== myId && storyUrls.length > 0);
             applyStoryRing(document.getElementById('ig-avatar'), liveStories(item.stories), 1.5);
-            document.getElementById('ig-avatar').onclick = () => openMediaGallery(photos.length ? photos : [avOf(item) || DEFAULT_AVATAR], 0, item.name, item);
+            document.getElementById('ig-avatar').onclick = () => { if (accLpFired) { accLpFired = false; return; } openMediaGallery(photos.length ? photos : [avOf(item) || DEFAULT_AVATAR], 0, item.name, item); };
+            accBindAvatarLongPress(item.id === myId);
             // Кнопка "+" на аватарці — тільки у власному профілі, дозволяє одразу додати сторі.
             let igAvatarAddBadge = document.getElementById('ig-avatar-add-badge');
             if (isMine) {
@@ -14026,7 +14157,7 @@ const tileRefreshing = new Set();
         }
         // ==================== Адмін і заклади ====================
         // Адмін визначається поштою Google-акаунта (ADMIN_EMAIL нижче).
-        // Адмін — підтверджений Google-акаунт з цією поштою (Telegram-ID більше не дає прав) або вхід за паролем у цій сесії.
+        // Адмін — підтверджений Google-акаунт з цією поштою або вхід за паролем у цій сесії.
         const ADMIN_EMAIL = 'kohutsound@gmail.com';
         function isAdmin() {
             let ok = false;
@@ -14317,7 +14448,13 @@ const tileRefreshing = new Set();
             // Повністю виходимо з Firebase (і видаляємо сам вхід, якщо дозволено), щоб після перезавантаження відкрилась перша сторінка входу
             try { await pushUnregister(); } catch (_) {}
             try { const a = getAuth(app); if (a.currentUser) { try { await deleteUser(a.currentUser); } catch (_) {} } await signOut(a); } catch (_) {}
-            try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}
+            try {
+                // Видаляємо дані лише цього акаунта; інші акаунти на пристрої лишаються
+                accRegistryRemoveCurrent();
+                const mine = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!ACC_GLOBAL_RE.test(k)) mine.push(k); }
+                mine.forEach(k => localStorage.removeItem(k));
+                sessionStorage.clear();
+            } catch (e) {}
             location.reload();
         });
         document.getElementById('settings-location-row').addEventListener('click', () => {
@@ -15338,7 +15475,7 @@ body.sheet-hides-nav #bottom-nav { opacity: 0 !important; visibility: hidden !im
 </style>
 <script>
 (function () {
-    // Без :has() — він глючить у WebKit/Telegram і міг лишити таблетку прихованою після закриття вікна.
+    // Без :has() — він глючить у WebKit і міг лишити таблетку прихованою після закриття вікна.
     var ids = ['new-folder-modal', 'new-group-modal'];
     function sync() {
         var anyOpen = ids.some(function (id) { var el = document.getElementById(id); return el && el.classList.contains('open'); });
