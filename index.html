@@ -2659,6 +2659,29 @@ function openChatPhoto(url) {
 .home-circle-item:nth-child(3n+1), .home-circle-item:nth-child(3n) { transform: translateY(calc((var(--circle-d, 100px) + 27px) / -2)); }
 .home-circle-item:nth-child(3n+2) { transform: none; }
 </style>
+<style id="call-btn-states">
+#call-ui.show .cu-btns button { position: relative; transition: background .2s, color .2s, transform .12s; }
+#call-ui.show .cu-btns button:active { transform: scale(.94); }
+/* вимкнено (без звуку / без камери) — біла кнопка з перекресленою іконкою; увімкнено — напівпрозора */
+#call-ui.show .cu-btns button.off { opacity: 1; background: #fff; color: #111; }
+/* активний гучномовець */
+#call-ui.show .cu-btns button.on { background: #fff; color: #111; }
+#call-ui.show .cu-btns button[data-l]::after { content: attr(data-l); position: absolute; top: calc(100% + 7px); left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 500; color: rgba(255,255,255,.82); white-space: nowrap; pointer-events: none; }
+#call-ui.incoming .cu-btns button::after { display: none; }
+#call-ui.incoming [data-a=spk], #call-ui.incoming [data-a=flip], #call-ui.incoming [data-a=shot], #call-ui.incoming [data-a=rec] { display: none; }
+#call-ui:not(.video) [data-a=flip], #call-ui:not(.video) [data-a=shot] { display: none; }
+/* у відеодзвінку кнопок багато — вони йдуть у два ряди */
+#call-ui.show.video:not(.incoming) .cu-btns { flex-wrap: wrap; max-width: 340px; margin: 0 auto; gap: 34px 16px; }
+#call-ui.show .cu-btns button.recording { background: #ff3b30; color: #fff; }
+#call-ui .cu-badges { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 72px); display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 0 120px 0 12px; pointer-events: none; z-index: 3; }
+#call-ui .cu-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: rgba(0,0,0,.5); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); font-size: 12px; font-weight: 500; color: #fff; }
+#call-ui .cu-badge i { width: 8px; height: 8px; border-radius: 50%; background: #ff3b30; animation: cuRecBlink 1.2s ease-in-out infinite; }
+@keyframes cuRecBlink { 50% { opacity: .25; } }
+/* співрозмовник вимкнув камеру — замість чорного кадру показуємо його аватарку */
+#call-ui.video.peer-novideo .cu-ava { display: block; }
+#call-ui .cu-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 5; animation: cuFlash .28s ease-out; }
+@keyframes cuFlash { 0% { opacity: .85; } 100% { opacity: 0; } }
+</style>
 <style id="call-pill">
 #call-ui .cu-btns button[data-a="end"] { background: #ff3b30; color: #fff; }
 #call-ui .cu-btns button[data-a="ok"] { background: #34c759; color: #fff; }
@@ -3922,6 +3945,38 @@ html.v2-bigtext #chat-messages li,html.v2-bigtext .settings-row,html.v2-bigtext 
 #call-ui .cu-btns button{width:62px;height:62px;border-radius:50%;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:24px;cursor:pointer}#call-ui .cu-btns button.off{opacity:.4}
 #call-ui [data-a=end]{background:#ff3b30}#call-ui [data-a=ok]{background:#34c759}#call-ui:not(.incoming) [data-a=ok],#call-ui.incoming [data-a=mute],#call-ui.incoming [data-a=cam],#call-ui:not(.video) [data-a=cam]{display:none}
 #call-ui #call-audio{display:none}
+#call-ui:not(.conn) [data-a=add],#call-ui.incoming [data-a=add]{display:none}
+#call-ui.show:not(.incoming) .cu-btns,#call-ui.show.video:not(.incoming) .cu-btns{flex-wrap:wrap;max-width:344px;margin:0 auto;gap:34px 12px}
+#call-ui.show:not(.incoming) .cu-btns button{width:58px;height:58px}
+#call-ui .cu-name,#call-ui .cu-st,#call-ui #call-local{z-index:4}#call-ui .cu-btns{z-index:5}#call-ui .cu-badges{z-index:6}
+#call-ui.grp .cu-name{padding:0 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#call-ui.grp #call-local{width:84px;height:116px}
+#call-ui #call-grid{display:none;position:absolute;inset:0;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 78px) 10px 230px;gap:8px;grid-template-columns:1fr;grid-auto-rows:1fr;z-index:1}
+#call-ui.grp:not(.video) #call-grid{padding-bottom:140px}
+#call-ui.grp #call-grid{display:grid}#call-ui #call-grid[data-n="3"],#call-ui #call-grid[data-n="4"]{grid-template-columns:1fr 1fr}
+#call-ui.grp #call-remote,#call-ui.grp .cu-ava{display:none!important}
+#call-ui .cu-tile{position:relative;border-radius:18px;overflow:hidden;background:#262628;min-height:0;min-width:0}
+#call-ui .cu-tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;background:#262628}
+#call-ui.video .cu-tile:not(.novid):not(.wait) video{display:block}
+#call-ui .cu-tile audio{display:none}
+#call-ui .cu-tile .tv-ava{position:absolute;left:50%;top:50%;width:min(38%,96px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#555 center/cover}
+#call-ui .cu-tile.wait{opacity:.6}
+#call-ui .cu-tile .tv-name{position:absolute;left:10px;bottom:8px;max-width:calc(100% - 46px);padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.5);font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#call-ui .cu-tile .tv-ic{position:absolute;right:8px;bottom:6px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center}
+#call-ui .cu-tile.mut .tv-ic{display:flex}
+#call-add{display:none;position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.55);align-items:flex-end;justify-content:center}
+#call-add.show{display:flex}
+#call-add .ca-card{width:100%;max-width:460px;max-height:74%;display:flex;flex-direction:column;background:#1c1c1e;border-radius:22px 22px 0 0;padding:16px 14px calc(14px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
+#call-add .ca-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:17px}
+#call-add .ca-h button{background:rgba(255,255,255,.14);color:#fff;border:0;width:30px;height:30px;border-radius:50%;font-size:15px;cursor:pointer}
+#call-add .ca-q{width:100%;box-sizing:border-box;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:#fff;padding:11px 14px;font-size:16px;outline:none;margin-bottom:8px}
+#call-add .ca-list{overflow:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:120px}
+#call-add .ca-row{display:flex;align-items:center;gap:12px;padding:8px 2px}
+#call-add .ca-av{width:44px;height:44px;border-radius:50%;background:#555 center/cover;flex:none}
+#call-add .ca-nm{flex:1;min-width:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#call-add .ca-row button{border:0;border-radius:999px;background:#34c759;color:#fff;font-weight:600;padding:8px 16px;font-size:14px;cursor:pointer}
+#call-add .ca-note{font-size:13px;opacity:.7;text-align:center;padding:8px 0 0}
+
 #perm-sheet{display:none;position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.45);align-items:flex-end;justify-content:center;font-family:-apple-system,system-ui,sans-serif}#perm-sheet.show{display:flex}
 #perm-sheet .ps-card{width:100%;max-width:440px;background:#fff;color:#1c1c1e;border-radius:20px 20px 0 0;padding:22px 20px calc(18px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
 #perm-sheet h3{margin:0 0 8px;font-size:19px;font-weight:700;line-height:1.25}#perm-sheet .ps-txt{margin:0 0 12px;font-size:15px;line-height:1.45;color:#3a3a3c}
@@ -7090,7 +7145,7 @@ const tileRefreshing = new Set();
             new MutationObserver(scheduleRegroup).observe(ul, { childList: true });
         })();
 
-        const V2I={phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',video:'<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>',mic:'<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>',x:'<path d="M18 6L6 18M6 6l12 12"/>',up:'<path d="M18 15l-6-6-6 6"/>',down:'<path d="M6 9l6 6 6-6"/>',send:'<path d="M12 19V5M5 12l7-7 7 7"/>',play:'<path d="M7 4l13 8-13 8z" fill="currentColor"/>',pause:'<rect x="6" y="4" width="4" height="16" fill="currentColor"/><rect x="14" y="4" width="4" height="16" fill="currentColor"/>'};
+        const V2I={userplus:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',flip:'<path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>',shot:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',rec:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/>',recstop:'<rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor"/>',micoff:'<path d="M1 1l22 22"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23M12 19v4"/>',videooff:'<path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10"/><path d="M1 1l22 22"/>',speaker:'<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/>',phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',video:'<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>',mic:'<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>',x:'<path d="M18 6L6 18M6 6l12 12"/>',up:'<path d="M18 15l-6-6-6 6"/>',down:'<path d="M6 9l6 6 6-6"/>',send:'<path d="M12 19V5M5 12l7-7 7 7"/>',play:'<path d="M7 4l13 8-13 8z" fill="currentColor"/>',pause:'<rect x="6" y="4" width="4" height="16" fill="currentColor"/><rect x="14" y="4" width="4" height="16" fill="currentColor"/>'};
         function v2Svg(n,z){z=z||18;return `<svg viewBox="0 0 24 24" width="${z}" height="${z}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${V2I[n]}</svg>`;}
         function v2Pp(b,on){b.innerHTML=v2Svg(on?'pause':'play',14);}
         // ===== v2: «друкує…», голосові, статуси прочитання, пошук, приватність карти =====
@@ -7502,7 +7557,7 @@ const tileRefreshing = new Set();
         const v2On=(r,cb)=>{onValue(r,cb);return()=>off(r);}, v2OnChild=(r,cb)=>{onChildAdded(r,cb);return()=>off(r);};
         function v2CallBtns(){const ok=!currentChatIsGroup&&currentChatOtherId&&/^dms\//.test(v2Path||'');const r=document.querySelector('#chat-thread-wrap .chat-input-row');if(r)r.classList.toggle('no-call',!ok);}
         function v2CallEl(){let e=document.getElementById('call-ui');if(!e){e=document.createElement('div');e.id='call-ui';
-            e.innerHTML='<video id="call-remote" autoplay playsinline muted></video><audio id="call-audio" autoplay playsinline></audio><div class="cu-ava"></div><div class="cu-name"></div><div class="cu-st"></div><video id="call-local" autoplay playsinline muted></video><div class="cu-btns"><button data-a="mute" aria-label="Мікрофон">'+v2Svg('mic',24)+'</button><button data-a="cam" aria-label="Камера">'+v2Svg('video',24)+'</button><button data-a="end" aria-label="Завершити"><span style="display:inline-flex;transform:rotate(135deg)">'+v2Svg('phone',24)+'</span></button><button data-a="ok" aria-label="Відповісти">'+v2Svg('phone',24)+'</button></div>';
+            e.innerHTML='<video id="call-remote" autoplay playsinline muted></video><audio id="call-audio" autoplay playsinline></audio><div class="cu-ava"></div><div class="cu-name"></div><div class="cu-st"></div><video id="call-local" autoplay playsinline muted></video><div class="cu-btns"><button data-a="mute" aria-label="Мікрофон" data-l="Мікрофон">'+v2Svg('mic',24)+'</button><button data-a="spk" aria-label="Звук" data-l="Слухавка">'+v2Svg('phone',22)+'</button><button data-a="cam" aria-label="Камера" data-l="Камера">'+v2Svg('video',24)+'</button><button data-a="flip" aria-label="Перевернути камеру" data-l="Перевернути">'+v2Svg('flip',24)+'</button><button data-a="shot" aria-label="Знімок екрана" data-l="Знімок">'+v2Svg('shot',24)+'</button><button data-a="rec" aria-label="Запис дзвінка" data-l="Запис">'+v2Svg('rec',26)+'</button><button data-a="add" aria-label="Додати учасника" data-l="Додати">'+v2Svg('userplus',24)+'</button><button data-a="end" aria-label="Завершити"><span style="display:inline-flex;transform:rotate(135deg)">'+v2Svg('phone',24)+'</span></button><button data-a="ok" aria-label="Відповісти">'+v2Svg('phone',24)+'</button></div>';
             document.body.appendChild(e);e.querySelector('.cu-btns').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)v2CallAct(b.dataset.a);});}return e;}
         function v2Ring(on){clearInterval(v2RingT);if(!on)return;const ring=()=>{try{const ac=v2RingAc=v2RingAc||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();
             // Мелодія дзвінка: дві короткі трелі з м'яким затуханням.
@@ -7510,30 +7565,38 @@ const tileRefreshing = new Set();
             }catch(_){}if(navigator.vibrate)navigator.vibrate([300,200,300]);};ring();v2RingT=setInterval(ring,2600);}
         // iPhone дозволяє звук лише після дотику, тому вмикаємо аудіо з першим торканням.
         ['touchend','click'].forEach(ev=>document.addEventListener(ev,()=>{try{v2RingAc=v2RingAc||new (window.AudioContext||window.webkitAudioContext)();if(v2RingAc.state!=='running')v2RingAc.resume();}catch(_){}},{passive:true,capture:true}));
-        function v2CallUi(st,incoming){const C=v2C,e=v2CallEl();e.className=(incoming?'incoming ':'')+(C&&C.video?'video ':'')+'show';
-            e.querySelector('.cu-name').textContent=C?(C.peerName||'Гість'):'';e.querySelector('.cu-st').textContent=st;
+        function v2CallUi(st,incoming){const C=v2C,e=v2CallEl();e.className=(incoming?'incoming ':'')+(C&&C.video?'video ':'')+(C&&C.grp?'grp ':'')+(C&&C.connected?'conn ':'')+'show';
+            e.querySelector('.cu-name').textContent=C?(C.grp?v2GrpName(C):(C.peerName||'Гість')):'';e.querySelector('.cu-st').textContent=st;
             e.querySelector('.cu-ava').style.backgroundImage=C&&C.peerPhoto?`url('${String(C.peerPhoto).replace(/'/g,'%27')}')`:'';
             const l=document.getElementById('call-local');if(C&&C.local&&C.video&&l.srcObject!==C.local)l.srcObject=C.local;}
         function v2Cand(C,c){if(!c)return;if(C.pc&&C.pc.remoteDescription)C.pc.addIceCandidate(c).catch(()=>{});else(C.pend=C.pend||[]).push(c);}
         function v2Flush(C){(C.pend||[]).forEach(c=>C.pc.addIceCandidate(c).catch(()=>{}));C.pend=[];}
-        function v2CallConnected(C){if(C.connected)return;C.connected=true;clearTimeout(C.timeout);v2Ring(false);C.t0=Date.now();
+        // Екран не гасне, поки триває дзвінок (дзвінок/розмова/відео).
+        let v2WakeLock=null;
+        async function v2WakeOn(){try{if(!v2C||!navigator.wakeLock||v2WakeLock||document.visibilityState!=='visible')return;
+            const wl=await navigator.wakeLock.request('screen');
+            if(!v2C){try{wl.release();}catch(_){}return;}
+            v2WakeLock=wl;wl.addEventListener('release',()=>{if(v2WakeLock===wl)v2WakeLock=null;});}catch(_){v2WakeLock=null;}}
+        function v2WakeOff(){try{if(v2WakeLock)v2WakeLock.release();}catch(_){}v2WakeLock=null;}
+        document.addEventListener('visibilitychange',()=>{if(v2C&&document.visibilityState==='visible')v2WakeOn();});
+        function v2CallConnected(C){if(C.connected)return;C.connected=true;try{v2CallEl().classList.add('conn');}catch(_){}clearTimeout(C.timeout);v2Ring(false);C.t0=Date.now();
             C.timer=setInterval(()=>{const st=document.querySelector('#call-ui .cu-st');if(st)st.textContent=v2Fmt((Date.now()-C.t0)/1000)+(v2NeedTap?' · торкніться, щоб чути':'');},1000);}
         async function v2CallMedia(video,C,retry){
             if(!window.RTCPeerConnection){v2Perm('unsupported',video,null);return null;}
             const st=await v2GetMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:video?{facingMode:'user',width:{ideal:640},height:{ideal:480}}:false},video,retry);
             if(!st)return null;if(v2C&&v2C!==C){st.getTracks().forEach(t=>t.stop());return null;}
-            C.local=st;v2CallEl();C.pc=new RTCPeerConnection(await v2Ice());C.subs=C.subs||[];C.local.getTracks().forEach(t=>C.pc.addTrack(t,C.local));
-            C.pc.ontrack=e=>v2PlayRemote(e.streams&&e.streams[0]?e.streams[0]:new MediaStream([e.track]));
+            C.local=st;v2WakeOn();v2CallEl();v2CallBtnsReset();v2Route(C,!!video);C.subs=C.subs||[];C.facing='user';v2CallSyncWire(C);if(C.join){v2C=C;v2MeshWire(C);return C;}C.pc=new RTCPeerConnection(await v2Ice());C.local.getTracks().forEach(t=>C.pc.addTrack(t,C.local));
+            C.pc.ontrack=e=>{const rs=e.streams&&e.streams[0]?e.streams[0]:new MediaStream([e.track]);C.remote=rs;if(C.grp)v2TileSet(C,C.peer,rs);else v2PlayRemote(rs);v2RecAdd(C,rs);};
             C.pc.onconnectionstatechange=()=>{const x=C.pc.connectionState;
                 if(x==='connected'){clearTimeout(C.reT);v2CallConnected(C);}
                 else if(x==='failed')v2Restart(C);
-                else if(x==='disconnected')setTimeout(()=>{if(v2C===C&&C.pc.connectionState==='disconnected')v2Restart(C);},4000);};
+                else if(x==='disconnected')setTimeout(()=>{if(v2C===C&&C.pc&&C.pc.connectionState==='disconnected')v2Restart(C);},4000);};
             C.pc.addEventListener('icecandidate',e=>{if(e.candidate&&/ typ relay/.test(e.candidate.candidate))C.relay=true;});
-            v2C=C;return C;
+            v2C=C;if(C.role==='callee')v2MeshWire(C);return C;
         }
         // Перепідключення (ICE restart): при зміні мережі чи збої пробуємо відновити дзвінок замість скидання
         async function v2Restart(C){if(v2C!==C||!C.pc)return;
-            if((C.restarts||0)>=3){v2CallEnd(true,C.relay?'failed':'nonet');return;}
+            if((C.restarts||0)>=3){if(C.big&&Object.keys(C.links||{}).length){try{C.pc.close();}catch(_){}C.pc=null;clearTimeout(C.reT);v2TileDrop(C,C.peer);v2Toast(C,(C.peerName||'Учасник')+': зʼєднання втрачено');return;}v2CallEnd(true,C.relay?'failed':'nonet');return;}
             C.restarts=(C.restarts||0)+1;const st=document.querySelector('#call-ui .cu-st');if(st&&!C.connected)st.textContent='Підключення…';else if(st)st.textContent='Перепідключення…';
             if(C.role==='caller'&&C.pc.remoteDescription){try{const o=await C.pc.createOffer({iceRestart:true});await C.pc.setLocalDescription(o);
                 await set(ref(db,`calls/${C.id}/re`),{n:C.restarts,type:o.type,sdp:o.sdp});}catch(e){console.warn('iceRestart',e);}}
@@ -7551,7 +7614,7 @@ const tileRefreshing = new Set();
             v2CallUi('Дзвінок…');
             C.pc.onicecandidate=e=>{if(e.candidate)push(ref(db,`${base}/ice/caller`),e.candidate.toJSON());};
             try{const o=await C.pc.createOffer();
-                await set(ref(db,base),{from:myId,to,video,offer:{type:o.type,sdp:o.sdp},ts:Date.now()});
+                await set(ref(db,base),{from:myId,to,video,offer:{type:o.type,sdp:o.sdp},ts:Date.now()});v2MeshWire(C);
                 await C.pc.setLocalDescription(o);
                 await set(ref(db,`callInvites/${to}`),{id,from:myId,name:(myProfile&&myProfile.name)||myName,photo:avOf(myProfile),video,ts:Date.now()});
                 pushCall({ action: 'notify', kind: 'call', to, callId: id }); // пуш, якщо в людини закритий додаток
@@ -7563,16 +7626,18 @@ const tileRefreshing = new Set();
             }finally{v2Starting=false;}
         }
         function v2Incoming(inv){
-            const C={id:inv.id,role:'callee',video:!!inv.video,peer:inv.from,peerName:inv.name,peerPhoto:inv.photo,subs:[]};v2C=C;
-            v2CallUi(inv.video?'Вхідний відеодзвінок…':'Вхідний дзвінок…',true);v2Ring(true);
+            const C={id:inv.id,role:'callee',join:!!inv.add,video:!!inv.video,peer:inv.from,peerName:inv.name,peerPhoto:inv.photo,subs:[]};v2C=C;
+            v2CallUi(inv.add?(inv.video?'Запрошує до групового відеодзвінка…':'Запрошує до групового дзвінка…'):(inv.video?'Вхідний відеодзвінок…':'Вхідний дзвінок…'),true);v2Ring(true);
             C.subs.push(v2On(ref(db,`calls/${inv.id}/ended`),sn=>{if(sn.val())v2CallEnd(false,sn.val());}));
             C.timeout=setTimeout(()=>{if(!C.connected)v2CallEnd(false,'missed');},60000);
         }
         async function v2CallAccept(){
             const C=v2C;if(!C||C.role!=='callee'||C.pc||C.accepting)return;C.accepting=true;v2Ring(false);
             const d=(await get(ref(db,`calls/${C.id}`))).val();if(!d||d.ended){C.accepting=false;v2CallEnd(false,'ended');return;}
+            if(C.join&&Object.keys(d.members||{}).length>=V2MAX){C.accepting=false;v2CallEnd(true,'full');return;}
             if(!(await v2CallMedia(C.video,C,()=>v2CallAccept()))){C.accepting=false;if(v2C===C)v2CallUi('Дайте доступ і відповідайте — дзвінок ще триває',true);return;}
             v2CallUi('Підключення…');
+            if(C.join){remove(ref(db,`callInvites/${myId}`)).catch(()=>{});return;}
             C.pc.onicecandidate=e=>{if(e.candidate)push(ref(db,`calls/${C.id}/ice/callee`),e.candidate.toJSON());};
             try{await C.pc.setRemoteDescription(d.offer);v2Flush(C);const a=await C.pc.createAnswer();await C.pc.setLocalDescription(a);
                 await set(ref(db,`calls/${C.id}/answer`),{type:a.type,sdp:a.sdp});}catch(e){v2CallEnd(true,'failed');return;}
@@ -7580,29 +7645,339 @@ const tileRefreshing = new Set();
             C.subs.push(v2OnChild(ref(db,`calls/${C.id}/ice/caller`),sn=>v2Cand(C,sn.val())));v2ReWire(C);
         }
         function v2CallEnd(notify,reason){
-            const C=v2C;if(!C)return;v2C=null;v2Ring(false);clearTimeout(C.timeout);clearTimeout(C.reT);clearInterval(C.timer);
+            try{if(navigator.audioSession)navigator.audioSession.type='auto';}catch(_){}
+            const C=v2C;if(!C)return;try{if(C.rec)v2CallRecStop(C);}catch(_){}v2C=null;v2WakeOff();v2Ring(false);clearTimeout(C.timeout);clearTimeout(C.reT);clearInterval(C.timer);
             (C.subs||[]).forEach(f=>{try{f();}catch(_){}});try{C.pc&&C.pc.close();}catch(_){}
+            Object.keys(C.links||{}).forEach(u=>{const L=C.links[u];clearTimeout(L.t);(L.subs||[]).forEach(f=>{try{f();}catch(_){}});try{L.pc.close();}catch(_){}});
+            Object.keys(C.inv||{}).forEach(u=>clearTimeout(C.inv[u].t));
             C.local&&C.local.getTracks().forEach(t=>t.stop());
-            if(notify)set(ref(db,`calls/${C.id}/ended`),reason||'ended').catch(()=>{});
+            // Груповий дзвінок триває, поки в ньому лишаються інші учасники: «ended» ставимо, лише коли виходить останній.
+            const others=Object.keys(C.members||{}).filter(u=>u!==myId),pre=!!C.join&&!C.meshWired,over=!C.big||!others.length;
+            if(C.meshWired)remove(ref(db,`calls/${C.id}/members/${myId}`)).catch(()=>{});
+            if(pre){if(notify)set(ref(db,`calls/${C.id}/declined/${myId}`),reason||'declined').catch(()=>{});}
+            else{if(notify&&over)set(ref(db,`calls/${C.id}/ended`),reason||'ended').catch(()=>{});
+                if(over)setTimeout(()=>remove(ref(db,`calls/${C.id}`)).catch(()=>{}),5000);}
             remove(ref(db,`callInvites/${C.role==='callee'?myId:C.peer}`)).catch(()=>{});
-            if(C.role==='caller'){push(ref(db,C.convPath),{type:'call',video:C.video,dur:C.t0?Math.round((Date.now()-C.t0)/1000):0,missed:!C.t0,senderId:myId,senderName:myName,timestamp:Date.now()}).catch(()=>{});
-                setTimeout(()=>remove(ref(db,`calls/${C.id}`)).catch(()=>{}),5000);}
-            const M={missed:'Без відповіді',declined:'Відхилено',busy:'Зайнято',failed:'Зʼєднання втрачено',nonet:'Мережа не пропускає дзвінок. Спробуйте через Wi‑Fi'},e=v2CallEl();
+            if(C.role==='caller'){push(ref(db,C.convPath),{type:'call',video:C.video,dur:C.t0?Math.round((Date.now()-C.t0)/1000):0,missed:!C.t0,senderId:myId,senderName:myName,timestamp:Date.now()}).catch(()=>{});}
+            const M={missed:'Без відповіді',declined:'Відхилено',busy:'Зайнято',failed:'Зʼєднання втрачено',nonet:'Мережа не пропускає дзвінок. Спробуйте через Wi‑Fi',full:'У дзвінку вже максимум учасників'},e=v2CallEl();
+            v2GrpClear(C);
             e.classList.remove('incoming');e.querySelector('.cu-st').textContent=M[reason]||'Завершено';
             const r=document.getElementById('call-remote');if(r)r.srcObject=null;const au=document.getElementById('call-audio');if(au)au.srcObject=null;v2NeedTap=false;
+            const bx=document.getElementById('call-badges');if(bx)bx.innerHTML='';e.classList.remove('peer-novideo');
             setTimeout(()=>{if(!v2C)e.classList.remove('show');},reason==='nonet'?3500:1400);
         }
         function v2CallAct(a){
             const C=v2C;if(!C)return;
             if(a==='ok')v2CallAccept();
             else if(a==='end')v2CallEnd(true,C.role==='callee'&&!C.pc?'declined':'ended');
-            else{const t=C.local&&(a==='mute'?C.local.getAudioTracks():C.local.getVideoTracks())[0];if(t){t.enabled=!t.enabled;document.querySelector(`#call-ui [data-a=${a}]`).classList.toggle('off',!t.enabled);}}
+            else if(a==='spk'){v2Route(C,!C.spk);}
+            else if(a==='flip'){v2Flip(C);}
+            else if(a==='shot'){v2Shot(C);}
+            else if(a==='rec'){C.rec?v2CallRecStop(C):v2CallRecStart(C);}
+            else if(a==='add'){v2AddOpen(C);}
+            else{const t=C.local&&(a==='mute'?C.local.getAudioTracks():C.local.getVideoTracks())[0];if(t){t.enabled=!t.enabled;const b=document.querySelector(`#call-ui [data-a=${a}]`);b.classList.toggle('off',!t.enabled);
+                if(a==='mute'){b.innerHTML=v2Svg(t.enabled?'mic':'micoff',24);b.dataset.l=t.enabled?'Мікрофон':'Без звуку';}
+                else{b.innerHTML=v2Svg(t.enabled?'video':'videooff',24);b.dataset.l=t.enabled?'Камера':'Камеру вимкнено';}
+                b.setAttribute('aria-pressed',String(!t.enabled));try{if(navigator.vibrate)navigator.vibrate(8);}catch(_){}
+                if(a==='mute')C.stM=!t.enabled;else C.stV=!t.enabled;set(ref(db,`calls/${C.id}/st/${myId}`),{m:!!C.stM,v:!!C.stV}).catch(()=>{});}}
+        }
+        // Куди йде звук: «Слухавка» (звичайний режим біля вуха) або «Динамік» (гучномовець).
+        // Голосові дзвінки стартують у звичайному режимі, відеодзвінки — з динаміком. Перемикається кнопкою на екрані дзвінка.
+        function v2RouteUi(C){const b=document.querySelector('#call-ui [data-a=spk]');if(!b)return;
+            b.classList.toggle('on',!!C.spk);b.innerHTML=v2Svg(C.spk?'speaker':'phone',C.spk?24:22);b.dataset.l=C.spk?'Динамік':'Слухавка';b.setAttribute('aria-pressed',String(!!C.spk));}
+        function v2Route(C,speaker){
+            C.spk=!!speaker;v2RouteUi(C);
+            // iPhone (Safari з Audio Session API): «play-and-record» — звук у слухавку, «auto» — стандартний вихід (динамік)
+            try{if(navigator.audioSession)navigator.audioSession.type=C.spk?'auto':'play-and-record';}catch(_){}
+            // Android / Chrome: вибираємо пристрій виводу за назвою (для всіх аудіо-елементів дзвінка, зокрема плиток групи)
+            const as=Array.prototype.slice.call(document.querySelectorAll('#call-ui audio'));
+            if(as.length&&as[0].setSinkId&&navigator.mediaDevices&&navigator.mediaDevices.enumerateDevices){
+                navigator.mediaDevices.enumerateDevices().then(ds=>{
+                    const outs=ds.filter(d=>d.kind==='audiooutput');
+                    const re=C.spk?/speaker|loud|гучномов|динамік|громк/i:/earpiece|receiver|handset|слухавк|телефон/i;
+                    const m=outs.find(d=>re.test(d.label));
+                    as.forEach(a=>{try{a.setSinkId(m?m.deviceId:'').catch(()=>{});}catch(_){}});
+                }).catch(()=>{});
+            }
+        }
+        // ---------- Відеодзвінок: перевернути камеру, знімок, запис, стан співрозмовника ----------
+        function v2Badges(C){
+            const e=document.getElementById('call-ui');if(!e)return;
+            let box=document.getElementById('call-badges');if(!box){box=document.createElement('div');box.id='call-badges';box.className='cu-badges';e.appendChild(box);}
+            const it=[];
+            if(C.rec)it.push(['rec','Ви записуєте дзвінок']);
+            if(C.peerRec)it.push(['rec',C.big?'Хтось із учасників записує дзвінок':'Співрозмовник записує дзвінок']);
+            if(C.peerMute)it.push(['micoff','Без звуку']);
+            if(C.peerCamOff&&C.video)it.push(['videooff','Без відео']);
+            if(C.toast)it.push(['info',C.toast]);
+            box.innerHTML=it.map(([ic,t])=>`<span class="cu-badge">${ic==='rec'?'<i></i>':(ic==='info'?'':v2Svg(ic,14))}${t}</span>`).join('');
+            e.classList.toggle('peer-novideo',!!(C.peerCamOff&&C.video));
+        }
+        function v2Toast(C,t){C.toast=t;v2Badges(C);clearTimeout(C.toastT);C.toastT=setTimeout(()=>{C.toast=null;if(v2C===C)v2Badges(C);},3500);}
+        function v2CallSyncWire(C){
+            C.subs.push(v2On(ref(db,`calls/${C.id}/st`),sn=>{const v=sn.val()||{};const o=Object.keys(v).find(k=>k!==myId);const x=o?v[o]:null;C.peerMute=!C.grp&&!!(x&&x.m);C.peerCamOff=!C.grp&&!!(x&&x.v);C.st=v;v2TileStates(C);v2Badges(C);}));
+            C.subs.push(v2On(ref(db,`calls/${C.id}/rec`),sn=>{const v=sn.val()||{};C.peerRec=Object.keys(v).some(k=>k!==myId&&v[k]&&v[k].on);v2Badges(C);}));
+            C.subs.push(v2On(ref(db,`calls/${C.id}/shot`),sn=>{const v=sn.val();if(v&&v.by!==myId&&Date.now()-v.ts<6000)v2Toast(C,'Співрозмовник зробив знімок екрана');}));
+        }
+        // Перевернути камеру: основна ⇄ фронтальна, без розриву дзвінка (замінюємо відеодоріжку)
+        async function v2Flip(C){
+            if(!C.local||C.flipping)return;const old=C.local.getVideoTracks()[0];if(!old)return;C.flipping=true;
+            const was=old.enabled,cur=C.facing||'user',next=cur==='user'?'environment':'user';
+            const get=f=>navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:f},width:{ideal:640},height:{ideal:480}}});
+            try{
+                old.stop();   // на багатьох телефонах дві камери разом не відкрити
+                let ns;try{ns=await get(next);}catch(_){ns=await get(cur);}
+                const nt=ns.getVideoTracks()[0];nt.enabled=was;
+                const pcs=[C.pc].concat(Object.keys(C.links||{}).map(u=>C.links[u].pc)).filter(Boolean);
+                for(const p of pcs){const sd=p.getSenders().find(x=>x.track===old)||p.getSenders().find(x=>x.track&&x.track.kind==='video'||x.track===null);if(sd)await sd.replaceTrack(nt);}
+                
+                C.local.removeTrack(old);C.local.addTrack(nt);
+                const real=(nt.getSettings&&nt.getSettings().facingMode)||next;C.facing=real==='environment'?'environment':'user';
+                const l=document.getElementById('call-local');if(l){l.srcObject=null;l.srcObject=C.local;l.style.transform=C.facing==='user'?'scaleX(-1)':'none';l.play&&l.play().catch(()=>{});}
+                try{if(navigator.vibrate)navigator.vibrate(10);}catch(_){}
+            }catch(e){console.warn('flip',e);v2Toast(C,'Не вдалося перемкнути камеру');}
+            finally{C.flipping=false;}
+        }
+        // Збереження файлу: на телефоні — меню «Поділитись / Зберегти», на комп'ютері — звичайне завантаження
+        async function v2SaveBlob(blob,name){
+            const file=new File([blob],name,{type:blob.type});
+            try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+            const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+        }
+        function v2Stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;}
+        // Розмір кадру запису/знімка: у групі — вертикальний 540×960 із сіткою плиток, в окремому дзвінку — як у відео співрозмовника.
+        function v2FrameSize(C){if(C.grp)return{W:540,H:960};const rv=document.getElementById('call-remote');return rv&&rv.videoWidth?{W:rv.videoWidth,H:rv.videoHeight}:null;}
+        function v2DrawFrame(C,x,W,H){
+            const rv=document.getElementById('call-remote'),lv=document.getElementById('call-local');
+            x.fillStyle='#000';x.fillRect(0,0,W,H);
+            if(C.grp){
+                const ids=Object.keys(C.tiles||{}),n=ids.length||1,cols=n<=2?1:2,rows=Math.ceil(n/cols),cw=W/cols,ch=H/rows,g=4;
+                ids.forEach((u,i)=>{const t=C.tiles[u],cx=(i%cols)*cw+g/2,cy=Math.floor(i/cols)*ch+g/2,w=cw-g,h=ch-g,v=t.v;
+                    x.fillStyle='#262628';x.fillRect(cx,cy,w,h);
+                    if(v&&v.videoWidth&&!t.el.classList.contains('novid')&&!t.el.classList.contains('wait')){const k=Math.max(w/v.videoWidth,h/v.videoHeight),dw=v.videoWidth*k,dh=v.videoHeight*k;
+                        x.save();x.beginPath();x.rect(cx,cy,w,h);x.clip();x.drawImage(v,cx+(w-dw)/2,cy+(h-dh)/2,dw,dh);x.restore();}
+                    x.font='600 22px -apple-system,Helvetica,Arial,sans-serif';x.fillStyle='rgba(0,0,0,.5)';const nm=String(v2PeerInfo(C,u).name||''),tw=Math.min(w-20,x.measureText(nm).width+20);
+                    x.fillRect(cx+10,cy+h-40,tw,30);x.fillStyle='#fff';x.fillText(nm,cx+20,cy+h-18,Math.max(10,tw-20));});
+            }else if(rv&&rv.videoWidth&&!C.peerCamOff)x.drawImage(rv,0,0,W,H);
+            const vt=C.local&&C.local.getVideoTracks()[0];
+            if(lv&&lv.videoWidth&&vt&&vt.enabled){const pw=Math.round(W*.26),ph=Math.round(pw*lv.videoHeight/lv.videoWidth),px=W-pw-12,py=12;x.save();
+                if((C.facing||'user')==='user'){x.translate(px+pw,py);x.scale(-1,1);x.drawImage(lv,0,0,pw,ph);}else x.drawImage(lv,px,py,pw,ph);x.restore();}
+        }
+        function v2Shot(C){
+            const sz=v2FrameSize(C);
+            if(!sz){v2Toast(C,'Відео ще не зʼявилось');return;}
+            const W=sz.W,H=sz.H,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+            v2DrawFrame(C,cv.getContext('2d'),W,H);
+            const e=document.getElementById('call-ui'),f=document.createElement('div');f.className='cu-flash';e.appendChild(f);setTimeout(()=>f.remove(),400);
+            try{if(navigator.vibrate)navigator.vibrate(12);}catch(_){}
+            set(ref(db,`calls/${C.id}/shot`),{by:myId,ts:Date.now()}).catch(()=>{});   // співрозмовник побачить, що знімок зроблено
+            cv.toBlob(b=>{if(b)v2SaveBlob(b,`moment-call-${v2Stamp()}.png`);else v2Toast(C,'Не вдалося зберегти знімок');},'image/png');
+        }
+        function v2CallRecUi(C){
+            const b=document.querySelector('#call-ui [data-a=rec]');if(!b)return;
+            b.classList.toggle('recording',!!C.rec);b.innerHTML=v2Svg(C.rec?'recstop':'rec',C.rec?22:26);
+            b.dataset.l=C.rec?('Стоп '+v2Fmt((Date.now()-C.recT0)/1000)):'Запис';
+        }
+        function v2CallRecStart(C){
+            if(C.rec)return;
+            if(typeof MediaRecorder==='undefined'){v2Toast(C,'Запис не підтримується на цьому пристрої');return;}
+            const vid=!!C.video;let sz=null;
+            if(vid){sz=v2FrameSize(C);if(!sz){v2Toast(C,'Зачекайте, поки зʼявиться відео');return;}}
+            else if(!C.remote&&!Object.keys(C.links||{}).some(u=>C.links[u].stream)){v2Toast(C,'Зачекайте, поки зʼявиться звук співрозмовника');return;}
+            if(!confirm((C.big?'Учасники побачать':'Співрозмовник побачить')+', що ви записуєте дзвінок. Почати запис?'))return;
+            let ac=null,dest=null;
+            try{const AC=window.AudioContext||window.webkitAudioContext;ac=new AC();dest=ac.createMediaStreamDestination();if(ac.state!=='running')ac.resume();
+                C.recMix={ac,dest,seen:new Set()};
+                v2RecAdd(C,C.remote);Object.keys(C.links||{}).forEach(u=>v2RecAdd(C,C.links[u].stream));
+                if(C.local&&C.local.getAudioTracks().length)ac.createMediaStreamSource(new MediaStream(C.local.getAudioTracks())).connect(dest);}catch(_){ac=null;dest=null;C.recMix=null;}
+            let tracks,mime='';
+            if(vid){const cv=document.createElement('canvas');cv.width=sz.W;cv.height=sz.H;const x=cv.getContext('2d');
+                const draw=()=>{try{v2DrawFrame(C,x,sz.W,sz.H);}catch(_){}};draw();C.recTick=setInterval(draw,40);
+                tracks=cv.captureStream(25).getVideoTracks().concat(dest?dest.stream.getAudioTracks():[]);
+                mime=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||'';}
+            else{if(!dest){v2Toast(C,'Запис не підтримується на цьому пристрої');return;}
+                tracks=dest.stream.getAudioTracks();
+                mime=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm'].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||'';}
+            const ms=new MediaStream(tracks);
+            let rec;try{const o=vid?{videoBitsPerSecond:1500000}:{audioBitsPerSecond:96000};if(mime)o.mimeType=mime;rec=new MediaRecorder(ms,o);}
+            catch(e){clearInterval(C.recTick);try{ac&&ac.close();}catch(_){}C.recMix=null;v2Toast(C,'Не вдалося почати запис');return;}
+            const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+            rec.onstop=()=>{clearInterval(C.recTick);try{ac&&ac.close();}catch(_){}C.recMix=null;
+                const type=(rec.mimeType||mime||(vid?'video/webm':'audio/webm')).split(';')[0],blob=new Blob(chunks,{type}),ext=/mp4/.test(type)?(vid?'mp4':'m4a'):'webm';
+                if(blob.size>0)v2SaveBlob(blob,`moment-call-${v2Stamp()}.${ext}`);};
+            rec.start(1000);C.rec=rec;C.recT0=Date.now();
+            set(ref(db,`calls/${C.id}/rec/${myId}`),{on:true,ts:Date.now()}).catch(()=>{});
+            C.recLbl=setInterval(()=>v2CallRecUi(C),1000);v2CallRecUi(C);v2Badges(C);
+            try{if(navigator.vibrate)navigator.vibrate(12);}catch(_){}
+        }
+        function v2CallRecStop(C){
+            if(!C.rec)return;const r=C.rec;C.rec=null;clearInterval(C.recLbl);
+            try{r.stop();}catch(_){}
+            remove(ref(db,`calls/${C.id}/rec/${myId}`)).catch(()=>{});
+            v2CallRecUi(C);v2Badges(C);
+        }
+        // ================= Групові дзвінки: до 5 учасників (кожен із кожним) + запис в аудіо- і відеодзвінках =================
+        const V2MAX=5;
+        function v2PeerInfo(C,uid){
+            if(!C.join&&uid===C.peer)return{name:C.peerName||'Гість',photo:C.peerPhoto||''};
+            const m=(C.members||{})[uid]||(C.minfo||{})[uid]||(C.inv||{})[uid]||{};
+            const p=(typeof firebaseProfilesCache!=='undefined'&&firebaseProfilesCache[uid])||{};
+            return{name:m.name||p.name||'Гість',photo:m.photo||avOf(p)||''};
+        }
+        function v2GrpName(C){const ids=Object.keys(C.members||{}).filter(u=>u!==myId);if(!ids.length)return C.peerName||'Гість';
+            return ids.map(u=>String(v2PeerInfo(C,u).name||'Гість').split(' ')[0]).join(', ');}
+        function v2GrpTitle(C){const n=document.querySelector('#call-ui .cu-name');if(n&&C.grp)n.textContent=v2GrpName(C);}
+        function v2Grid(){const e=v2CallEl();let g=document.getElementById('call-grid');
+            if(!g){g=document.createElement('div');g.id='call-grid';e.insertBefore(g,e.querySelector('.cu-ava'));
+                e.addEventListener('click',()=>{e.querySelectorAll('.cu-tile audio,.cu-tile video').forEach(m=>{try{m.play&&m.play().catch(()=>{});}catch(_){}});});}
+            return g;}
+        function v2TileCount(C){const g=document.getElementById('call-grid');if(g)g.dataset.n=String(Object.keys(C.tiles||{}).length);}
+        function v2TileInfo(C,uid){const t=C.tiles&&C.tiles[uid];if(!t)return;const p=v2PeerInfo(C,uid);
+            t.el.querySelector('.tv-name').textContent=p.name+(t.el.classList.contains('wait')?' · викликаємо…':'');
+            t.el.querySelector('.tv-ava').style.backgroundImage=p.photo?`url('${String(p.photo).replace(/'/g,'%27')}')`:'';}
+        function v2TileEl(C,uid){
+            C.tiles=C.tiles||{};let t=C.tiles[uid];if(t)return t;
+            const g=v2Grid(),el=document.createElement('div');el.className='cu-tile';
+            el.innerHTML='<div class="tv-ava"></div><video autoplay playsinline muted></video><audio autoplay playsinline></audio><div class="tv-name"></div><div class="tv-ic">'+v2Svg('micoff',14)+'</div>';
+            g.appendChild(el);t=C.tiles[uid]={el,v:el.querySelector('video'),a:el.querySelector('audio')};
+            v2TileInfo(C,uid);v2TileCount(C);return t;}
+        function v2TileStates(C){const v=C.st||{};Object.keys(C.tiles||{}).forEach(uid=>{const s=v[uid]||{},t=C.tiles[uid];
+            t.el.classList.toggle('mut',!!s.m);t.el.classList.toggle('novid',!!s.v||!!t.noTrack);});}
+        function v2RecAdd(C,s){const m=C.recMix;if(!m||!s||m.seen.has(s.id)||!s.getAudioTracks().length)return;
+            try{m.ac.createMediaStreamSource(new MediaStream(s.getAudioTracks())).connect(m.dest);m.seen.add(s.id);}catch(_){}}
+        function v2TileSet(C,uid,stream){
+            const t=v2TileEl(C,uid);t.el.classList.remove('wait');t.noTrack=!stream.getVideoTracks().length;v2TileInfo(C,uid);
+            if(t.v.srcObject!==stream)t.v.srcObject=stream;if(t.a.srcObject!==stream)t.a.srcObject=stream;
+            const go=()=>{try{t.v.play&&t.v.play().catch(()=>{});}catch(_){}return t.a.play?t.a.play():Promise.resolve();};
+            go().then(()=>{v2NeedTap=false;}).catch(()=>{v2NeedTap=true;});
+            v2RecAdd(C,stream);v2TileStates(C);if(C.spk!==undefined)v2Route(C,C.spk);}
+        function v2TileDrop(C,uid){const t=C.tiles&&C.tiles[uid];if(!t)return;try{t.v.srcObject=null;t.a.srcObject=null;}catch(_){}t.el.remove();delete C.tiles[uid];v2TileCount(C);}
+        function v2GrpEnter(C){
+            if(C.grp)return;C.grp=true;const e=v2CallEl();e.classList.add('grp');v2Grid();
+            C.peerMute=false;C.peerCamOff=false;
+            if(!C.join&&C.peer){v2TileEl(C,C.peer);if(C.remote)v2TileSet(C,C.peer,C.remote);}
+            Object.keys(C.links||{}).forEach(u=>{const L=C.links[u];if(L.stream)v2TileSet(C,u,L.stream);else v2TileEl(C,u);});
+            const r=document.getElementById('call-remote'),a=document.getElementById('call-audio');if(r)r.srcObject=null;if(a)a.srcObject=null;
+            v2TileStates(C);v2GrpTitle(C);v2Badges(C);}
+        function v2GrpClear(C){Object.keys(C.tiles||{}).forEach(u=>v2TileDrop(C,u));const e=document.getElementById('call-ui');if(e)e.classList.remove('grp','conn');const s=document.getElementById('call-add');if(s)s.classList.remove('show');}
+        // ---- зʼєднання «кожен із кожним»: той, хто прийшов пізніше, пропонує зʼєднання тим, хто вже в дзвінку ----
+        function v2MeshWire(C){
+            if(C.meshWired)return;C.meshWired=true;C.joinTs=Date.now();C.links=C.links||{};C.members={};C.minfo=C.minfo||{};C.inv=C.inv||{};C.subs=C.subs||[];
+            const mr=ref(db,`calls/${C.id}/members/${myId}`);
+            set(mr,{ts:C.joinTs,name:(myProfile&&myProfile.name)||myName||'Гість',photo:avOf(myProfile)||''}).catch(()=>{});
+            try{onDisconnect(mr).remove().catch(()=>{});}catch(_){}
+            C.subs.push(v2On(ref(db,`calls/${C.id}/members`),sn=>v2MeshMembers(C,sn.val()||{})));
+            C.subs.push(v2OnChild(ref(db,`calls/${C.id}/xo`),sn=>{const k=sn.key||'',sfx='__'+myId;if(!k.endsWith(sfx))return;v2LinkOpen(C,k.slice(0,k.length-sfx.length),false,sn.val());}));
+            C.subs.push(v2On(ref(db,`calls/${C.id}/declined`),sn=>{const v=sn.val()||{};C.seenDecl=C.seenDecl||{};
+                Object.keys(v).forEach(u=>{if(u===myId||C.seenDecl[u])return;C.seenDecl[u]=1;if(!(C.inv&&C.inv[u]))return;
+                    const nm=v2PeerInfo(C,u).name;clearTimeout(C.inv[u].t);delete C.inv[u];v2TileDrop(C,u);
+                    v2Toast(C,v[u]==='busy'?nm+' зайнятий(а)':nm+' відхилив(ла) запрошення');v2GrpTitle(C);});}));}
+        function v2MeshMembers(C,m){
+            if(v2C!==C)return;const prev=C.members||{};C.members=m;if(!m[myId])return;
+            const ids=Object.keys(m),others=ids.filter(u=>u!==myId);
+            others.forEach(u=>{C.minfo[u]={name:m[u].name,photo:m[u].photo};});
+            if(ids.length>=3)C.big=true;
+            if(others.length>=2||Object.keys(C.inv||{}).length)v2GrpEnter(C);
+            const me=m[myId];
+            others.forEach(u=>{
+                if(C.inv&&C.inv[u]){clearTimeout(C.inv[u].t);delete C.inv[u];}
+                if(!C.join&&u===C.peer)return;
+                if(C.links[u]||(C.dead&&C.dead[u]))return;
+                const th=m[u],older=(th.ts<me.ts)||(th.ts===me.ts&&u<myId);
+                if(older)v2LinkOpen(C,u,true);else if(C.grp)v2TileEl(C,u);});
+            Object.keys(prev).forEach(u=>{if(u===myId||m[u])return;
+                const nm=(C.minfo[u]&&C.minfo[u].name)||'Учасник';
+                if(!C.join&&u===C.peer&&C.big&&C.pc){clearTimeout(C.reT);try{C.pc.close();}catch(_){}C.pc=null;}
+                v2LinkClose(C,u);v2TileDrop(C,u);
+                if(C.big||C.grp)v2Toast(C,nm+' залишив(ла) дзвінок');});
+            if(C.big&&!others.length&&C.connected)setTimeout(()=>{if(v2C===C&&!Object.keys(C.members||{}).filter(u=>u!==myId).length)v2CallEnd(false,'ended');},400);
+            v2GrpTitle(C);}
+        async function v2LinkOpen(C,uid,offerer,off){
+            if(v2C!==C||!C.local||C.links[uid]||(C.dead&&C.dead[uid]))return;
+            const L=C.links[uid]={uid,pend:[],subs:[],offerer};let pc;
+            try{pc=L.pc=new RTCPeerConnection(await v2Ice());}catch(e){delete C.links[uid];return;}
+            if(v2C!==C||C.links[uid]!==L){try{pc.close();}catch(_){}return;}
+            v2GrpEnter(C);v2TileEl(C,uid);
+            C.local.getTracks().forEach(t=>pc.addTrack(t,C.local));
+            pc.ontrack=e=>{const rs=e.streams&&e.streams[0]?e.streams[0]:new MediaStream([e.track]);L.stream=rs;v2TileSet(C,uid,rs);};
+            pc.onconnectionstatechange=()=>{const x=pc.connectionState;
+                if(x==='connected'){clearTimeout(L.t);v2CallConnected(C);}
+                else if(x==='failed')v2LinkFail(C,uid);
+                else if(x==='disconnected')setTimeout(()=>{if(C.links[uid]===L&&pc.connectionState==='disconnected')v2LinkFail(C,uid);},8000);};
+            const key=offerer?myId+'__'+uid:uid+'__'+myId,b=`calls/${C.id}`;
+            pc.onicecandidate=e=>{if(e.candidate)push(ref(db,`${b}/xi/${key}/${offerer?'o':'a'}`),e.candidate.toJSON()).catch(()=>{});};
+            const flush=()=>{L.pend.splice(0).forEach(c=>pc.addIceCandidate(c).catch(()=>{}));};
+            L.subs.push(v2OnChild(ref(db,`${b}/xi/${key}/${offerer?'a':'o'}`),sn=>{const c=sn.val();if(!c)return;if(pc.remoteDescription)pc.addIceCandidate(c).catch(()=>{});else L.pend.push(c);}));
+            try{
+                if(offerer){
+                    const o=await pc.createOffer();await pc.setLocalDescription(o);
+                    await set(ref(db,`${b}/xo/${key}`),{type:o.type,sdp:o.sdp});
+                    L.subs.push(v2On(ref(db,`${b}/xa/${key}`),sn=>{const a=sn.val();if(a&&!pc.remoteDescription)pc.setRemoteDescription(a).then(flush).catch(()=>{});}));
+                }else{
+                    await pc.setRemoteDescription(off);flush();const a=await pc.createAnswer();await pc.setLocalDescription(a);
+                    await set(ref(db,`${b}/xa/${key}`),{type:a.type,sdp:a.sdp});
+                }
+            }catch(e){console.warn('link',e);if(C.links[uid]===L)v2LinkFail(C,uid);return;}
+            L.t=setTimeout(()=>{if(C.links[uid]===L&&pc.connectionState!=='connected')v2LinkFail(C,uid);},25000);}
+        function v2LinkClose(C,uid){const L=C.links&&C.links[uid];if(!L)return;clearTimeout(L.t);
+            (L.subs||[]).forEach(f=>{try{f();}catch(_){}});try{L.pc.close();}catch(_){}delete C.links[uid];}
+        function v2LinkFail(C,uid){if(!C.links||!C.links[uid])return;const nm=v2PeerInfo(C,uid).name;
+            (C.dead=C.dead||{})[uid]=1;v2LinkClose(C,uid);v2TileDrop(C,uid);v2Toast(C,'Зʼєднання з '+nm+' втрачено');
+            const alive=(C.pc&&C.pc.connectionState==='connected')||Object.keys(C.links).some(u=>C.links[u].pc&&C.links[u].pc.connectionState==='connected');
+            if(v2C===C&&!alive&&!Object.keys(C.links).length&&!(C.pc&&C.pc.connectionState!=='closed'))v2CallEnd(true,'failed');}
+        // ---- запрошення нового учасника ----
+        function v2Used(C){const s=new Set([myId,...Object.keys(C.members||{}),...Object.keys(C.inv||{})]);if(!C.join&&C.peer)s.add(C.peer);return s;}
+        function v2AddEl(){let e=document.getElementById('call-add');if(e)return e;e=document.createElement('div');e.id='call-add';
+            e.innerHTML='<div class="ca-card" role="dialog" aria-modal="true"><div class="ca-h"><b>Додати до дзвінка</b><button type="button" data-x aria-label="Закрити">✕</button></div><input class="ca-q" type="search" placeholder="Пошук за імʼям" autocomplete="off"><div class="ca-list"></div><div class="ca-note"></div></div>';
+            v2CallEl().appendChild(e);
+            e.addEventListener('click',ev=>{ev.stopPropagation();if(ev.target===e||ev.target.closest('[data-x]')){e.classList.remove('show');return;}
+                const b=ev.target.closest('[data-u]');if(b&&v2C)v2AddInvite(v2C,b.dataset.u);});
+            e.querySelector('.ca-q').addEventListener('input',ev=>{if(v2C)v2AddList(v2C,ev.target.value);});
+            return e;}
+        function v2AddList(C,q){
+            const e=v2AddEl(),box=e.querySelector('.ca-list'),note=e.querySelector('.ca-note');box.innerHTML='';
+            const used=v2Used(C),left=V2MAX-used.size,qq=String(q||'').trim().toLowerCase();
+            note.textContent=left>0?`Можна додати ще ${left} (усього до ${V2MAX} учасників)`:`У дзвінку вже ${V2MAX} учасників`;
+            if(left<=0)return;
+            const list=Object.keys(typeof firebaseProfilesCache!=='undefined'?firebaseProfilesCache:{})
+                .filter(id=>id!==myId&&!used.has(id)&&String(id).indexOf('demo_')!==0&&firebaseProfilesCache[id]&&firebaseProfilesCache[id].name)
+                .map(id=>({id,name:String(firebaseProfilesCache[id].name),photo:avOf(firebaseProfilesCache[id]),fr:isFollowingId(id)}))
+                .filter(x=>!qq||x.name.toLowerCase().includes(qq))
+                .sort((a,b)=>(b.fr-a.fr)||a.name.localeCompare(b.name,'uk')).slice(0,80);
+            if(!list.length){const p=document.createElement('div');p.className='ca-note';p.textContent='Нікого не знайдено';box.appendChild(p);return;}
+            list.forEach(x=>{const r=document.createElement('div');r.className='ca-row';
+                const av=document.createElement('div');av.className='ca-av';if(x.photo)av.style.backgroundImage=`url('${String(x.photo).replace(/'/g,'%27')}')`;
+                const nm=document.createElement('div');nm.className='ca-nm';nm.textContent=x.name;
+                const bt=document.createElement('button');bt.type='button';bt.dataset.u=x.id;bt.textContent='Додати';
+                r.appendChild(av);r.appendChild(nm);r.appendChild(bt);box.appendChild(r);});}
+        function v2AddOpen(C){if(!C.connected){v2Toast(C,'Дочекайтесь початку розмови');return;}
+            const e=v2AddEl();e.classList.add('show');e.querySelector('.ca-q').value='';v2AddList(C,'');}
+        async function v2AddInvite(C,uid){
+            if(v2C!==C||!uid)return;C.inv=C.inv||{};if(C.inv[uid]||v2Used(C).has(uid))return;
+            if(v2Used(C).size>=V2MAX){v2Toast(C,'Максимум '+V2MAX+' учасників');return;}
+            const p=v2PeerInfo(C,uid);
+            C.inv[uid]={name:p.name,photo:p.photo,t:setTimeout(()=>{if(C.inv&&C.inv[uid]){delete C.inv[uid];v2TileDrop(C,uid);v2Toast(C,p.name+' не відповів(ла)');v2GrpTitle(C);}},50000)};
+            if(C.seenDecl)delete C.seenDecl[uid];if(C.dead)delete C.dead[uid];
+            v2GrpEnter(C);const t=v2TileEl(C,uid);t.el.classList.add('wait');v2TileInfo(C,uid);v2GrpTitle(C);
+            try{
+                await remove(ref(db,`calls/${C.id}/declined/${uid}`)).catch(()=>{});
+                await set(ref(db,`callInvites/${uid}`),{id:C.id,from:myId,name:(myProfile&&myProfile.name)||myName,photo:avOf(myProfile),video:!!C.video,add:1,ts:Date.now()});
+                pushCall({action:'notify',kind:'call',to:uid,callId:C.id});
+            }catch(e){clearTimeout(C.inv[uid].t);delete C.inv[uid];v2TileDrop(C,uid);v2Toast(C,'Не вдалося запросити');return;}
+            v2Toast(C,'Запрошено: '+p.name);
+            if(V2MAX-v2Used(C).size<=0){const sh=document.getElementById('call-add');if(sh)sh.classList.remove('show');}
+            else{const q=document.querySelector('#call-add .ca-q');v2AddList(C,q?q.value:'');}}
+        function v2CallBtnsReset(){
+            const e=document.getElementById('call-ui');if(!e)return;
+            const set=(a,ic,l)=>{const b=e.querySelector(`[data-a=${a}]`);if(!b)return;b.classList.remove('off','on');b.innerHTML=v2Svg(ic,24);b.dataset.l=l;b.removeAttribute('aria-pressed');};
+            set('mute','mic','Мікрофон');set('cam','video','Камера');set('flip','flip','Перевернути');set('shot','shot','Знімок');set('rec','rec','Запис');
+            const lc=document.getElementById('call-local');if(lc)lc.style.transform='';
         }
         function v2CallWire(){
             const mic=document.getElementById('chat-mic-btn');
             [['phone',false,'Дзвінок'],['video',true,'Відеодзвінок']].forEach(([ic,v,l])=>{const b=document.createElement('button');b.className='v2-ib v2-callbtn';b.type='button';b.innerHTML=v2Svg(ic,18);b.setAttribute('aria-label',l);b.addEventListener('click',e=>{e.stopPropagation();v2CallStart(v);});mic.parentNode.insertBefore(b,mic);});
             onValue(ref(db,`callInvites/${myId}`),sn=>{const v=sn.val();if(!v||Date.now()-v.ts>60000)return;
-                if(v2C){set(ref(db,`calls/${v.id}/ended`),'busy').catch(()=>{});remove(ref(db,`callInvites/${myId}`)).catch(()=>{});return;}
+                if(v2C){if(v.add)set(ref(db,`calls/${v.id}/declined/${myId}`),'busy').catch(()=>{});else set(ref(db,`calls/${v.id}/ended`),'busy').catch(()=>{});remove(ref(db,`callInvites/${myId}`)).catch(()=>{});return;}
                 v2Incoming(v);});
         }
         function loadChat(path) {
