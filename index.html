@@ -13260,6 +13260,11 @@ const tileRefreshing = new Set();
             if (!row.dataset.fade) {
                 row.dataset.fade = '1';
                 row.addEventListener('scroll', updateFade, { passive: true });
+                row.addEventListener('scroll', () => {
+                    box.classList.add('scrolling');
+                    clearTimeout(row.__scrT);
+                    row.__scrT = setTimeout(() => box.classList.remove('scrolling'), 160);
+                }, { passive: true });
                 // Екран профілю прихований, поки не відкритий: розмір ряду з'являється пізніше — тоді й перераховуємо
                 try { new ResizeObserver(() => row.__fade && row.__fade()).observe(row); } catch (_) {}
                 window.addEventListener('resize', () => row.__fade && row.__fade());
@@ -15018,7 +15023,9 @@ body.sheet-hides-nav #bottom-nav { opacity: 0 !important; visibility: hidden !im
 #ig-stories { position: relative; width: 376px; max-width: 100%; margin: 0 auto; }
 #ig-stories::before, #ig-stories::after { content: ''; position: absolute; top: 0; bottom: 0; width: 36px; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .2s ease; }
 #ig-stories::before { left: 0; background: var(--bg-color); }
+#ig-stories.scrolling::before { background: linear-gradient(to right, var(--bg-color) 10%, transparent); }
 #ig-stories::after { right: 0; background: var(--bg-color); }
+#ig-stories.scrolling::after { background: linear-gradient(to left, var(--bg-color) 10%, transparent); }
 #ig-stories.fade-l::before, #ig-stories.fade-r::after { opacity: 1; }
 .ig-stories-page { display: contents; }
 .ig-story-media { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background-size: cover; background-position: center; }
