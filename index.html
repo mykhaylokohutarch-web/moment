@@ -9153,7 +9153,7 @@ const tileRefreshing = new Set();
             const names = Object.keys(STORY_EMOJI);
             const showCat = (name) => {
                 cats.querySelectorAll('button').forEach(x => x.classList.toggle('active', x.dataset.cat === name));
-                grid.innerHTML = ''; grid.scrollTop = 0;
+                grid.innerHTML = ''; grid.scrollTop = 0; grid.classList.remove('so-badges');
                 STORY_EMOJI[name].forEach(e => { const b = document.createElement('button'); b.type = 'button'; b.className = 'so-emo'; b.textContent = e; grid.appendChild(b); });
             };
             names.forEach(n => {
@@ -9161,6 +9161,15 @@ const tileRefreshing = new Set();
                 b.addEventListener('click', () => showCat(n)); cats.appendChild(b);
             });
             showCat(names[0]);
+            const badgeTab = document.createElement('button'); badgeTab.type = 'button'; badgeTab.dataset.cat = 'badges'; badgeTab.setAttribute('aria-label', 'Стікери'); badgeTab.textContent = '🏷️';
+            badgeTab.addEventListener('click', () => {
+                cats.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === badgeTab));
+                grid.innerHTML = ''; grid.scrollTop = 0; grid.classList.add('so-badges');
+                ['Кайф 🔥', 'Люблю ❤️', 'Вау! 🤩', 'Доброго ранку ☀️', 'На добраніч 🌙', 'Смачно 😋', 'Ти де? 📍', 'Гуляємо 🚶', 'Кава? ☕', 'Свято 🎉', 'Львів 🦁', 'Чіл 😎', 'Ха-ха 😂', 'Скучив 🥺', 'Топ 💯'].forEach((label, i) => {
+                    const b = document.createElement('button'); b.type = 'button'; b.className = 'so-badge st-badge st-c' + (i % 5); b.dataset.c = i % 5; b.textContent = label; grid.appendChild(b);
+                });
+            });
+            cats.appendChild(badgeTab);
             const tabs = sh.querySelectorAll('#so-tabs .so-tab'), panels = sh.querySelectorAll('.so-panel');
             tabs.forEach(tb => tb.addEventListener('click', () => {
                 // Повторний дотик до активної іконки згортає панель (як в Instagram)
@@ -9348,16 +9357,20 @@ const tileRefreshing = new Set();
                 const stScale = () => stage.clientWidth / Math.max(320, Math.min(window.innerWidth, 480));
                 const paintSticker = (it) => {
                     it.el.style.left = it.x + '%'; it.el.style.top = it.y + '%';
-                    it.el.style.fontSize = ((it.k === 'tag' ? 17 : 44) * it.s * stScale()) + 'px';
+                    it.el.style.fontSize = ((it.k === 'tag' ? 17 : it.k === 'st' ? 20 : 44) * it.s * stScale()) + 'px';
                     it.el.classList.toggle('sel', it === selSt);
                 };
                 const selectSticker = (it) => { selSt = it; stickers.forEach(paintSticker); stCtl.style.display = it ? 'flex' : 'none'; };
                 const addSticker = (emo, extra) => {
                     if (stickers.length >= 8) return;
-                    const el = document.createElement('div'); el.className = 'so-sticker' + (extra && extra.k === 'tag' ? ' so-tag' : ''); el.textContent = emo;
+                    const el = document.createElement('div'); el.className = 'so-sticker' + (extra && extra.k === 'tag' ? ' so-tag' : '') + (extra && extra.k === 'st' ? ' st-badge st-c' + extra.c : ''); el.textContent = emo;
                     const it = { e: emo, x: 50, y: 50, s: 1, el };
                     if (extra) Object.assign(it, extra);
                     let d = null;
+                    let trash = stage.querySelector('#so-trash');
+                    if (!trash) { trash = document.createElement('div'); trash.id = 'so-trash'; trash.textContent = '🗑️'; stage.appendChild(trash); }
+                    trash.classList.remove('show', 'hot');
+                    const overTrash = (ev) => { const q = trash.getBoundingClientRect(); return Math.hypot(ev.clientX - (q.left + q.width / 2), ev.clientY - (q.top + q.height / 2)) < 44; };
                     el.onpointerdown = (ev) => {
                         selectSticker(it);
                         const r = stage.getBoundingClientRect(), tr = el.getBoundingClientRect();
@@ -9366,17 +9379,22 @@ const tileRefreshing = new Set();
                         ev.preventDefault(); ev.stopPropagation();
                     };
                     el.onpointermove = (ev) => {
-                        if (!d) return;
+                        if (!d || pinch) return;
+                        trash.classList.add('show'); trash.classList.toggle('hot', overTrash(ev));
                         it.x = Math.min(Math.max((ev.clientX - d.dx - d.r.left) / d.r.width * 100, 4), 96);
                         it.y = Math.min(Math.max((ev.clientY - d.dy - d.r.top) / d.r.height * 100, 4), 96);
                         paintSticker(it);
                     };
-                    el.onpointerup = el.onpointercancel = () => { d = null; };
+                    el.onpointerup = el.onpointercancel = (ev) => {
+                        const drop = d && !pinch && ev.type === 'pointerup' && trash.classList.contains('show') && overTrash(ev);
+                        d = null; trash.classList.remove('show', 'hot');
+                        if (drop) { el.remove(); stickers.splice(stickers.indexOf(it), 1); selectSticker(null); }
+                    };
                     stage.appendChild(el); stickers.push(it); paintSticker(it); selectSticker(it);
                 };
-                document.getElementById('so-emoji-grid').onclick = (ev) => { const b = ev.target.closest('.so-emo'); if (b) { try { chatHaptic('light'); } catch (e) {} addSticker(b.textContent); } };
-                document.getElementById('so-st-bigger').onclick = () => { if (selSt) { selSt.s = Math.min(3, selSt.s * 1.25); paintSticker(selSt); } };
-                document.getElementById('so-st-smaller').onclick = () => { if (selSt) { selSt.s = Math.max(0.5, selSt.s / 1.25); paintSticker(selSt); } };
+                document.getElementById('so-emoji-grid').onclick = (ev) => { const b = ev.target.closest('.so-emo, .so-badge'); if (b) { try { chatHaptic('light'); } catch (e) {} addSticker(b.textContent, b.classList.contains('so-badge') ? { k: 'st', c: Number(b.dataset.c) } : undefined); } };
+                document.getElementById('so-st-bigger').onclick = () => { if (selSt) { selSt.s = Math.min(4, selSt.s * 1.25); paintSticker(selSt); } };
+                document.getElementById('so-st-smaller').onclick = () => { if (selSt) { selSt.s = Math.max(0.4, selSt.s / 1.25); paintSticker(selSt); } };
                 document.getElementById('so-st-del').onclick = () => {
                     if (!selSt) return;
                     selSt.el.remove(); stickers.splice(stickers.indexOf(selSt), 1); selectSticker(null);
@@ -9519,8 +9537,16 @@ const tileRefreshing = new Set();
                 const pDown = (e) => {
                     if (isTyping() || !stage.contains(e.target)) return;
                     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-                    if (pts.size !== 2 || !t.value.trim()) return;
-                    const [a, b] = [...pts.values()], r = txt.getBoundingClientRect(), m = 60;
+                    if (pts.size !== 2) return;
+                    const [a, b] = [...pts.values()];
+                    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+                    const dist = (it) => { const q = it.el.getBoundingClientRect(); return Math.min(...[a, b, { x: mx, y: my }].map(p => Math.hypot(p.x - (q.left + q.width / 2), p.y - (q.top + q.height / 2)) - Math.max(q.width, q.height) / 2)); };
+                    const hit = stickers.slice().sort((m, n) => dist(m) - dist(n))[0];
+                    if (hit && dist(hit) < 60) {
+                        selectSticker(hit); pinch = { d: gap(), s: hit.s, it: hit }; drag = null; e.stopPropagation(); e.preventDefault(); return;
+                    }
+                    if (!t.value.trim()) return;
+                    const r = txt.getBoundingClientRect(), m = 60;
                     const near = (x, y) => x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m;
                     if (!near(a.x, a.y) && !near((a.x + b.x) / 2, (a.y + b.y) / 2)) return;
                     pinch = { d: gap(), s: st.s || 1 }; drag = null; e.stopPropagation(); e.preventDefault();
@@ -9530,7 +9556,9 @@ const tileRefreshing = new Set();
                     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
                     if (!pinch) return;
                     e.stopPropagation();
-                    if (pts.size === 2) setSize(pinch.s * gap() / pinch.d);
+                    if (pts.size !== 2) return;
+                    if (pinch.it) { pinch.it.s = Math.min(4, Math.max(0.4, pinch.s * gap() / pinch.d)); paintSticker(pinch.it); }
+                    else setSize(pinch.s * gap() / pinch.d);
                 };
                 const pUp = (e) => { if (pinch) drag = null; pts.delete(e.pointerId); if (!pts.size) pinch = null; };
                 const pinchEvents = [['pointerdown', pDown], ['pointermove', pMove], ['pointerup', pUp], ['pointercancel', pUp]];
@@ -9560,7 +9588,7 @@ const tileRefreshing = new Set();
                 document.getElementById('so-publish').onclick = async () => {
                     const text = t.value.trim().slice(0, 80);
                     const r = { text, vis, noReply: !document.getElementById('so-replies').checked, keep: document.getElementById('so-keep').checked };
-                    if (stickers.length) r.stickers = stickers.map(it => Object.assign({ e: it.e, x: Math.round(it.x * 10) / 10, y: Math.round(it.y * 10) / 10, s: Math.round(it.s * 100) / 100 }, it.k === 'tag' ? { k: 'tag', id: it.id } : {}));
+                    if (stickers.length) r.stickers = stickers.map(it => Object.assign({ e: it.e, x: Math.round(it.x * 10) / 10, y: Math.round(it.y * 10) / 10, s: Math.round(it.s * 100) / 100 }, it.k === 'tag' ? { k: 'tag', id: it.id } : it.k === 'st' ? { k: 'st', c: it.c } : {}));
                     if (music) r.music = { t: music.t, a: music.a, u: music.u, c: music.c };
                     if (text) r.textStyle = { font: st.font, color: st.color, bg: st.bg, x: Math.round(st.x * 10) / 10, y: Math.round(st.y * 10) / 10, s: Math.round((st.s || 1) * 100) / 100 };
                     r.caption = document.getElementById('so-caption').value.trim();
@@ -10030,9 +10058,9 @@ const tileRefreshing = new Set();
             list.forEach(it => {
                 if (!it || typeof it.e !== 'string') return;
                 const isTag = it.k === 'tag';
-                const el = document.createElement('div'); el.className = 'sv-sticker' + (isTag ? ' sv-tag' : ''); el.textContent = it.e.slice(0, isTag ? 30 : 8);
-                const x = isFinite(it.x) ? Number(it.x) : 50, y = isFinite(it.y) ? Number(it.y) : 50, k = isFinite(it.s) ? Math.min(3, Math.max(0.5, Number(it.s))) : 1;
-                el.style.left = x + '%'; el.style.top = y + '%'; el.style.fontSize = ((isTag ? 17 : 44) * k) + 'px';
+                const el = document.createElement('div'); el.className = 'sv-sticker' + (isTag ? ' sv-tag' : '') + (it.k === 'st' ? ' st-badge st-c' + (Number(it.c) % 5 || 0) : ''); el.textContent = it.e.slice(0, isTag || it.k === 'st' ? 30 : 8);
+                const x = isFinite(it.x) ? Number(it.x) : 50, y = isFinite(it.y) ? Number(it.y) : 50, k = isFinite(it.s) ? Math.min(4, Math.max(0.4, Number(it.s))) : 1;
+                el.style.left = x + '%'; el.style.top = y + '%'; el.style.fontSize = ((isTag ? 17 : it.k === 'st' ? 20 : 44) * k) + 'px';
                 if (isTag && it.id) {
                     el.addEventListener('click', (ev) => {
                         ev.stopPropagation();
@@ -15075,6 +15103,20 @@ input.ig-story-cap::placeholder { color: var(--text-secondary); opacity: .7; }
 .so-sticker { position: absolute; transform: translate(-50%, -50%); line-height: 1; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; z-index: 3; padding: 2px; border-radius: 8px; }
 .so-sticker.sel { outline: 1.5px dashed rgba(255,255,255,.9); outline-offset: 2px; }
 .sv-sticker { position: absolute; transform: translate(-50%, -50%); line-height: 1; z-index: 6; pointer-events: none; user-select: none; -webkit-user-select: none; }
+</style>
+<style id="story-badges">
+.st-badge { font-weight: 800; white-space: nowrap; line-height: 1.2; }
+.so-sticker.st-badge, .sv-sticker.st-badge { padding: .3em .7em; border-radius: 999px; box-shadow: 0 3px 10px rgba(0,0,0,.3); }
+.st-badge.st-c0 { background: #fff; color: #111; }
+.st-badge.st-c1 { background: #ff3b6b; color: #fff; }
+.st-badge.st-c2 { background: #ffd60a; color: #111; }
+.st-badge.st-c3 { background: #5cb3da; color: #fff; }
+.st-badge.st-c4 { background: #7b4dff; color: #fff; }
+#story-opts-sheet #so-emoji-grid.so-badges { grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 4px; }
+#story-opts-sheet .so-badge { border: 0; border-radius: 999px; padding: 10px 6px; font-family: inherit; font-size: 14px; }
+#so-trash { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 60px); transform: translateX(-50%); width: 52px; height: 52px; border-radius: 50%; background: rgba(28,28,30,.7); display: flex; align-items: center; justify-content: center; font-size: 24px; z-index: 8; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; }
+#so-trash.show { opacity: 1; }
+#so-trash.hot { background: #ff3b30; transform: translateX(-50%) scale(1.2); }
 </style>
 <style id="me-find-highlight">
 .me-marker.me-find .me-pulse { display: block; background: rgba(92, 179, 218, 0.55); }
