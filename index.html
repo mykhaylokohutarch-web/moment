@@ -3780,6 +3780,7 @@ body.dark-theme #search-results { background: rgba(28,28,30,.96); color: #fff; b
             <h2>Адмін · акаунти</h2>
             <button class="admin-close-btn" id="admin-close-btn" aria-label="Закрити">✕</button>
         </div>
+        <div id="admin-myid" style="padding:0 16px 10px;flex-shrink:0;color:rgba(255,255,255,.6);font-size:12px;line-height:1.4;word-break:break-all"></div>
         <div style="padding:0 16px 10px;flex-shrink:0;"><button class="admin-del-btn" id="admin-purge-empty-btn" type="button" style="width:100%;padding:12px 14px;">Видалити всі без фото</button></div>
         <div class="admin-list" id="admin-list"></div>
     </div>
@@ -12172,7 +12173,14 @@ const tileRefreshing = new Set();
         // Той самий запуск за спеціальним посиланням ?cleanup_empty_profiles=1 (як і одноразове очищення нижче)
         if (new URLSearchParams(window.location.search).get('cleanup_empty_profiles') === '1') setTimeout(purgeEmptyProfiles, 1500);
 
-        function openAdminPanel() { renderAdminList(); document.getElementById('admin-panel').style.display = 'flex'; }
+        function openAdminPanel() { renderAdminList(); document.getElementById('admin-panel').style.display = 'flex';
+            try {
+                const u = getAuth(app).currentUser, box = document.getElementById('admin-myid');
+                const txt = 'Мій ID: ' + myId + (u && u.email ? '\nПошта: ' + u.email : (u && u.phoneNumber ? '\nТелефон: ' + u.phoneNumber : ''));
+                box.style.whiteSpace = 'pre-line'; box.textContent = txt + '\n(торкніться, щоб скопіювати ID)';
+                box.onclick = () => { try { navigator.clipboard.writeText(myId); box.textContent = 'ID скопійовано: ' + myId; } catch (_) {} };
+            } catch (_) {}
+        }
         function closeAdminPanel() { document.getElementById('admin-panel').style.display = 'none'; }
         document.getElementById('admin-close-btn').addEventListener('click', closeAdminPanel);
 
