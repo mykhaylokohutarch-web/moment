@@ -11844,6 +11844,11 @@ const tileRefreshing = new Set();
                 setNavBadge('nav-messages', unread); setNavBadge('nav-profile', fresh);
             } catch (_) {}
         }
+        [['nav-home', 'Люди'], ['nav-profile', 'Профіль'], ['nav-messages', 'Чати'], ['nav-map', 'Карта'], ['nav-search', 'Пошук']].forEach(([id, label]) => {
+            const btn = document.getElementById(id); if (!btn || btn.querySelector('.nav-cap')) return;
+            const cap = document.createElement('span'); cap.className = 'nav-cap'; cap.setAttribute('aria-hidden', 'true'); cap.textContent = label;
+            btn.appendChild(cap);
+        });
         function setNavBadge(btnId, n) {
             const btn = document.getElementById(btnId); if (!btn) return;
             let b = btn.querySelector('.nav-badge');
@@ -13391,10 +13396,8 @@ let __prevConvos = null;
             document.getElementById('home-filter-current-btn').classList.toggle('filtered', !!mode);
             // Маленький підпис під іконкою Головної, коли відкрито не «Всі»
             const navHome = document.getElementById('nav-home');
-            let cap = navHome.querySelector('.nav-cap');
-            if (!cap) { cap = document.createElement('span'); cap.className = 'nav-cap'; cap.setAttribute('aria-hidden', 'true'); navHome.appendChild(cap); }
-            const capText = { fav: 'Улюблені', friends: 'Друзі', places: 'Заклади' }[mode] || '';
-            cap.textContent = capText; navHome.classList.toggle('has-cap', !!capText);
+                        const cap = navHome.querySelector('.nav-cap');
+            if (cap) cap.textContent = { fav: 'Улюблені', friends: 'Друзі', places: 'Заклади' }[mode] || 'Люди';
             document.querySelectorAll('#home-filter-menu .home-filter-menu-item').forEach(item => {
                 item.classList.toggle('selected', item.dataset.filter === key);
             });
@@ -15367,10 +15370,10 @@ body.dark-theme #chat-info-sheet .cis-tab.active { background: rgba(255,255,255,
 .nav-btn .nav-badge { position: absolute; top: -5px; left: calc(50% + 4px); min-width: 21px; height: 21px; padding: 0 3px; box-sizing: border-box; border-radius: 11px; background: #ff3040; color: #fff; font-size: 11px; font-weight: 700; line-height: 17px; text-align: center; border: 2px solid #fff; display: none; pointer-events: none; }
 .nav-btn .nav-badge.on { display: block; }
 body.dark-theme .nav-btn .nav-badge { border-color: #1c1c1e; }
-.nav-btn .nav-cap { display: none; position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); font-size: 9px; font-weight: 600; line-height: 1; white-space: nowrap; color: var(--icon-color); letter-spacing: .1px; pointer-events: none; }
-.nav-btn.active .nav-cap { color: var(--accent-main); }
-.nav-btn.has-cap .nav-cap { display: block; }
-.nav-btn.has-cap .nav-dot { background: transparent !important; transition: none; }
+.nav-btn { gap: 3px; }
+.nav-btn .nav-dot { display: none; }
+.nav-btn .nav-cap { display: block; font-size: 8.5px; font-weight: 600; line-height: 1; white-space: nowrap; color: var(--icon-color); opacity: .8; pointer-events: none; }
+.nav-btn.active .nav-cap { color: var(--accent-main); opacity: 1; }
 </style>
 <style id="media-sheets-minimal">
 /* Мінімалістичні шторки «додати фото / відео» (історія, профіль, вибір, вкладення в чаті) */
