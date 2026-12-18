@@ -13389,7 +13389,7 @@ let __prevConvos = null;
             // Іконка «дому» внизу показує, яку сторінку Головної відкрито.
             const navIcons = {
                 fav: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"></path>',
-                friends: '<circle cx="12" cy="8" r="4"></circle><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"></path>',
+                friends: '<circle cx="9" cy="8" r="3.8"></circle><path d="M2.2 21v-.6a6.8 6.8 0 0 1 13.6 0v.6"></path><path d="M15.2 4.4a3.8 3.8 0 0 1 0 7.2"></path><path d="M18 14.4a6.8 6.8 0 0 1 3.8 6v.6"></path>',
                 places: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"></path><circle cx="12" cy="10" r="3"></circle>'
             };
             document.querySelector('#nav-home svg').innerHTML = navIcons[mode] || '<path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path>';
@@ -14771,14 +14771,14 @@ let __prevConvos = null;
         document.getElementById('add-friend-close-btn').addEventListener('click', closeAddFriendModal);
 
         // ==================== Гортання між вкладками свайпом вбік (як в Instagram) ====================
-        // Порядок такий самий, як іконки внизу: Люди · Профіль · Чати · Карта. Свайп вліво — наступна вкладка, вправо — попередня.
+        // Порядок такий самий, як іконки внизу: Люди · Профіль · Чати · Карта · Пошук. Свайп вліво — наступна вкладка, вправо — попередня.
         //  • Люди ⇄ Карта та сторінка іншої людини: екран їде за пальцем, під ним підсувається сусідній;
         //  • Повідомлення та власний Профіль: перехід за свайпом з плавною появою;
         //  • на порозі спрацювання — легкий вібровідгук, при переході — м'якший удар.
         // Щоб не заважати іншим жестам: на Карті жест працює від нижньої панелі (бо карту тягнуть пальцем),
         // на Людях — від нижньої панелі/шапки або з останнього фільтру, у списку чатів — не по рядках.
         (function () {
-            const ORDER = ['home', 'profile', 'messages', 'map'];
+            const ORDER = ['home', 'profile', 'messages', 'map', 'search'];
             const SCREEN_ID = { home: 'screen-home', map: 'app-container', profile: 'screen-ig-profile', person: 'screen-ig-profile' };
             const LAST_FILTER = 'places';
             let sx = 0, sy = 0, st = 0, tracking = false, lock = null, dir = 0, samples = [], armed = false, busy = false, lastSwipeAt = 0;
@@ -14787,8 +14787,9 @@ let __prevConvos = null;
 
             function currentTab() {
                 const sb = document.getElementById('profile-sidebar');
-                if (sb.classList.contains('active')) {
-                    if (!sb.classList.contains('chat-mode')) return null;               // це картка профілю, не чати
+                if (!sb.classList.contains('active') && document.getElementById('home-search-bar').classList.contains('open')) return 'search';
+        if (sb.classList.contains('active')) {
+ if (!sb.classList.contains('chat-mode')) return null;               // це картка профілю, не чати
                     const tw = document.getElementById('chat-thread-wrap');
                     if (tw && getComputedStyle(tw).display !== 'none') return null;    // відкрита переписка — там свій «назад»
                     return 'messages';
@@ -14811,7 +14812,9 @@ let __prevConvos = null;
                 const inNav = !!t.closest('#bottom-nav');
                 if (!inNav) {
                     if (!t.closest('#screen-home, #screen-ig-profile, #app-container, #profile-sidebar.chat-mode')) return false;
-                    if (c === 'map') return false;                                       // карту тягнуть пальцем
+                    const onMap = c === 'map' || (c === 'search' && currentScreenName === 'map');
+            // Карту тягнуть пальцем, тому жест там починається лише на смузі над нижньою панеллю
+            if (onMap && !(e.touches && e.touches[0].clientY > window.innerHeight - 130 && !t.closest('button, a, input, textarea, #map-dock'))) return false;
                     if (t.closest('input, textarea, select, [contenteditable="true"], video, .leaflet-container, .dm-swipe, #chat-folders-row, #home-filter-menu, .home-search-bar, .hero-stories-row, #hero-stories-row, #ig-stories-row')) return false;
                     if (hasXScroll(t)) return false;
                 }
@@ -14845,7 +14848,9 @@ let __prevConvos = null;
                 try { el.animate([{ transform: `translate3d(${d > 0 ? -28 : 28}%,0,0)`, opacity: 0.35 }, { transform: 'translate3d(0,0,0)', opacity: 1 }], { duration: 340, easing: IOS_EASE }); } catch (_) {}
             }
             function goTab(name, d) {
-                if (name === 'messages') { openChatsList(); return; }
+            if (name !== 'search') { try { if (document.getElementById('home-search-bar').classList.contains('open')) closeHomeSearchBar(); } catch (_) {} }
+            if (name === 'search') { try { closeMessagesWindowIfOpen(); } catch (_) {} document.getElementById('nav-search').click(); return; }
+            if (name === 'messages') { openChatsList(); return; }
                 try { closeMessagesWindowIfOpen(); } catch (_) {}
                 if (name === 'home') { showScreen('home'); layoutHomeGrid(); }
                 else if (name === 'map') { showScreen('map'); }
@@ -14876,6 +14881,7 @@ let __prevConvos = null;
                     plan = resolve(dir);
                     // На Людях жест з сітки доступний лише з останнього фільтру (інакше свайп перемикає фільтри)
                     if (plan && cur === 'home' && startInGrid && !(dir < 0 && currentHomeFilter === LAST_FILTER)) plan = null;
+                if (plan && cur === 'search' && startInGrid) plan = null;
                     if (!plan) { lock = 'other'; tracking = false; return; }
                     lock = plan.follow ? 'follow' : 'jump';
                     if (lock === 'follow') { prepare(dir); curEl.style.transition = 'none'; under.style.transition = 'none'; }
