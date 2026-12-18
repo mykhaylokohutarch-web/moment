@@ -14771,14 +14771,14 @@ let __prevConvos = null;
         document.getElementById('add-friend-close-btn').addEventListener('click', closeAddFriendModal);
 
         // ==================== Гортання між вкладками свайпом вбік (як в Instagram) ====================
-        // Порядок: Люди · Карта · Повідомлення · Профіль. Свайп вліво — наступна вкладка, вправо — попередня.
+        // Порядок такий самий, як іконки внизу: Люди · Профіль · Чати · Карта. Свайп вліво — наступна вкладка, вправо — попередня.
         //  • Люди ⇄ Карта та сторінка іншої людини: екран їде за пальцем, під ним підсувається сусідній;
         //  • Повідомлення та власний Профіль: перехід за свайпом з плавною появою;
         //  • на порозі спрацювання — легкий вібровідгук, при переході — м'якший удар.
         // Щоб не заважати іншим жестам: на Карті жест працює від нижньої панелі (бо карту тягнуть пальцем),
         // на Людях — від нижньої панелі/шапки або з останнього фільтру, у списку чатів — не по рядках.
         (function () {
-            const ORDER = ['home', 'map', 'messages', 'profile'];
+            const ORDER = ['home', 'profile', 'messages', 'map'];
             const SCREEN_ID = { home: 'screen-home', map: 'app-container', profile: 'screen-ig-profile', person: 'screen-ig-profile' };
             const LAST_FILTER = 'places';
             let sx = 0, sy = 0, st = 0, tracking = false, lock = null, dir = 0, samples = [], armed = false, busy = false, lastSwipeAt = 0;
@@ -14826,7 +14826,7 @@ let __prevConvos = null;
                 const j = ORDER.indexOf(cur) - d;
                 if (j < 0 || j >= ORDER.length) return null;
                 const name = ORDER[j];
-                return { name, follow: (cur === 'home' || cur === 'map') && (name === 'home' || name === 'map') };
+                return { name, follow: false };   // сусідні вкладки тепер різні за типом, тож перехід з плавною появою
             }
             function prepare(d) {
                 curEl = document.getElementById(SCREEN_ID[cur]);
