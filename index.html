@@ -1691,6 +1691,71 @@ body.dark-theme #chat-bg-sheet .cb-card{background:#1c1c1e;color:#fff}
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
+
+<style id="ava-zoom-css">
+#ava-zoom{position:fixed;inset:0;z-index:100001;display:none;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 24px) 28px calc(env(safe-area-inset-bottom,0px) + 24px);box-sizing:border-box;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#ava-zoom.show{display:flex}
+#ava-zoom .az-bg{position:absolute;inset:0;background:rgba(10,10,12,.78);-webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%);opacity:0;transition:opacity .35s ease}
+#ava-zoom.on .az-bg{opacity:1}
+#ava-zoom .az-ava{position:relative;width:min(74vw,300px);aspect-ratio:1;border-radius:50%;background:#2c2c2e center/cover no-repeat;box-shadow:0 18px 60px rgba(0,0,0,.45);flex:0 0 auto;will-change:transform}
+#ava-zoom .az-txt{position:relative;margin-top:26px;max-width:min(88vw,420px);text-align:center;opacity:0;transform:translateY(10px);transition:opacity .35s ease .12s,transform .45s cubic-bezier(.32,.72,0,1) .1s;overflow-y:auto;max-height:34vh;-webkit-overflow-scrolling:touch}
+#ava-zoom.on .az-txt{opacity:1;transform:none}
+#ava-zoom .az-name{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.15;word-break:break-word}
+#ava-zoom .az-handle{margin-top:4px;font-size:15px;color:rgba(255,255,255,.55)}
+#ava-zoom .az-bio{margin-top:14px;font-size:16px;line-height:1.4;color:rgba(255,255,255,.88);white-space:pre-wrap;word-break:break-word}
+#ava-zoom .az-meta{margin-top:12px;font-size:14px;line-height:1.4;color:rgba(255,255,255,.55)}
+</style>
+<script>
+(function(){
+    var ov=null,avEl=null,downAt=0,busy=false,EASE='cubic-bezier(.32,.72,0,1)';
+    function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML;}
+    function readInfo(){
+        var ne=document.getElementById('ig-top-name'),name='';
+        if(ne)name=((ne.firstChild&&ne.firstChild.nodeType===3?ne.firstChild.textContent:ne.textContent)||'').trim();
+        var out={name:name||'Гість',handle:'',bio:'',meta:[]},mid=document.querySelector('#ig-content .ig-hero-mid');
+        if(mid)mid.querySelectorAll('p').forEach(function(p){
+            if(getComputedStyle(p).display==='none')return;var t=(p.id==='ig-bio-text'?p.innerText:p.textContent).replace(/[ \t]+/g,' ').trim();if(!t)return;
+            if(p.id==='ig-bio-handle')out.handle=t;else if(p.id==='ig-bio-text')out.bio=t;else out.meta.push(t);});
+        return out;
+    }
+    function open(av){
+        if(busy)return;busy=true;avEl=av;
+        var info=readInfo(),from=av.getBoundingClientRect(),bg=getComputedStyle(av).backgroundImage;
+        if(ov)ov.remove();
+        ov=document.createElement('div');ov.id='ava-zoom';
+        ov.innerHTML='<div class="az-bg"></div><div class="az-ava"></div><div class="az-txt"><div class="az-name">'+esc(info.name)+'</div>'+(info.handle?'<div class="az-handle">'+esc(info.handle)+'</div>':'')+(info.bio?'<div class="az-bio">'+esc(info.bio)+'</div>':'')+info.meta.map(function(m){return '<div class="az-meta">'+esc(m)+'</div>';}).join('')+'</div>';
+        var big=ov.querySelector('.az-ava');if(bg&&bg!=='none')big.style.backgroundImage=bg;
+        document.body.appendChild(ov);ov.classList.add('show');
+        var to=big.getBoundingClientRect();
+        var dx=(from.left+from.width/2)-(to.left+to.width/2),dy=(from.top+from.height/2)-(to.top+to.height/2),k=from.width/to.width;
+        big.style.transition='none';big.style.transform='translate('+dx+'px,'+dy+'px) scale('+k+')';
+        av.style.visibility='hidden';                                  // справжній аватар «перетікає» у великий
+        void big.offsetWidth;
+        requestAnimationFrame(function(){big.style.transition='transform .5s '+EASE;big.style.transform='none';ov.classList.add('on');setTimeout(function(){busy=false;},420);});
+        try{if(navigator.vibrate)navigator.vibrate(8);}catch(_){}
+        ov.addEventListener('click',function(e){
+            if(e.target.closest('.az-ava')){var a=avEl;close(true);setTimeout(function(){if(a&&a.onclick)a.onclick();},260);}   // дотик по великому аватару — як і раніше, галерея фото
+            else close();
+        });
+    }
+    function close(){
+        if(!ov||busy&&!ov.classList.contains('on'))return;busy=true;
+        var big=ov.querySelector('.az-ava'),av=avEl,from=av?av.getBoundingClientRect():null,to=big.getBoundingClientRect();
+        ov.classList.remove('on');
+        if(from&&from.width){var dx=(from.left+from.width/2)-(to.left+to.width/2),dy=(from.top+from.height/2)-(to.top+to.height/2),k=from.width/to.width;
+            big.style.transition='transform .42s '+EASE;big.style.transform='translate('+dx+'px,'+dy+'px) scale('+k+')';}
+        var o=ov;setTimeout(function(){if(av)av.style.visibility='';o.remove();if(ov===o)ov=null;busy=false;},430);
+    }
+    document.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('#ig-avatar'))downAt=Date.now();},true);
+    document.addEventListener('click',function(e){
+        var av=e.target.closest&&e.target.closest('#ig-avatar');if(!av||e.target.closest('#ig-avatar-add-badge'))return;
+        var acc=document.getElementById('acc-modal');if(acc&&getComputedStyle(acc).display!=='none')return;   // відкрилось меню акаунтів (довге натискання)
+        if(Date.now()-downAt>450)return;                                                                     // довге натискання — своя дія
+        e.stopPropagation();e.preventDefault();open(av);
+    },true);
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&ov)close();});
+})();
+</script>
 <style id="portrait-lock-css">
 #portrait-lock{display:none;position:fixed;inset:0;z-index:2147483000;background:#000;color:#fff;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;font:600 16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
 #portrait-lock svg{width:46px;height:46px;stroke:#fff;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;animation:plRot 2.4s cubic-bezier(.65,0,.35,1) infinite}
