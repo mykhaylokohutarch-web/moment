@@ -275,6 +275,7 @@
                 <ul id="chat-messages"></ul>
                 <div class="chat-input-row">
                     <button id="chat-attach-btn" type="button" aria-label="Додати вкладення"><svg viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg></button>
+                    <button id="chat-draw-btn" type="button" aria-label="Малюнок"><svg viewBox="0 0 24 24"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></button>
                     <input type="text" id="chat-msg-input" placeholder="Повідомлення" />
                     <button id="chat-mic-btn" class="v2-ib" type="button" aria-label="Голосове повідомлення"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4"/></svg></button><button id="chat-send-btn" aria-label="Надіслати"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
                 </div>
@@ -1405,6 +1406,144 @@ body.dark-theme #nav-lens{background:linear-gradient(180deg,rgba(255,255,255,.20
 })();
 </script>
 
+
+<style id="draw-css">
+#chat-draw-btn{flex-shrink:0;width:30px;height:30px;border-radius:50%;border:none;background:0 0;color:var(--icon-color);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#chat-draw-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#draw-sheet{position:fixed;inset:0;z-index:100003;display:none;flex-direction:column;background:#0b0b0c;color:#fff;padding-top:env(safe-area-inset-top,0px);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#draw-sheet.show{display:flex}
+#draw-sheet .dr-top{display:flex;align-items:center;gap:6px;padding:8px 10px}
+#draw-sheet .dr-mid{display:flex;gap:4px;margin:0 auto}
+#draw-sheet .dr-ib{width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;padding:0;-webkit-tap-highlight-color:transparent;transition:background .15s,opacity .15s,transform .12s}
+#draw-sheet .dr-ib:active{transform:scale(.92)}
+#draw-sheet .dr-ib svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#draw-sheet .dr-ib.on{background:#fff;color:#000}
+#draw-sheet .dr-ib[disabled]{opacity:.3;pointer-events:none}
+#draw-sheet .dr-send{border:0;border-radius:999px;padding:9px 16px;background:#0a84ff;color:#fff;font-size:15px;font-weight:600;transition:opacity .15s}
+#draw-sheet .dr-send[disabled]{opacity:.35;pointer-events:none}
+#draw-sheet .dr-stage{flex:1;position:relative;margin:2px 10px 0;border-radius:20px;overflow:hidden;touch-action:none;background:#fff;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12)}
+#draw-sheet .dr-stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#draw-sheet .dr-tools{padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
+#draw-sheet .dr-colors{display:flex;justify-content:space-between;gap:6px}
+#draw-sheet .dr-c{flex:1 1 0;max-width:34px;aspect-ratio:1;border-radius:50%;border:0;padding:0;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3);-webkit-tap-highlight-color:transparent;transition:transform .15s}
+#draw-sheet .dr-c.on{transform:scale(1.18);box-shadow:0 0 0 2px #0b0b0c,0 0 0 4px #fff}
+#draw-sheet .dr-row{display:flex;align-items:center;gap:10px}
+#draw-sheet .dr-size{flex:1;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;background:rgba(255,255,255,.25);outline:none}
+#draw-sheet .dr-size::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.4)}
+#draw-sheet .dr-dot{width:26px;height:26px;display:flex;align-items:center;justify-content:center}
+#draw-sheet .dr-dot i{display:block;border-radius:50%;background:#fff}
+</style>
+<div id="draw-sheet" role="dialog" aria-label="Малюнок">
+  <div class="dr-top">
+    <button class="dr-ib" type="button" data-a="close" aria-label="Закрити"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="dr-mid">
+      <button class="dr-ib" type="button" data-a="undo" aria-label="Скасувати штрих" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+      <button class="dr-ib" type="button" data-a="clear" aria-label="Очистити" disabled><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6.5 7l1 13h9l1-13"/></svg></button>
+    </div>
+    <button class="dr-send" type="button" data-a="send" disabled>Надіслати</button>
+  </div>
+  <div class="dr-stage"><canvas class="dr-ink"></canvas></div>
+  <div class="dr-tools">
+    <div class="dr-colors"></div>
+    <div class="dr-row">
+      <button class="dr-ib on" type="button" data-a="pen" aria-label="Олівець"><svg viewBox="0 0 24 24"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></button>
+      <button class="dr-ib" type="button" data-a="eraser" aria-label="Гумка"><svg viewBox="0 0 24 24"><path d="M20 20H9L3.6 14.6a2 2 0 0 1 0-2.8l8.2-8.2a2 2 0 0 1 2.8 0l5.8 5.8a2 2 0 0 1 0 2.8L13 20"/><path d="M7 11l6 6"/></svg></button>
+      <div class="dr-dot"><i id="dr-dot"></i></div>
+      <input class="dr-size" type="range" min="2" max="44" value="7" aria-label="Товщина">
+      <button class="dr-ib" type="button" data-a="bg" aria-label="Колір фону"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+    var COLORS=['#111111','#ffffff','#ff3b30','#ff9f0a','#ffd60a','#30d158','#0a84ff','#bf5af2','#ff2d92'];
+    var sheet,stage,ink,ictx,strokes=[],cur=null,color=COLORS[0],size=7,eraser=false,bgDark=false,dpr=1;
+    function $(q){return sheet.querySelector(q);}
+    function btn(a){return sheet.querySelector('[data-a="'+a+'"]');}
+    function mid(a,b){return {x:(a.x+b.x)/2,y:(a.y+b.y)/2};}
+    function widthOf(st,i){var p=st.pts[i].p;return st.s*(st.pen&&p>0?(0.45+p*1.1):1);}
+    function drawSeg(st,i){
+        var pts=st.pts,c=ictx;c.save();c.scale(dpr,dpr);
+        c.globalCompositeOperation=st.e?'destination-out':'source-over';
+        c.strokeStyle=st.e?'#000':st.c;c.fillStyle=c.strokeStyle;c.lineCap='round';c.lineJoin='round';
+        if(pts.length===1){c.beginPath();c.arc(pts[0].x,pts[0].y,widthOf(st,0)/2,0,Math.PI*2);c.fill();c.restore();return;}
+        c.lineWidth=widthOf(st,i);c.beginPath();
+        if(i===1){c.moveTo(pts[0].x,pts[0].y);var m=mid(pts[0],pts[1]);c.lineTo(m.x,m.y);}
+        else{var a=mid(pts[i-2],pts[i-1]),b=mid(pts[i-1],pts[i]);c.moveTo(a.x,a.y);c.quadraticCurveTo(pts[i-1].x,pts[i-1].y,b.x,b.y);}
+        c.stroke();c.restore();
+    }
+    function redraw(){ictx.clearRect(0,0,ink.width,ink.height);strokes.forEach(function(st){for(var i=0;i<st.pts.length;i++){drawSeg({pts:st.pts.slice(0,i+1),c:st.c,s:st.s,e:st.e,pen:st.pen},Math.max(i,0));if(st.pts.length===1)break;}});}
+    function sync(){var n=strokes.length;btn('undo').disabled=!n;btn('clear').disabled=!n;btn('send').disabled=!n;}
+    function setDot(){var d=$('#dr-dot'),w=Math.max(4,Math.min(24,size*0.55+3));d.style.width=d.style.height=w+'px';d.style.background=eraser?'rgba(255,255,255,.5)':color;}
+    function size_(){var r=stage.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);
+        var w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);if(ink.width===w&&ink.height===h)return;
+        ink.width=w;ink.height=h;ictx=ink.getContext('2d');redraw();}
+    function build(){
+        sheet=document.getElementById('draw-sheet');stage=$('.dr-stage');ink=$('.dr-ink');ictx=ink.getContext('2d');
+        var box=$('.dr-colors');
+        COLORS.forEach(function(c,i){var b=document.createElement('button');b.type='button';b.className='dr-c'+(i===0?' on':'');b.style.background=c;b.setAttribute('aria-label','Колір '+c);
+            b.addEventListener('click',function(){color=c;eraser=false;box.querySelectorAll('.dr-c').forEach(function(x){x.classList.toggle('on',x===b);});btn('pen').classList.add('on');btn('eraser').classList.remove('on');setDot();});box.appendChild(b);});
+        $('.dr-size').addEventListener('input',function(e){size=Number(e.target.value);setDot();});
+        ['touchstart','touchmove','touchend'].forEach(function(t){sheet.addEventListener(t,function(e){e.stopPropagation();},{passive:true});});   // глобальні жести застосунку не повинні чіпати малювання
+        sheet.addEventListener('click',function(e){var t=e.target.closest('[data-a]');if(!t)return;act(t.dataset.a);});
+        stage.addEventListener('pointerdown',function(e){
+            if(cur||(e.pointerType==='mouse'&&e.button!==0))return;
+            var r=stage.getBoundingClientRect();cur={pts:[{x:e.clientX-r.left,y:e.clientY-r.top,p:e.pressure||0}],c:color,s:size,e:eraser,pen:e.pointerType==='pen',id:e.pointerId};
+            try{stage.setPointerCapture(e.pointerId);}catch(_){}
+            drawSeg(cur,0);e.preventDefault();
+        });
+        stage.addEventListener('pointermove',function(e){
+            if(!cur||e.pointerId!==cur.id)return;
+            var r=stage.getBoundingClientRect(),list=(e.getCoalescedEvents&&e.getCoalescedEvents())||[e];if(!list.length)list=[e];
+            list.forEach(function(ev){var pt={x:ev.clientX-r.left,y:ev.clientY-r.top,p:ev.pressure||0},l=cur.pts[cur.pts.length-1];
+                if(Math.hypot(pt.x-l.x,pt.y-l.y)<1.2)return;cur.pts.push(pt);drawSeg(cur,cur.pts.length-1);});
+            e.preventDefault();
+        });
+        function end(e){if(!cur||e.pointerId!==cur.id)return;strokes.push({pts:cur.pts,c:cur.c,s:cur.s,e:cur.e,pen:cur.pen});cur=null;sync();}
+        stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
+        window.addEventListener('resize',function(){if(sheet.classList.contains('show'))size_();});
+    }
+    function exportBlob(cb){
+        var maxSide=1600,w=ink.width,h=ink.height,k=Math.min(1,maxSide/Math.max(w,h)),o=document.createElement('canvas');
+        o.width=Math.round(w*k);o.height=Math.round(h*k);var c=o.getContext('2d');
+        c.fillStyle=bgDark?'#111111':'#ffffff';c.fillRect(0,0,o.width,o.height);c.drawImage(ink,0,0,o.width,o.height);
+        o.toBlob(cb,'image/png');
+    }
+    function act(a){
+        if(a==='close')return closeSheet();
+        if(a==='undo'){strokes.pop();redraw();sync();return;}
+        if(a==='clear'){if(strokes.length&&confirm('Очистити малюнок?')){strokes=[];redraw();sync();}return;}
+        if(a==='pen'){eraser=false;btn('pen').classList.add('on');btn('eraser').classList.remove('on');setDot();return;}
+        if(a==='eraser'){eraser=true;btn('eraser').classList.add('on');btn('pen').classList.remove('on');setDot();return;}
+        if(a==='bg'){bgDark=!bgDark;stage.style.background=bgDark?'#111111':'#ffffff';btn('bg').classList.toggle('on',bgDark);
+            // чорний олівець на чорному фоні не видно — перемикаємо на контрастний
+            return;}
+        if(a==='send'){
+            if(!strokes.length)return;btn('send').disabled=true;
+            exportBlob(function(b){
+                if(!b){btn('send').disabled=false;return;}
+                var file=new File([b],'drawing-'+Date.now()+'.png',{type:'image/png'}),inp=document.getElementById('chat-attach-photo-input');
+                try{var dt=new DataTransfer();dt.items.add(file);inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}));}
+                catch(e){alert('Не вдалося надіслати малюнок на цьому пристрої.');btn('send').disabled=false;return;}
+                strokes=[];closeSheet(true);
+            });
+        }
+    }
+    function openSheet(){
+        if(!sheet)build();
+        try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(_){}
+        strokes=[];cur=null;eraser=false;btn('pen').classList.add('on');btn('eraser').classList.remove('on');
+        sheet.classList.add('show');
+        requestAnimationFrame(function(){ink.width=ink.height=0;size_();sync();setDot();});
+    }
+    function closeSheet(force){
+        if(!force&&strokes.length&&!confirm('Відхилити малюнок?'))return;
+        sheet.classList.remove('show');strokes=[];cur=null;
+    }
+    function init(){var b=document.getElementById('chat-draw-btn');if(b)b.addEventListener('click',function(e){e.stopPropagation();openSheet();});}
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
 <style id="portrait-lock-css">
 #portrait-lock{display:none;position:fixed;inset:0;z-index:2147483000;background:#000;color:#fff;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;font:600 16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
 #portrait-lock svg{width:46px;height:46px;stroke:#fff;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;animation:plRot 2.4s cubic-bezier(.65,0,.35,1) infinite}
