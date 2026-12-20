@@ -1504,6 +1504,14 @@ body.dark-theme #nav-lens{background:linear-gradient(180deg,rgba(255,255,255,.20
 #story-opts-sheet #so-tabs .so-tab[data-p="frame"]{display:none!important}
 #so-bg-pop .sbp.blur{background:linear-gradient(135deg,#7c93c3,#c4a2d8 55%,#f2b6a8);filter:saturate(.95)}
 </style>
+<style id="so-bg-min-css">
+#so-bg-pop{gap:0;padding:6px 10px;border-radius:999px;background:rgba(20,20,22,.46);-webkit-backdrop-filter:blur(28px) saturate(150%);backdrop-filter:blur(28px) saturate(150%);box-shadow:0 6px 22px rgba(0,0,0,.2)}
+#so-bg-pop .sbp-row{gap:8px;align-items:center;padding:4px 5px}
+#so-bg-pop .sbp{width:22px;height:22px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);transition:transform .15s,box-shadow .15s}
+#so-bg-pop .sbp.on{box-shadow:0 0 0 2px rgba(20,20,22,.9),0 0 0 3.5px #fff}
+#so-bg-pop .sbp.blur{background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.9),rgba(255,255,255,.16) 74%),rgba(255,255,255,.2);filter:none}
+#so-bg-pop .sbp-sep{flex:0 0 1px;align-self:stretch;margin:2px 2px;background:rgba(255,255,255,.2)}
+</style>
 <script>
 (function(){
     var pop=null,hideT=0,down=null;
@@ -1515,7 +1523,7 @@ body.dark-theme #nav-lens{background:linear-gradient(180deg,rgba(255,255,255,.20
     function build(){
         if(pop)pop.remove();
         pop=document.createElement('div');pop.id='so-bg-pop';
-        pop.innerHTML='<span class="sbp-t">Фон</span><div class="sbp-row"></div>';
+        pop.innerHTML='<div class="sbp-row"></div>';
         var row=pop.querySelector('.sbp-row');
         srcItems().forEach(function(it){
             var b=document.createElement('button');b.type='button';b.className='sbp'+(it.dataset.bg==='blur'?' blur':'');b.dataset.bg=it.dataset.bg;
@@ -1523,6 +1531,7 @@ body.dark-theme #nav-lens{background:linear-gradient(180deg,rgba(255,255,255,.20
             if(it.dataset.bg!=='blur')b.style.background=it.dataset.bg;
             b.addEventListener('click',function(ev){ev.stopPropagation();choose(it.dataset.bg);});
             row.appendChild(b);
+            if(it.dataset.bg==='blur'){var sep=document.createElement('span');sep.className='sbp-sep';row.appendChild(sep);}
         });
         pop.addEventListener('pointerdown',function(ev){ev.stopPropagation();});
         document.body.appendChild(pop);
