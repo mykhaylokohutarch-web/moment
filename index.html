@@ -1512,17 +1512,17 @@ body.dark-theme #nav-lens{background:linear-gradient(180deg,rgba(255,255,255,.20
 #so-bg-pop .sbp.blur{background:linear-gradient(135deg,#7c93c3,#c4a2d8 55%,#f2b6a8);filter:saturate(.95)}
 </style>
 <style id="so-bg-min-css">
-#so-bg-pop{flex-direction:column;align-items:stretch;gap:10px;width:min(300px,calc(100vw - 24px));box-sizing:border-box;padding:12px;border-radius:22px;background:rgba(20,20,22,.5);-webkit-backdrop-filter:blur(28px) saturate(150%);backdrop-filter:blur(28px) saturate(150%);box-shadow:0 6px 22px rgba(0,0,0,.22)}
+#so-bg-pop{flex-direction:column;align-items:stretch;gap:10px;width:min(348px,calc(100vw - 24px));box-sizing:border-box;padding:12px;border-radius:22px;background:rgba(20,20,22,.5);-webkit-backdrop-filter:blur(28px) saturate(150%);backdrop-filter:blur(28px) saturate(150%);box-shadow:0 6px 22px rgba(0,0,0,.22)}
 #so-bg-pop .sbp-row{gap:8px;align-items:center;padding:4px 5px}
-#so-bg-pop .sbp{width:22px;height:22px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);transition:transform .15s,box-shadow .15s}
+#so-bg-pop .sbp{width:28px;height:28px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);transition:transform .15s,box-shadow .15s}
 #so-bg-pop .sbp.on{box-shadow:0 0 0 2px rgba(20,20,22,.9),0 0 0 3.5px #fff}
 #so-bg-pop .sbp.blur{background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.9),rgba(255,255,255,.16) 74%),rgba(255,255,255,.2);filter:none}
 #so-bg-pop .sbp-row{justify-content:center}
 #so-bg-pop .sbp-pal,#so-bg-pop .sbp-neu{position:relative;overflow:hidden;touch-action:none;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
-#so-bg-pop .sbp-pal{height:84px;border-radius:14px}
-#so-bg-pop .sbp-neu{height:16px;border-radius:8px}
+#so-bg-pop .sbp-pal{height:132px;border-radius:16px}
+#so-bg-pop .sbp-neu{height:24px;border-radius:12px}
 #so-bg-pop canvas{display:block;width:100%;height:100%}
-#so-bg-pop .sbp-cur{display:none;position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid #fff;box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.45);pointer-events:none}
+#so-bg-pop .sbp-cur{display:none;position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:2px solid #fff;box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.45);pointer-events:none}
 #so-bg-pop .sbp-sep{flex:0 0 1px;align-self:stretch;margin:2px 2px;background:rgba(255,255,255,.2)}
 </style>
 <script>
@@ -1544,7 +1544,7 @@ body.dark-theme #nav-lens{background:linear-gradient(180deg,rgba(255,255,255,.20
     function pickColor(hex){var c=document.getElementById('so-bg-custom');if(!c)return;c.dataset.bg=hex;apply(c,true);}
     function choose(v){
         var src=srcItems().filter(function(x){return x.dataset.bg===v&&x.id!=='so-bg-custom';})[0];if(!src)return;
-        lastPick=null;apply(src);clearTimeout(hideT);hideT=setTimeout(hide,4500);
+        lastPick=null;apply(src);clearTimeout(hideT);
     }
     function placeCur(box,fx,fy,hex){var c=box.querySelector('.sbp-cur');c.style.display='block';c.style.left=(fx*100)+'%';c.style.top=(fy*100)+'%';c.style.background=hex;}
     function setupPicker(box,kind){
@@ -1566,7 +1566,7 @@ body.dark-theme #nav-lens{background:linear-gradient(180deg,rgba(255,255,255,.20
         }
         box.addEventListener('pointerdown',function(e){drag=true;try{box.setPointerCapture(e.pointerId);}catch(_){}clearTimeout(hideT);pick(e);});
         box.addEventListener('pointermove',function(e){if(drag)pick(e);});
-        ['pointerup','pointercancel'].forEach(function(n){box.addEventListener(n,function(){if(!drag)return;drag=false;clearTimeout(hideT);hideT=setTimeout(hide,4500);});});
+        ['pointerup','pointercancel'].forEach(function(n){box.addEventListener(n,function(){if(!drag)return;drag=false;clearTimeout(hideT);});});
         if(lastPick&&lastPick.kind===kind&&lastPick.hex===window.__soBg)placeCur(box,lastPick.fx,lastPick.fy,lastPick.hex);
         return true;
     }
@@ -1588,7 +1588,7 @@ body.dark-theme #nav-lens{background:linear-gradient(180deg,rgba(255,255,255,.20
         if(!setupPicker(pal,'pal'))pal.style.display='none';
         if(!setupPicker(neu,'neu'))neu.style.display='none';
     }
-    function show(){build();mark();requestAnimationFrame(function(){pop.classList.add('show');});clearTimeout(hideT);hideT=setTimeout(hide,7000);}
+    function show(){build();mark();requestAnimationFrame(function(){pop.classList.add('show');});clearTimeout(hideT);}
     function init(){
         var st=document.getElementById('so-stage');if(!st)return;
         st.addEventListener('pointerdown',function(e){
