@@ -1628,7 +1628,7 @@ body.dark-theme #nav-lens{background:linear-gradient(180deg,rgba(255,255,255,.20
         },true);
         st.addEventListener('pointercancel',function(){down=null;},true);
         // закриваємо вибір фону, коли вийшли з редактора або перейшли на іншу вкладку
-        document.addEventListener('click',function(e){if(pop&&pop.classList.contains('show')&&!e.target.closest('#so-bg-pop')&&!e.target.closest('#so-stage'))hide();},true);
+        document.addEventListener('click',function(e){if(!e.isTrusted)return;if(pop&&pop.classList.contains('show')&&!e.target.closest('#so-bg-pop')&&!e.target.closest('#so-stage'))hide();},true);
         var cancel=document.getElementById('so-cancel'),pub=document.getElementById('so-publish');
         [cancel,pub].forEach(function(b){if(b)b.addEventListener('click',hide,true);});
     }
